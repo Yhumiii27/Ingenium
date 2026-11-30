@@ -5,6 +5,7 @@
 // project are `sensible` (another tool shows their type only).
 import type { TaskAction, TaskState } from '@norma/charte/ds/task-rules';
 import { isLeadActivity, type CheckSeverity, type CheckStatus, type DeliverableStatus, type InputState, type OutputState } from './register';
+import { PID_STEP, PID_STEP_KINDS, pidStepRefusal, type DerivedPidSheet } from './pid';
 import type { DisciplineCode } from './vocab';
 
 export const FREE_TASK_STATES = ['todo', 'in_progress', 'waiting', 'done', 'cancelled'] as const;
@@ -41,7 +42,14 @@ export interface TaskProject {
   checks: readonly { number: string; owner: DisciplineCode; severity: CheckSeverity; status: CheckStatus; title: string }[];
   deliverables: readonly { number: string; discipline: DisciplineCode; revision: string; status: DeliverableStatus; title: string }[];
   outputs: readonly { number: string; discipline: DisciplineCode; name: string; state: OutputState }[];
+  /** The P&ID sheets, once Ingenium holds the P&ID (lot 2b); empty otherwise. */
+  pidSheets?: readonly DerivedPidSheet[];
 }
+
+const STEP_FR: Record<(typeof PID_STEP_KINDS)[number], string> = {
+  extracted: 'repères extraits', mapping: 'rattachement des repères', overlay: 'surcouche convenue avec le client', review: 'revue de validation du process',
+  release: 'bon pour construction',
+};
 
 export interface TaskFree {
   id: string;
@@ -134,6 +142,41 @@ export function computeOwnTasks(projects: readonly TaskProject[], free: readonly
           typeLabel: 'Proposition de diffusion', typeLabelEn: 'Release proposal', objectRef: d.number,
           title: `Diffusion de ${d.number} rév. ${d.revision} à proposer (${p.label})`, state: 'a_faire', dueOn: null,
           priority: 'normale', actions: ['ouvrir'], path: `/projects/${p.code}/${DISCIPLINE_PATH[d.discipline]}`, version: `${d.revision}:${d.status}`,
+        });
+    }
+  }
+  // P&ID (lot 2b): tags to map, a list to import again after a revision gap (process engineers), the next step of the validation
+  // (an approval of the engineering leads for the review and the release for construction).
+  for (const p of projects) {
+    const base = { sensitive: p.confidential, projectCode: p.code, path: `/projects/${p.code}/pid` };
+    const process = emailsOf(p.team, (m) => m.discipline === 'process');
+    const leads = emailsOf(p.team, (m) => isLeadActivity(m.activity));
+    for (const sh of p.pidSheets ?? []) {
+      if (sh.status === 'obsolete' || sh.status === 'released') continue;
+      const toMap = sh.tags.filter((x) => x.status !== 'linked' && x.status !== 'client').length;
+      if (toMap)
+        for (const email of emailsOf(p.team, (m) => !!m.discipline))
+          out.push({
+            ...base, taskId: `pid-reperes:${p.code}:${sh.number}`, recipientEmail: email, nature: 'tache', type: 'pid_tags_to_map', typeLabel: 'Repères P&ID à rattacher',
+            typeLabelEn: 'P&ID tags to map', objectRef: sh.number, title: `${toMap} repère${toMap > 1 ? 's' : ''} de ${sh.number} à rattacher à un article validé (${p.label})`,
+            state: 'a_faire', dueOn: null, priority: 'normale', actions: ['ouvrir'], version: String(toMap),
+          });
+      if (sh.gap)
+        for (const email of process)
+          out.push({
+            ...base, taskId: `pid-reimport:${p.code}:${sh.number}:${sh.latestRevision}`, recipientEmail: email, nature: 'tache', type: 'pid_reimport', typeLabel: 'Liste de repères à réimporter',
+            typeLabelEn: 'Tag list to import again', objectRef: sh.number, title: `Liste des repères de ${sh.number} rév. ${sh.latestRevision} à importer (${p.label})`,
+            state: 'a_faire', dueOn: null, priority: 'haute', actions: ['ouvrir'], version: `${sh.revision}:${sh.latestRevision}`,
+          });
+      const next = sh.steps.find((st) => st.state !== 'done');
+      if (!next || pidStepRefusal(next.kind, 'complete', { steps: sh.steps, coverage: sh.coverage, gap: sh.gap, sheetStatus: sh.status })) continue;
+      const lead = PID_STEP[next.kind].who === 'lead';
+      for (const email of lead ? leads : process)
+        out.push({
+          ...base, taskId: `pid-etape:${p.code}:${sh.number}:${sh.revision}:${next.kind}`, recipientEmail: email, nature: lead ? 'approbation' : 'tache',
+          type: 'pid_validation_step', typeLabel: 'Étape de validation P&ID', typeLabelEn: 'P&ID validation step', objectRef: sh.number,
+          title: `${sh.number} rév. ${sh.revision} : ${STEP_FR[next.kind]} (${p.label})`, state: next.state === 'doing' ? 'en_cours' : 'a_faire', dueOn: null,
+          priority: next.kind === 'release' ? 'haute' : 'normale', actions: ['ouvrir'], version: `${next.kind}:${next.state}`,
         });
     }
   }

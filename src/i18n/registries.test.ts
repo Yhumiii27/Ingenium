@@ -13,7 +13,12 @@ import { CONNECTORS } from '@/server/integrations/connectors';
 import {
   CHANGE_KIND_LABEL, HELD_IN_KEYSTONE, NOT_FOUND, STALE, CHECK_SEVERITY_LABEL, CHECK_STATUS_LABEL, CHECK_STEP, DELIVERABLE_STATUS_LABEL, DELIVERABLE_STEP, INPUT_STATE_LABEL, OUTPUT_STATE_LABEL, PARTY_LABEL,
 } from '@/domain/register';
-import { TRANSFER_OBJECT_LABEL, TRANSFER_REASONS } from '@/domain/transfer';
+import { PID_TRANSFER_REASONS, TRANSFER_OBJECT_LABEL, TRANSFER_REASONS } from '@/domain/transfer';
+import {
+  IMPORT_REASONS, IMPORT_STATUS_LABEL, PART_STATUS_LABEL, PID_REFUSALS, PID_ROLE_LABEL, PID_SCOPE_LABEL, PID_SHEET_STATUS_LABEL, PID_STEP, PID_STEP_ACTION_LABEL,
+  PID_STEP_STATE_LABEL, PID_TAG_KIND_LABEL, PID_TAG_STATUS_LABEL, TAG_FIELD_LABEL,
+} from '@/domain/pid';
+import { CODEX_GAP_LABEL, CODEX_STATUS_LABEL, CODEX_TYPE_LABEL, DEPOSIT_OUTCOME_LABEL } from '@/domain/codex';
 import SAME from './same-in-french.json';
 import { makeT } from './translate';
 
@@ -42,6 +47,26 @@ describe('French of the registries', () => {
       'The engineering register is already held by Ingenium', 'Transfer view of Keystone not readable (keystone.pub_reprise_registre_ingenierie: requests DI-K2, DI-M2)',
       'Transfer refused', 'Step recorded', 'Input confirmed', 'Generation recorded', 'Deliverable added', 'Input added', 'List declared', 'Check raised', 'Change recorded',
       'Rule saved', 'Task created', 'Dry run recorded', 'Register held by Ingenium',
+    ])).toEqual([]);
+  });
+  it('the P&ID validation and the Codex connector: labels, steps and the refusals of their Server Functions', () => {
+    expect(untranslated([
+      ...Object.values(PID_SCOPE_LABEL), ...Object.values(PID_TAG_KIND_LABEL), ...Object.values(PID_ROLE_LABEL), ...Object.values(PID_SHEET_STATUS_LABEL),
+      ...Object.values(PART_STATUS_LABEL), ...Object.values(PID_TAG_STATUS_LABEL), ...Object.values(PID_STEP).map((x) => x.label), ...Object.values(PID_STEP_STATE_LABEL),
+      ...Object.values(PID_STEP_ACTION_LABEL), ...Object.values(PID_REFUSALS), ...Object.values(TAG_FIELD_LABEL), ...Object.values(IMPORT_REASONS),
+      ...Object.values(IMPORT_STATUS_LABEL), ...PID_TRANSFER_REASONS, ...Object.values(CODEX_TYPE_LABEL), ...Object.values(CODEX_STATUS_LABEL),
+      ...Object.values(CODEX_GAP_LABEL), ...Object.values(DEPOSIT_OUTCOME_LABEL),
+      'P&ID sheet not found', 'Tag not found', 'A P&ID sheet of the project already has this number', 'A tag of the client’s scope maps to no part of ours',
+      'Nothing changed', 'A tag of the project already has this name', 'An import of this sheet is already waiting: apply or discard it first', 'Import not found',
+      'This import is already closed', 'The P&ID validation is already held by Ingenium', 'Transfer view of Keystone not readable (keystone.pub_reprise_pid: requests DI-K2, DI-M2)',
+      'Choose the file to deposit', 'The file is too large for Codex (50 MB at most)', 'The Codex connector is off (INGENIUM_CODEX=off): deposit the file in Codex by hand',
+      'Your employee number is not on the project’s team published by Keystone: Codex needs the document’s owner', 'Codex gave no number',
+      'This file was already deposited: the deliverable is in the register', 'The deposit in Codex is not configured: deposit the file in Codex by hand',
+      'The Codex URL is invalid', 'Codex could not be reached', 'The deposit is not open in Codex', 'The file is too large for Codex',
+      'P&ID sheet registered', 'Import prepared: check its plan, then apply it', 'Tag added', 'Mapping recorded', 'Import applied', 'Import discarded',
+      'Deliverable deposited in Codex and registered', 'P&ID held by Ingenium', 'Register a P&ID sheet', 'Import a tag list', 'Add a tag', 'Map to a part',
+      'Change the part', 'Unlink', 'Apply the import', 'Discard', 'Deposit a deliverable in Codex', 'Deposit', 'Prepare the import', 'Dry run of the P&ID',
+      'Switch the P&ID over', 'Read in Codex', 'Codex connector off', 'Codex unavailable: compared with the register', 'Codex unavailable',
     ])).toEqual([]);
   });
   it('connectors and their messages', () => {

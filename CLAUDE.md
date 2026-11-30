@@ -47,8 +47,19 @@ technical file. It is built by taking the engineering elements out of Keystone (
   `src/server/integrations/keystone/register.ts`, `/admin/activity`; table `object_switchovers`). The demo seed applies it.
   Own tasks (`src/domain/own-tasks.ts`) and free tasks, projection `published_tasks` rewritten in every write transaction and by
   the job `tasks-projection` (`src/server/tasks/projection.ts`), merged into My tasks / My approvals (`allTasksOf`); reference
-  queries `pub_taches` and `pub_avancement_ingenierie`; `INGENIUM_PUBLIC_URL` for the tasks' deep links. Next: lot 2b (P&ID,
-  import assistant, Codex connector), lot 2c (drawings mirror, PDM / 3DX connector).
+  queries `pub_taches` and `pub_avancement_ingenierie`; `INGENIUM_PUBLIC_URL` for the tasks' deep links.
+- **Delivery 2, lot 2b (P&ID validation and Codex connector) is built** (30 Nov 2026, owner: « reprends tous les dev qui
+  n'attendent pas après des décisions »; `docs/DELIVERY-2.md` § 6–9, defaults of ING-36 to ING-41): pure rules `src/domain/pid.ts`
+  (tag status, coverage on a **validated** part, revision gap with Codex R-109, five steps up to the release for construction,
+  reading of a pasted tag list and its plan before write) and `src/domain/codex.ts`; tables `src/server/db/schema/pid.ts`
+  (`pid_sheets`, `pid_tags`, `pid_validation_steps`, `pid_imports`), `part_mirror` (keystone.pub_articles, written by the
+  Keystone connector only), `codex_deposits` (append-only); migrations 0005–0006. The P&ID follows the register's rule: Keystone's
+  mirror (keystone.pub_reprise_pid, DI-K2) until its own switch-over (`src/server/integrations/keystone/pid.ts`, applied by the demo
+  seed). Codex connector `src/server/integrations/codex/`: `codex.pub_documents` read at display time (`INGENIUM_CODEX` off |
+  simulation | views), deposit of a new deliverable through `POST /api/documents` before the write transaction (no file kept,
+  `CODEX_API_URL`, `CODEX_DOCUMENTS_TOKEN` / `_SECRET`, `INGENIUM_CODEX_DEPARTMENT`); Server Functions `src/features/pid/actions.ts`,
+  `src/features/register/codex-actions.ts`; reference query `pub_couverture_pid`. Next: 2b-bis (import assistant of the disciplines'
+  lists, native exports once ING-D3 is given), 2c (drawings mirror, PDM / 3DX connector).
 - Decided (27 Nov 2026): name **Ingenium** (ING-01), repository `Yhumiii27/Ingenium` created by the owner (ING-02),
   registered in Norma 3.1.0 (code `ingenium`, schema `ingenium`, role `ingenium_app`, ports 4000 / 4010, address
   `ingenium.projectdirection.fr`, logo `ToolLogo code="ingenium"`). Web only at first; local apps later.

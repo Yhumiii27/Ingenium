@@ -92,6 +92,17 @@ Chaque ligne : la question, la réponse par défaut appliquée (★), les autres
 | ING-34 | **Destinataires des propositions de diffusion** | Les membres de l'équipe publiée par Keystone dont l'activité est « Responsable ingénierie ». | Toutes les personnes ayant le rôle `Ingenium.EngineeringLead` dans Clavis. | — |
 | ING-35 | **Clôture d'un contrôle de cohérence** | Le responsable ingénierie (ING-19) ; les ingénieurs de la discipline le prennent en charge ou le renvoient à leur outil. | Aussi l'ingénieur de la discipline responsable. | — |
 
+### Livraison 2, lot 2b (30 novembre 2026, `docs/DELIVERY-2.md` § 7)
+
+| Id | Question | Réponse par défaut ★ | Autres choix | Bloque |
+| --- | --- | --- | --- | --- |
+| ING-36 | **Département propriétaire des dépôts dans Codex** — Codex demande un code de département (3 lettres) pour tout document déposé. Lequel pour les livrables d'ingénierie ? | Un seul code pour Ingenium, `ING` (variable `INGENIUM_CODEX_DEPARTMENT`), à créer dans le référentiel de Codex s'il n'existe pas. | (1) Le département de la personne qui dépose (lu dans Clavis). ; (2) Un code par discipline. | dépôt réel dans Codex |
+| ING-37 | **Diffusion lue dans Codex** — Quand la révision proposée est en vigueur dans Codex, Ingenium l'enregistre-t-il seul ? | Non : Ingenium l'affiche (« En vigueur dans Codex : enregistrez la diffusion ») et le responsable ingénierie ou le gestionnaire documentaire l'enregistre d'un clic (ING-33 inchangée). | Oui : une tâche planifiée enregistre la diffusion dès que Codex la montre en vigueur (auteur « Codex »). | — |
+| ING-38 | **Qui rattache les repères P&ID** | Tout ingénieur de l'équipe du projet (toutes disciplines) et le responsable ingénierie ; les premières étapes par les ingénieurs process, la revue et le bon pour construction par le responsable ingénierie (spec 02). | (1) Les ingénieurs process et automatisme seulement. ; (2) Le responsable ingénierie seul. | — |
+| ING-39 | **Écart de révision avec Codex** (R-109) — Les repères viennent d'une révision plus ancienne que celle en vigueur dans Codex. | La revue et le bon pour construction sont refusés tant que la liste de la dernière révision n'est pas importée ; une tâche « Liste de repères à réimporter » va aux ingénieurs process. | Un simple avertissement, sans blocage. | — |
+| ING-40 | **Repère absent d'une liste importée** | Gardé et signalé dans le plan d'import (jamais supprimé ; un repère quitte le P&ID par une modification). | Marqué « retiré » avec motif (à construire). | — |
+| ING-41 | **Démonstration : P&ID basculé** (comme ING-32 pour le registre) | Oui : le jeu de démonstration applique la reprise du P&ID simulé de Keystone ; une base de production démarre tenue dans Keystone. | Non : l'administrateur bascule depuis « Activité et intégrations ». | — |
+
 ### Données à fournir
 
 Données à fournir : détail et forme dans `docs/DONNEES.md`.

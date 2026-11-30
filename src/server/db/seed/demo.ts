@@ -5,6 +5,8 @@ import { addDays } from '@norma/charte/ds/task-rules';
 import { freeTasks, syncRuns, users } from '../schema';
 import { runRegisterTransferTx } from '@/server/integrations/keystone/register';
 import { simulatedKeystoneRegister } from '@/server/integrations/keystone/register-demo';
+import { refreshParts, runPidTransferTx } from '@/server/integrations/keystone/pid';
+import { simulatedKeystonePid } from '@/server/integrations/keystone/pid-demo';
 import { rebuildPublishedTasks } from '@/server/tasks/projection';
 import type { Tx } from '../types';
 import { simulatedKeystone, writeMirror } from '@/server/integrations/keystone/sync';
@@ -27,6 +29,12 @@ export async function seedDemo(tx: Tx, now = new Date(), today = now.toISOString
   // applied transfer (docs/spec/06, phase 2 for the register). A production database starts with the register held in Keystone.
   await runRegisterTransferTx(tx, {
     rows: simulatedKeystoneRegister(today), source: 'simulation', apply: true, at: now,
+    actor: { userId: null, name: 'Jeu de démonstration', role: null },
+  });
+  // Lot 2b: Keystone's parts (keystone.pub_articles, simulated) and the P&ID switched over the same way (phase 2 for the P&ID).
+  await refreshParts(tx, 'simulation', now);
+  await runPidTransferTx(tx, {
+    rows: simulatedKeystonePid(today), source: 'simulation', apply: true, at: now,
     actor: { userId: null, name: 'Jeu de démonstration', role: null },
   });
   const lead = DEMO_PERSONAS.find((p) => p.role === 'engineering_lead')!;

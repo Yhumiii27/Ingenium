@@ -17,6 +17,8 @@ import { DISCIPLINE_CODES, DISCIPLINE_LABEL, type DisciplineCode } from '@/domai
 import type { Lang, T } from '@/i18n/translate';
 import { fmtDate, fmtInstant } from '@/lib/format';
 import type { ProjectRegister } from '@/server/dal/register';
+import { CODEX_GAP_LABEL, CODEX_STATUS_LABEL, codexGapOf, type CodexDoc, type CodexSource } from '@/domain/codex';
+import { codexDocumentUrl } from '@/server/integrations/codex/documents';
 import s from '@/features/pages/pages.module.css';
 import { CheckStepButton, ConfirmInputButton, DeliverableStepButton, GenerateOutputButton } from './forms';
 import r from './register.module.css';
@@ -143,8 +145,31 @@ export function RegisterSummary({ t, lang, reg, code, actor }: { t: T; lang: Lan
   );
 }
 
+const TONE_GAP = { absent: 'neutral', to_record: 'accent', differs: 'accent-2', in_step: 'outline' } as const satisfies Record<string, TagTone>;
+const CODEX_SOURCE_LABEL: Record<CodexSource, string> = {
+  codex: 'Read in Codex', simulation: 'Simulated Codex (demonstration data set)', off: 'Codex connector off', unavailable: 'Codex unavailable',
+};
+
+/** What Codex says of a deliverable (lot 2b): its state, revision in force and the gap with the register, and the deep link. */
+function CodexCell({ t, doc, d, source }: { t: T; doc: CodexDoc | undefined; d: { number: string; revision: string; status: ProjectRegister['deliverables'][number]['status'] }; source: CodexSource }) {
+  if (source === 'off' || source === 'unavailable') return <span className={r.sub}>{t(CODEX_SOURCE_LABEL[source])}</span>;
+  const gap = codexGapOf(d, doc);
+  const link = doc ? codexDocumentUrl(doc.id) : null;
+  return (
+    <>
+      <Tag size="xs" tone={TONE_GAP[gap]}>{t(CODEX_GAP_LABEL[gap])}</Tag>
+      {doc && <span className={r.sub}>{doc.status ? t(CODEX_STATUS_LABEL[doc.status]) : '—'}{doc.revInForce ? ` · ${t('in force')} ${doc.revInForce}` : ''}{doc.revWorking ? ` · ${t('being written')} ${doc.revWorking}` : ''}</span>}
+      {link && <a className={s.link} href={link} target="_blank" rel="noreferrer">{t('Open in Codex')}</a>}
+    </>
+  );
+}
+
 /** One discipline's screen. */
-export function DisciplineRegister({ t, lang, reg, code, discipline, actor }: { t: T; lang: Lang; reg: ProjectRegister; code: string; discipline: DisciplineCode; actor: RegisterActor }) {
+export function DisciplineRegister({ t, lang, reg, code, discipline, actor, codex }: {
+  t: T; lang: Lang; reg: ProjectRegister; code: string; discipline: DisciplineCode; actor: RegisterActor;
+  /** The state of Codex for the deliverables (lot 2b). */
+  codex?: { source: CodexSource; docs: ReadonlyMap<string, CodexDoc> };
+}) {
   const writes = reg.held && writesDiscipline(actor, discipline);
   const inputs = reg.inputs.filter((i) => i.consumer === discipline);
   const docs = reg.deliverables.filter((d) => d.discipline === discipline);
@@ -181,13 +206,14 @@ export function DisciplineRegister({ t, lang, reg, code, discipline, actor }: { 
       <SectionCard title={t('Deliverables')} hint={t('Codex references: the files stay in Codex, whose circuit decides the release (ING-20)')}>
         {docs.length ? (
           <Table>
-            <thead><tr><Th>{t('Document')}</Th><Th>{t('Revision')}</Th><Th>{t('State')}</Th><Th>{t('Date')}</Th><Th>{t('Author')}</Th><Th>{t('Recipients')}</Th><Th align="right">{t('Actions')}</Th></tr></thead>
+            <thead><tr><Th>{t('Document')}</Th><Th>{t('Revision')}</Th><Th>{t('State')}</Th><Th>{t('Codex')}</Th><Th>{t('Date')}</Th><Th>{t('Author')}</Th><Th>{t('Recipients')}</Th><Th align="right">{t('Actions')}</Th></tr></thead>
             <tbody>
               {docs.map((d) => (
                 <tr key={d.id}>
                   <Td>{d.number}<span className={r.sub}>{d.title}{d.equipmentRef ? ` · ${d.equipmentRef}` : ''}</span></Td>
                   <Td nowrap>{d.revision}</Td>
                   <Td nowrap><Tag size="xs" tone={TONE_DELIVERABLE[d.status]}>{t(DELIVERABLE_STATUS_LABEL[d.status])}</Tag></Td>
+                  <Td>{codex ? <CodexCell t={t} doc={codex.docs.get(d.number)} d={d} source={codex.source} /> : '—'}</Td>
                   <Td nowrap>{fmtDate(d.issuedOn, lang)}</Td>
                   <Td nowrap>{d.authorName}</Td>
                   <Td>{parties(t, d.recipients)}</Td>

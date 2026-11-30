@@ -1,7 +1,8 @@
 // Home — « Ma discipline » (Norma 3.1, COQUE.md § 2 bis.2; default answer of ING-23): what waits for the person's discipline,
 // then one card per project of their engineering team, then the « To handle » box (first tasks and approvals of the whole
 // suite, linking to My tasks). The register's blocks (outdated inputs, deliverables to release, open checks) are computed from
-// lot 2a; P&ID tags, parts and ECO keys come with later lots and say so instead of showing an invented figure.
+// lot 2a, the P&ID tags not tied to a part and the P&ID coverage from lot 2b; parts and ECO keys come with later lots and say so
+// instead of showing an invented figure.
 import Link from 'next/link';
 import { ArrowRight } from '@phosphor-icons/react/dist/ssr';
 import { dedupe, isLate, isOpen, sortTasks } from '@norma/charte/ds/task-rules';
@@ -16,6 +17,8 @@ import { screenHref } from '@/config/screens';
 import { DISCIPLINE_LABEL, projectLabel, type DisciplineCode } from '@/domain/vocab';
 import { isOpenCheck } from '@/domain/register';
 import { derivedRegisters } from '@/server/dal/register';
+import { derivedPids } from '@/server/dal/pid';
+import { pidCoverage, tagsToMap } from '@/domain/pid';
 import { getDb } from '@/server/db/client';
 import s from '@/features/pages/pages.module.css';
 import { fmtDate } from '@/lib/format';
@@ -27,7 +30,6 @@ import { getI18n, getViewer } from '@/server/session';
 
 /** The blocks of « Ma discipline » filled by a later lot (docs/PLAN.md). */
 const LATER_BLOCKS: readonly { label: string; lot: string }[] = [
-  { label: 'P&ID tags not tied to a part', lot: '2b' },
   { label: 'Parts to validate', lot: '3' },
   { label: 'ECO keys expected', lot: '3' },
 ];
@@ -42,7 +44,11 @@ export default async function HomePage() {
   const toHandle = sortTasks(open).slice(0, 3);
   // « Ma discipline » (lot 2a): computed on the registers of the viewer's projects, in their disciplines (every discipline for
   // a person without one on the project, e.g. the engineering lead).
-  const registers = await derivedRegisters(await getDb(), shown.map((p) => p.code));
+  const db = await getDb();
+  const [registers, pids] = await Promise.all([derivedRegisters(db, shown.map((p) => p.code)), derivedPids(db, shown.map((p) => p.code))]);
+  // Lot 2b: tags of our scope not tied to a validated part, on the projects shown.
+  const unmappedTags = shown.reduce((n, p) => n + tagsToMap(pids.get(p.code) ?? []).length, 0);
+  const coverageOf = (code: string) => pidCoverage((pids.get(code) ?? []).filter((x) => x.status !== 'obsolete').flatMap((x) => x.tags.map((g) => g.status)));
   const inMine = (p: (typeof shown)[number], d: DisciplineCode) => !p.myDisciplines.length || p.myDisciplines.includes(d);
   let waitingInputs = 0, toRelease = 0, openChecks = 0, blocking = 0;
   for (const p of shown) {
@@ -68,6 +74,7 @@ export default async function HomePage() {
             <li>{t('Outdated inputs')} · <strong>{waitingInputs}</strong></li>
             <li>{t('Deliverables frozen, to release')} · <strong>{toRelease}</strong></li>
             <li>{t('Open consistency checks')} · <strong>{openChecks}</strong>{blocking ? <span className={s.muted}> · {blocking} {t('blocking')}</span> : null}</li>
+            <li>{t('P&ID tags not tied to a part')} · <strong>{unmappedTags}</strong></li>
             {LATER_BLOCKS.map((b) => (
               <li key={b.label}>
                 {t(b.label)} <span className={s.muted}>· {t('lot')} {b.lot}</span>
@@ -94,7 +101,7 @@ export default async function HomePage() {
           {tasks.simulated && <Callout variant="compact">{t('Tasks of the other tools simulated (demonstration data set)')}</Callout>}
         </SectionCard>
       </div>
-      <SectionCard title={mine.length ? t('Projects of my team') : t('Open projects')} hint={t('Deliverables released by discipline; P&ID coverage and engineering pack: later lots')}>
+      <SectionCard title={mine.length ? t('Projects of my team') : t('Open projects')} hint={t('Deliverables released by discipline, P&ID coverage; engineering pack: delivery 4')}>
         {shown.length ? (
           <div className={s.grid3}>
             {shown.map((p) => (
@@ -109,6 +116,7 @@ export default async function HomePage() {
                 </span>
                 <span className={s.muted}>
                   {`${registers.get(p.code)!.checks.filter((c) => isOpenCheck(c.status)).length} ${t('open checks')}`}
+                  {coverageOf(p.code).share != null ? ` · ${t('P&ID coverage')} ${coverageOf(p.code).share} %` : ''}
                 </span>
               </SectionCard>
             ))}

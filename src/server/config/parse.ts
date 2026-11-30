@@ -69,7 +69,16 @@ export interface IngeniumConfig {
     keystone: ConnectorMode;
     /** matrix.pub_taches: tasks and approvals of the whole suite (INGENIUM_SUITE_TASKS). */
     suiteTasks: ConnectorMode;
+    /** codex.pub_documents: state and revisions of the deliverables and P&ID sheets; the deposits' mode (INGENIUM_CODEX). */
+    codex: ConnectorMode;
   };
+  /**
+   * Deposit of a document in Codex (POST /api/documents, request DI-X1): Codex's address for server calls (CODEX_API_URL, else
+   * NEXT_PUBLIC_CODEX_URL), its bearer token and HMAC secret (both ≥ 32 characters; Codex demands every proof it has set) and the
+   * department code that owns the deposited documents (INGENIUM_CODEX_DEPARTMENT, default ING: question ING-36). With
+   * INGENIUM_CODEX=simulation a deposit is simulated (nothing sent); with `views` it is sent once a URL and a proof are set.
+   */
+  codex: { apiUrl: string | null; token: string | null; secret: string | null; department: string; depositConfigured: boolean };
   /**
    * Public address of Ingenium (INGENIUM_PUBLIC_URL, default http://localhost:4000): the absolute deep links of the tasks it
    * publishes in ingenium.pub_taches (contract taches-v1 § 2, `lien`).
@@ -162,13 +171,20 @@ const VARS = {
   // Connectors: off | simulation | views (docs/spec/05 § 1).
   INGENIUM_KEYSTONE: z.enum(CONNECTOR_MODES, { message: 'must be "off", "simulation" or "views"' }).optional(),
   INGENIUM_SUITE_TASKS: z.enum(CONNECTOR_MODES, { message: 'must be "off", "simulation" or "views"' }).optional(),
+  INGENIUM_CODEX: z.enum(CONNECTOR_MODES, { message: 'must be "off", "simulation" or "views"' }).optional(),
+  // Deposit in Codex (POST /api/documents, DI-X1): server address (credentials allowed in it: HTTP authentication of the host),
+  // bearer token and HMAC secret of the endpoint (Codex refuses a value shorter than 32 characters at its start-up).
+  CODEX_API_URL: httpUrl.optional(),
+  CODEX_DOCUMENTS_TOKEN: z.string().min(32, 'must be at least 32 characters').optional(),
+  CODEX_DOCUMENTS_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
+  INGENIUM_CODEX_DEPARTMENT: z.string().regex(/^[A-Z]{3}$/, 'must be a department code of Codex (three capitals)').optional(),
 } as const;
 
 export type ConfigVariable = keyof typeof VARS;
 /** Every variable the configuration reads (the cache key of src/server/config/index.ts). */
 export const CONFIG_VARIABLES = Object.keys(VARS) as ConfigVariable[];
 /** Variables whose value is a secret (masked in logs, never echoed in messages). */
-const SECRET_VARIABLES: ConfigVariable[] = ['INGENIUM_SESSION_SECRET', 'MATRIX_TOKEN', 'ENTRA_CLIENT_SECRET'];
+const SECRET_VARIABLES: ConfigVariable[] = ['INGENIUM_SESSION_SECRET', 'MATRIX_TOKEN', 'ENTRA_CLIENT_SECRET', 'CODEX_DOCUMENTS_TOKEN', 'CODEX_DOCUMENTS_SECRET'];
 
 type Values = { [K in ConfigVariable]: z.output<(typeof VARS)[K]> };
 
@@ -255,7 +271,7 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
   if (production && v.INGENIUM_CLOCK?.kind === 'fixed')
     warnings.push({ variable: 'INGENIUM_CLOCK', message: 'pins the business date in production: lateness, due dates and dated writes ignore the real date' });
   const seed: SeedMode = v.INGENIUM_SEED ?? 'demo';
-  const connectorMode = (name: 'INGENIUM_KEYSTONE' | 'INGENIUM_SUITE_TASKS'): ConnectorMode => {
+  const connectorMode = (name: 'INGENIUM_KEYSTONE' | 'INGENIUM_SUITE_TASKS' | 'INGENIUM_CODEX'): ConnectorMode => {
     const m = v[name] ?? (seed === 'demo' ? 'simulation' : 'off');
     if (m === 'simulation' && seed === 'production') {
       errors.push({ variable: name, message: 'must not be "simulation" with INGENIUM_SEED=production (the simulation serves fictitious rows)' });
@@ -263,8 +279,17 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
     }
     return m;
   };
-  const connectors = { keystone: connectorMode('INGENIUM_KEYSTONE'), suiteTasks: connectorMode('INGENIUM_SUITE_TASKS') };
-  const secrets = [...SECRET_VARIABLES.map((n) => v[n] as string | undefined), urlPassword(v.DATABASE_URL), urlPassword(v.MATRIX_URL)].filter((s): s is string => !!s && s.length >= 4);
+  const connectors = { keystone: connectorMode('INGENIUM_KEYSTONE'), suiteTasks: connectorMode('INGENIUM_SUITE_TASKS'), codex: connectorMode('INGENIUM_CODEX') };
+  const codexUrl = v.CODEX_API_URL ?? v.NEXT_PUBLIC_CODEX_URL ?? null;
+  if (v.CODEX_DOCUMENTS_TOKEN && v.CODEX_API_URL && new URL(v.CODEX_API_URL).username)
+    errors.push({ variable: 'CODEX_DOCUMENTS_TOKEN', message: 'cannot go with credentials in CODEX_API_URL (both use the Authorization header): use CODEX_DOCUMENTS_SECRET' });
+  const codex = {
+    apiUrl: codexUrl, token: v.CODEX_DOCUMENTS_TOKEN ?? null, secret: v.CODEX_DOCUMENTS_SECRET ?? null, department: v.INGENIUM_CODEX_DEPARTMENT ?? 'ING',
+    depositConfigured: !!codexUrl && !!(v.CODEX_DOCUMENTS_TOKEN || v.CODEX_DOCUMENTS_SECRET),
+  };
+  if (connectors.codex === 'views' && !codex.depositConfigured)
+    warnings.push({ variable: 'CODEX_DOCUMENTS_TOKEN', message: 'nor CODEX_DOCUMENTS_SECRET is set (or no Codex address): deposits in Codex are off, Codex is only read' });
+  const secrets = [...SECRET_VARIABLES.map((n) => v[n] as string | undefined), urlPassword(v.DATABASE_URL), urlPassword(v.MATRIX_URL), urlPassword(v.CODEX_API_URL)].filter((s): s is string => !!s && s.length >= 4);
 
   return {
     errors,
@@ -286,6 +311,7 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
       },
       seed,
       connectors,
+      codex,
       seedExplicit: v.INGENIUM_SEED != null,
       clock: v.INGENIUM_CLOCK ?? null,
       publicUrl: v.INGENIUM_PUBLIC_URL ?? 'http://localhost:4000',

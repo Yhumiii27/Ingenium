@@ -7,9 +7,13 @@ import {
   CHECK_SEVERITIES, CHECK_STATUSES, DELIVERABLE_STATUSES, disciplineOf, isDocumentNumber, isRevision, isRuleCode, partyOf,
   REGISTER_FORMATS, type CheckSeverity, type CheckStatus, type DeliverableStatus, type Party,
 } from './register';
+import {
+  isActivityCode, isPartRef, isTag, PID_ROLES, PID_SCOPES, PID_SHEET_STATUSES, PID_STEP_KINDS, PID_STEP_STATES, PID_TAG_KINDS, PLC_TYPES,
+  type PidRole, type PidScope, type PidSheetStatus, type PidStepKind, type PidStepState, type PidTagKind, type PlcType,
+} from './pid';
 import { isProjectCode, type DisciplineCode } from './vocab';
 
-/** The objects that switch over one by one (order of docs/spec/06 § 2, phase 2). Lot 2a builds the register's. */
+/** The objects that switch over one by one (order of docs/spec/06 § 2, phase 2). Lot 2a builds the register's, lot 2b the P&ID's. */
 export const TRANSFER_OBJECTS = ['register', 'pid', 'drawings', 'pack', 'interfaces', 'ce', 'parts', 'bom'] as const;
 export type TransferObject = (typeof TRANSFER_OBJECTS)[number];
 export const TRANSFER_OBJECT_LABEL: Record<TransferObject, string> = {
@@ -169,3 +173,99 @@ export function planRegisterTransfer(rows: readonly Record<string, unknown>[], p
 
 /** Refusal reasons (EN source strings, translated on display). */
 export const TRANSFER_REASONS = ['Unknown nature', 'Project not published by Keystone', 'A value is outside its format', 'Duplicate', 'Unknown consistency rule'] as const;
+
+// ── P&ID (lot 2b): keystone.pub_reprise_pid ─────────────────────────────────────────────────────────────────────────
+
+/** Natures of the rows of keystone.pub_reprise_pid (shape asked of Keystone in DI-K2, made precise with lot 2b). */
+export const PID_NATURES = ['feuille', 'repere', 'etape'] as const;
+
+export interface PidSheetRec { projectCode: string; keystoneId: string | null; number: string; title: string; revision: string; issuedOn: string; folios: number; authorName: string; checkerName: string | null; status: PidSheetStatus }
+export interface PidTagRec {
+  projectCode: string; keystoneId: string | null; sheet: string; tag: string; description: string; kind: PidTagKind; scope: PidScope; partRef: string | null;
+  note: string | null; activityCode: string | null; plcType: PlcType | null; stateFeedback: string | null; role: PidRole; folio: number | null; equipmentRef: string | null;
+  mappedByName: string | null; mappedAt: string | null;
+}
+export interface PidStepRec { projectCode: string; sheet: string; kind: PidStepKind; state: PidStepState; doneOn: string | null; expectedBy: string | null }
+export interface PidRecords { sheets: PidSheetRec[]; tags: PidTagRec[]; steps: PidStepRec[] }
+export interface PidPlan { records: PidRecords; counts: Record<string, number>; refusals: Refusal[] }
+
+const fold = (v: unknown) => (typeof v === 'string' ? v.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/[\s-]+/g, '_') : '');
+const sheetStatusOf = (v: unknown): PidSheetStatus | null =>
+  oneOf(PID_SHEET_STATUSES, fold(v)) ?? ({ en_revue: 'under_review', en_cours: 'wip', diffuse: 'released', bpe: 'released', released_for_construction: 'released' } as Record<string, PidSheetStatus>)[fold(v)] ?? null;
+const scopeOf = (v: unknown): PidScope | null => oneOf(PID_SCOPES, fold(v)) ?? ({ keystone: 'engineering', overlay_surcouche: 'overlay', surcouche: 'overlay' } as Record<string, PidScope>)[fold(v)] ?? null;
+const roleOf = (v: unknown): PidRole | null => oneOf(PID_ROLES, fold(v)) ?? (fold(v) === 'ctrl' ? 'control' : null);
+/** A step: its code (`etape`), else Keystone's position (0 to 4, the order of PID_STEP_KINDS). */
+const stepKindOf = (code: unknown, position: unknown): PidStepKind | null => {
+  if (code != null && code !== '') return oneOf(PID_STEP_KINDS, fold(code));
+  return /^[0-4]$/.test(String(position ?? '')) ? PID_STEP_KINDS[Number(position)] : null;
+};
+
+/**
+ * The plan of a transfer of the P&ID (sheets, tags, steps), each row refused with its reason when it cannot be imported: unknown
+ * nature, project not published by Keystone, a value outside its format, a duplicate, a tag or a step of an unknown sheet.
+ * Keystone's step code or `position` (0 to 4) is accepted; Keystone's scope `keystone` is the group engineering's.
+ */
+export function planPidTransfer(rows: readonly Record<string, unknown>[], projects: ReadonlySet<string>): PidPlan {
+  const records: PidRecords = { sheets: [], tags: [], steps: [] };
+  const refusals: Refusal[] = [];
+  const seen = new Set<string>();
+  const refuse = (nature: string, key: string, reason: string) => refusals.push({ nature, key, reason });
+  const order = (r: Record<string, unknown>) => ['feuille', 'repere', 'etape'].indexOf(String(r.nature));
+  for (const r of [...rows].sort((a, b) => order(a) - order(b))) {
+    const nature = oneOf(PID_NATURES, r.nature);
+    const d = (r.donnees && typeof r.donnees === 'object' ? r.donnees : {}) as Record<string, unknown>;
+    const keystoneId = r.keystone_id == null ? null : String(r.keystone_id);
+    if (!nature) { refuse(String(r.nature ?? '?'), keystoneId ?? '?', 'Unknown nature'); continue; }
+    const projectCode = str(r.projet_code);
+    if (!projectCode || !isProjectCode(projectCode) || !projects.has(projectCode)) { refuse(nature, keystoneId ?? '?', 'Project not published by Keystone'); continue; }
+    if (nature === 'feuille') {
+      const number = str(d.numero);
+      const revision = str(d.revision);
+      const issuedOn = day(d.date);
+      const folios = Number(d.folios ?? 1);
+      const status = sheetStatusOf(d.etat);
+      const key = `${projectCode} ${number ?? '?'}`;
+      if (!number || !isDocumentNumber(number) || !revision || !isRevision(revision) || !issuedOn || !Number.isInteger(folios) || folios < 1 || folios > 999 || !str(d.auteur) || !status) { refuse(nature, key, 'A value is outside its format'); continue; }
+      if (seen.has(`feuille|${key}`)) { refuse(nature, key, 'Duplicate'); continue; }
+      seen.add(`feuille|${key}`);
+      records.sheets.push({ projectCode, keystoneId, number, title: str(d.titre) ?? 'P&ID', revision, issuedOn, folios, authorName: str(d.auteur)!, checkerName: str(d.verificateur), status });
+      continue;
+    }
+    const sheet = str(d.feuille);
+    if (!sheet || !seen.has(`feuille|${projectCode} ${sheet}`)) { refuse(nature, `${projectCode} ${sheet ?? '?'}`, 'Unknown P&ID sheet'); continue; }
+    if (nature === 'repere') {
+      const tag = str(d.repere)?.toUpperCase() ?? null;
+      const kind = oneOf(PID_TAG_KINDS, fold(d.type));
+      const scope = scopeOf(d.perimetre);
+      const partRef = str(d.article);
+      const activity = str(d.activite);
+      const plc = str(d.automate);
+      const role = roleOf(d.role);
+      const folio = d.folio == null || d.folio === '' ? null : Number(d.folio);
+      const mappedAt = partRef && d.rattache_le != null ? instant(d.rattache_le) : null;
+      const key = `${projectCode} ${tag ?? '?'}`;
+      if (!tag || !isTag(tag) || !str(d.description) || !kind || !scope || !role || (partRef && !isPartRef(partRef)) || (activity && !isActivityCode(activity))
+        || (plc && !(PLC_TYPES as readonly string[]).includes(plc)) || (folio !== null && (!Number.isInteger(folio) || folio < 1 || folio > 999))) { refuse(nature, key, 'A value is outside its format'); continue; }
+      if (seen.has(`repere|${key}`)) { refuse(nature, key, 'Duplicate'); continue; }
+      seen.add(`repere|${key}`);
+      records.tags.push({
+        projectCode, keystoneId, sheet, tag, description: str(d.description)!, kind, scope, partRef, note: str(d.note), activityCode: activity, plcType: (plc as PlcType | null),
+        stateFeedback: str(d.retour_etat), role, folio, equipmentRef: str(d.equipement), mappedByName: partRef ? str(d.rattache_par) ?? 'Keystone' : null, mappedAt,
+      });
+    } else {
+      const kind = stepKindOf(d.etape, d.position);
+      const state = oneOf(PID_STEP_STATES, fold(d.etat));
+      const key = `${projectCode} ${sheet} ${kind ?? '?'}`;
+      const doneOn = state === 'done' ? day(d.date) : null;
+      if (!kind || !state || (state === 'done' && !doneOn)) { refuse(nature, key, 'A value is outside its format'); continue; }
+      if (seen.has(`etape|${key}`)) { refuse(nature, key, 'Duplicate'); continue; }
+      seen.add(`etape|${key}`);
+      records.steps.push({ projectCode, sheet, kind, state, doneOn, expectedBy: str(d.qui) });
+    }
+  }
+  const counts: Record<string, number> = { read: rows.length, sheets: records.sheets.length, tags: records.tags.length, steps: records.steps.length, refused: refusals.length };
+  return { records, counts, refusals };
+}
+
+/** Refusal reasons of the P&ID transfer (EN source strings, translated on display), beside TRANSFER_REASONS. */
+export const PID_TRANSFER_REASONS = ['Unknown P&ID sheet'] as const;

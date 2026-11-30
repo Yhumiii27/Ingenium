@@ -121,6 +121,15 @@
   `gravite`, `titre`, `detail`, `discipline`, `etat`, `note`, `ferme_par`, `ferme_le` ; changement `date`, `texte`,
   `destinataires`. Les codes courts de Keystone (`meca`, `elec`, `auto`, `achats`) sont acceptés. Une ligne hors format est
   refusée avec son motif à la reprise, jamais écrasée.
+- **Forme attendue de `pub_reprise_pid`** (lot 2b d'Ingenium, 30 novembre 2026 ; lue par `planPidTransfer`, `src/domain/transfer.ts`) :
+  mêmes colonnes (`nature`, `projet_code`, `keystone_id`, `donnees`), natures `feuille`, `repere`, `etape`. Clés de `donnees` :
+  feuille `numero` (numéro Codex), `titre`, `revision`, `date`, `folios`, `auteur`, `verificateur`, `etat` (`wip`, `under_review`,
+  `released`, `obsolete` ou les libellés de Keystone) ; repère `feuille`, `repere`, `description`, `type` (`Instrument`,
+  `Equipment`), `perimetre` (`Keystone` = ingénierie du groupe, `Overlay`, `Client`), `article`, `note`, `activite`, `automate`
+  (`P`, `S`, `L`), `retour_etat`, `role` (`sensor`, `actuator`, `ctrl`, `passive`), `folio`, `equipement`, `rattache_par`,
+  `rattache_le` ; étape `feuille`, `etape` (code) ou `position` (0 à 4, l'ordre de `pid_validation_steps`), `etat` (`todo`,
+  `doing`, `done`), `date`, `qui`. Une ligne hors format, d'une feuille inconnue ou d'un projet non publié est refusée avec son
+  motif, jamais écrasée.
 - **Raison** : Ingenium ne lit Keystone que par des vues `pub_` (ING-26).
 - **Sans elle** : pas de reprise des projets en cours ; seuls les nouveaux projets passeraient par Ingenium.
 
@@ -173,6 +182,12 @@
   `LDC`), « Ingenium » comme application d'origine ; et, quand elle existera, l'API de décision d'une étape de circuit
   (`POST /api/documents/:numéro/approvals`, aujourd'hui `TODO(codex)` côté Keystone) pour les étapes des livrables
   d'ingénierie.
+- **Précisions du lot 2b** (30 novembre 2026 ; client construit : `src/server/integrations/codex/deposit.ts`) : Ingenium dépose
+  un **nouveau** livrable (document de projet, `attachment: project`, `projectCode` = code Keystone, `origin: interne`,
+  `ownerMatricule` = matricule de la personne dans l'équipe publiée par Keystone, `sourceRef` = `ingenium:<projet>/<discipline>/<empreinte>`) ;
+  il demande un jeton et / ou un secret propres (`CODEX_DOCUMENTS_TOKEN`, `CODEX_DOCUMENTS_SECRET` côté Ingenium, ≥ 32 caractères)
+  et le code du département propriétaire des dépôts (ING-36, défaut `ING`, à créer dans le référentiel de Codex s'il n'existe
+  pas). Le dépôt d'une **nouvelle révision** d'un document existant et la décision d'une étape de circuit attendent une API de Codex.
 - **Raison** : Codex héberge tous les documents ; Ingenium n'en garde que les références.
 - **Sans elle** : les livrables se déposent à la main dans Codex ; Ingenium ne peut que les lire.
 
@@ -197,7 +212,8 @@
   colonnes nouvelles en fin), `ingenium.pub_pack_ingenierie` (contrat K-08 d'Arche), `ingenium.pub_structures_articles`,
   `ingenium.pub_plans`, `ingenium.pub_avancement_ingenierie`, `ingenium.pub_journal` (journal unifié) et
   `ingenium.pub_taches` (contrat `norma/contrats/taches-v1.md`, réuni dans `matrix.pub_taches`) — les requêtes de référence de
-  `pub_journal`, `pub_taches` et `pub_avancement_ingenierie` sont prêtes depuis le lot 2a ; liens de lecture : `keystone_app`, `vigie_app`, `modulus_app`,
+  `pub_journal`, `pub_taches` et `pub_avancement_ingenierie` sont prêtes depuis le lot 2a, celle de `ingenium.pub_couverture_pid`
+  (couverture P&ID par feuille, lue par Keystone sur la fiche projet) depuis le lot 2b ; liens de lecture : `keystone_app`, `vigie_app`, `modulus_app`,
   `vector_app`, `arche_app` selon la vue (`PERIMETRE.md` § 5.1) ; lien d'exécution `ingenium_app` →
   `vigie.pub_signaler_avancement_eco` (et la fonction de demande, DI-V1).
 - **Raison** : Matrix possède les vues `pub_` (M-18).
