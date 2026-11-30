@@ -101,6 +101,9 @@ export async function syncKeystone(db: DB, opts: { mode: ConnectorMode; requeste
     // Lot 2b: the parts the P&ID tags map to (keystone.pub_articles, until delivery 3) and the P&ID while Keystone holds it.
     await refreshPartsSafe(db, opts.mode, startedAt);
     await refreshPidMirror(db, { mode: opts.mode, today, now: startedAt });
+    // Lot 2c: the drawings while Keystone holds them (keystone.pub_reprise_plans); afterwards the PDM connector writes them.
+    const { refreshDrawingsMirror } = await import('./drawings');
+    await refreshDrawingsMirror(db, { mode: opts.mode, today, now: startedAt });
   } catch (e) {
     log.warn('Keystone not read', { component: 'keystone', error: e instanceof Error ? e.message : String(e) });
     result = { outcome: 'unavailable', projects: 0, members: 0, message: 'Keystone views not readable (grant of Matrix missing or view absent)' };

@@ -1,0 +1,17 @@
+Tag,Type,Description,Line Number,Loop Number,Area
+LT-101,Instrument,"Transmetteur de niveau — bac MP T-101, 0–8 m",L-100-DN100,L101,ZONE-10
+LSH-101,Instrument,Détecteur de niveau haut — bac MP T-101,L-100-DN100,L101,ZONE-10
+TT-102,Instrument,Transmetteur de température — bac MP T-101,L-100-DN100,L102,ZONE-10
+FT-110,Instrument,Débitmètre — ligne de transfert,L-110-DN80,L110,ZONE-11
+XV-111,Instrument,Vanne automatique — ligne de transfert,L-110-DN80,L111,ZONE-11
+LT-201,Instrument,"Transmetteur de niveau — bac PF T-201, 0–6 m",L-200-DN80,L201,ZONE-20
+LSL-201,Instrument,Détecteur de niveau bas — bac PF T-201,L-200-DN80,L201,ZONE-20
+TT-201,Instrument,Transmetteur de température — bac PF T-201,L-200-DN80,L203,ZONE-20
+XV-112,Instrument,Vanne automatique — ligne PF,L-200-DN80,L204,ZONE-20
+PT-201,Instrument,Transmetteur de pression — ligne PF,L-200-DN80,L202,ZONE-20
+ZS-310,Instrument,Fin de course haut — levage,,L310,ZONE-30
+ESD-001,Instrument,Arrêts d’urgence ×6,,L900,ZONE-90
+WS-001,Instrument,Anémomètre — alarme vent,,L901,ZONE-90
+LIDAR-001,Instrument,Lidar anticollision ×4,,L902,ZONE-90
+CAM-001,Instrument,Caméras OCR ×6,,L903,ZONE-90
+FD-001,Instrument,Détecteurs de fumée ×2 — local électrique,,L904,ZONE-90

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fichier de numérotation des articles — entreprise fictive Halvane Industrie (bêta d’Ingenium) -->
+<numerotation systeme="PDM simulé" prefixe="ART-" chiffres="6" prochain="100321">
+  <plage famille="mecanique" debut="100000" fin="199999"/>
+  <plage famille="electrique" debut="200000" fin="299999"/>
+  <plage famille="quincaillerie" debut="300000" fin="399999"/>
+  <article ref="ART-100214" famille="mecanique" libelle="Pompe centrifuge 40 m³/h · inox"/>
+  <article ref="ART-100302" famille="mecanique" libelle="Treuil de levage 25 t · ensemble"/>
+  <article ref="ART-200110" famille="electrique" libelle="Armoire de commande 2000 × 800 · équipée"/>
+</numerotation>

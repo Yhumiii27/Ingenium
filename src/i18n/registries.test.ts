@@ -19,6 +19,8 @@ import {
   PID_STEP_STATE_LABEL, PID_TAG_KIND_LABEL, PID_TAG_STATUS_LABEL, TAG_FIELD_LABEL,
 } from '@/domain/pid';
 import { CODEX_GAP_LABEL, CODEX_STATUS_LABEL, CODEX_TYPE_LABEL, DEPOSIT_OUTCOME_LABEL } from '@/domain/codex';
+import { EXPORT_FORMAT_LABEL, LIST_FIELD_LABEL, LIST_IMPORT_REFUSALS, LIST_IMPORT_STATUS_LABEL, LIST_KIND_LABEL, LIST_REASONS } from '@/domain/list-import';
+import { DRAWING_REFUSALS, DRAWING_STATE_LABEL, DRAWING_TRANSFER_REASONS } from '@/domain/drawings';
 import SAME from './same-in-french.json';
 import { makeT } from './translate';
 
@@ -67,6 +69,15 @@ describe('French of the registries', () => {
       'Deliverable deposited in Codex and registered', 'P&ID held by Ingenium', 'Register a P&ID sheet', 'Import a tag list', 'Add a tag', 'Map to a part',
       'Change the part', 'Unlink', 'Apply the import', 'Discard', 'Deposit a deliverable in Codex', 'Deposit', 'Prepare the import', 'Dry run of the P&ID',
       'Switch the P&ID over', 'Read in Codex', 'Codex connector off', 'Codex unavailable: compared with the register', 'Codex unavailable',
+    ])).toEqual([]);
+  });
+  it('the import assistant and the drawings: labels, reasons and the refusals of their Server Functions', () => {
+    expect(untranslated([
+      ...Object.values(LIST_KIND_LABEL), ...Object.values(LIST_FIELD_LABEL), ...Object.values(LIST_REASONS), ...Object.values(LIST_IMPORT_REFUSALS),
+      ...Object.values(LIST_IMPORT_STATUS_LABEL), ...Object.values(EXPORT_FORMAT_LABEL), ...Object.values(DRAWING_STATE_LABEL), ...Object.values(DRAWING_REFUSALS),
+      ...DRAWING_TRANSFER_REASONS, 'The drawings are already held by Ingenium', 'Transfer view of Keystone not readable (keystone.pub_reprise_plans: requests DI-K2, DI-M2)',
+      'PDM vault unavailable', 'Simulated PDM vault (until the IT department validates the connector)', 'Synchronise the vault', 'Vault synchronised',
+      'Dry run of the drawings', 'Switch the drawings over', 'Drawings held by Ingenium', 'Tool recorded', 'Import a list', 'Apply the import', 'Edit', 'Record',
     ])).toEqual([]);
   });
   it('connectors and their messages', () => {

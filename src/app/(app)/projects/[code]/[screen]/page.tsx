@@ -19,6 +19,9 @@ import { mapsTags, mayTakePidStep } from '@/domain/pid';
 import { AddSheetForm, AddTagForm, ImportListForm } from '@/features/pid/forms';
 import { PidScreen } from '@/features/pid/views';
 import type { ProjectRow } from '@/server/dal/projects';
+import { disciplineImports, importToolsOf } from '@/server/dal/imports';
+import { StageListImportForm } from '@/features/imports/forms';
+import { ListImports } from '@/features/imports/views';
 import { getI18n, getViewer } from '@/server/session';
 
 export default async function ProjectScreenPage({ params }: { params: Promise<{ code: string; screen: string }> }) {
@@ -40,7 +43,13 @@ export default async function ProjectScreenPage({ params }: { params: Promise<{ 
   const writes = reg.held && writesDiscipline(actor, discipline);
   const documents = reg.deliverables.map((d) => d.number);
   const codexMode = getConfig().connectors.codex;
-  const codex = await codexDocuments(await getDb(), reg.deliverables.filter((d) => d.discipline === discipline).map((d) => d.number), codexMode);
+  const db = await getDb();
+  const [codex, tools, imports] = await Promise.all([
+    codexDocuments(db, reg.deliverables.filter((d) => d.discipline === discipline).map((d) => d.number), codexMode),
+    importToolsOf(db, { discipline }), disciplineImports(db, p.code, discipline),
+  ]);
+  const own = reg.deliverables.filter((d) => d.discipline === discipline && d.status !== 'obsolete');
+  const imports$ = writes && tools.length > 0 && own.length > 0;
   return (
     <>
       <ProjectHeader
@@ -48,6 +57,7 @@ export default async function ProjectScreenPage({ params }: { params: Promise<{ 
         primary={writes ? <AddDeliverableForm t={t} project={p.code} disciplines={[discipline]} variant="primary" /> : undefined}
         actions={writes || (reg.held && mayTake(actor, 'lead', discipline)) ? (
           <>
+            {imports$ && <StageListImportForm t={t} project={p.code} discipline={discipline} tools={tools} deliverables={own} />}
             {writes && codexMode !== 'off' && <DepositDeliverableForm t={t} project={p.code} disciplines={[discipline]} simulated={codexMode === 'simulation'} />}
             <AddInputForm t={t} project={p.code} disciplines={[discipline]} documents={documents} />
             <AddOutputForm t={t} project={p.code} disciplines={[discipline]} documents={documents.filter((n) => reg.deliverables.find((d) => d.number === n)?.discipline === discipline)} />
@@ -55,6 +65,7 @@ export default async function ProjectScreenPage({ params }: { params: Promise<{ 
           </>
         ) : undefined}
       />
+      <ListImports t={t} lang={lang} imports={imports} code={p.code} writes={writes} drafts={new Set(own.filter((d) => d.status === 'draft').map((d) => d.number))} />
       <DisciplineRegister t={t} lang={lang} reg={reg} code={p.code} discipline={discipline} actor={actor} codex={codex} />
     </>
   );

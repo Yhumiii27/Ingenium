@@ -11,6 +11,7 @@ import { rebuildPublishedTasks } from '@/server/tasks/projection';
 import type { Tx } from '../types';
 import { simulatedKeystone, writeMirror } from '@/server/integrations/keystone/sync';
 import { DEMO_COLLEAGUES, DEMO_PERSONAS } from './personas';
+import { seedFictitiousEngineering } from './fictitious/seed';
 
 export async function seedDemo(tx: Tx, now = new Date(), today = now.toISOString().slice(0, 10)): Promise<void> {
   const ids = new Map<string, string>();
@@ -37,6 +38,7 @@ export async function seedDemo(tx: Tx, now = new Date(), today = now.toISOString
     rows: simulatedKeystonePid(today), source: 'simulation', apply: true, at: now,
     actor: { userId: null, name: 'Jeu de démonstration', role: null },
   });
+  await seedFictitiousEngineering(tx, now, today);
   const lead = DEMO_PERSONAS.find((p) => p.role === 'engineering_lead')!;
   const engineer = DEMO_PERSONAS.find((p) => p.role === 'engineer')!;
   for (const t of [

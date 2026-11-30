@@ -141,7 +141,7 @@ describe('switch-over of the P&ID (production database, Keystone simulated)', ()
     const mirrored = await p.db.select().from(pidTags);
     expect(mirrored.length).toBe(27);
     expect(mirrored.every((x) => x.source === 'simulation' && x.importedAt === null)).toBe(true);
-    expect((await p.handle.pool.query(`select count(*)::int as n from ingenium.part_mirror`)).rows[0].n).toBe(15);
+    expect((await p.handle.pool.query(`select count(*)::int as n from ingenium.part_mirror`)).rows[0].n).toBe(27);
     state.viewer = { userId: '00000000-0000-4000-8000-000000000000', name: 'Lead', email: 'lead@demo.example', oid: null, initials: 'L', role: 'engineering_lead', roles: ['engineering_lead'], demo: true };
     const s = (await p.db.select().from(pidSheets).where(eq(pidSheets.projectCode, 'HLT-026')))[0];
     expect(await pidStepAction(null, form({ project: 'HLT-026', sheet: s.id, version: '1', step: 'mapping', action: 'complete' }))).toEqual({ ok: false, error: 'Held in Keystone until its switch-over to Ingenium: open it in Keystone' });

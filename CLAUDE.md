@@ -60,8 +60,17 @@ technical file. It is built by taking the engineering elements out of Keystone (
   seed). Codex connector `src/server/integrations/codex/`: `codex.pub_documents` read at display time (`INGENIUM_CODEX` off |
   simulation | views), deposit of a new deliverable through `POST /api/documents` before the write transaction (no file kept,
   `CODEX_API_URL`, `CODEX_DOCUMENTS_TOKEN` / `_SECRET`, `INGENIUM_CODEX_DEPARTMENT`); Server Functions `src/features/pid/actions.ts`,
-  `src/features/register/codex-actions.ts`; reference query `pub_couverture_pid`. Next: 2b-bis (import assistant of the disciplines'
-  lists, native exports once ING-D3 is given), 2c (drawings mirror, PDM / 3DX connector).
+  `src/features/register/codex-actions.ts`; reference query `pub_couverture_pid`.
+- **Fictitious data, lots 2b-bis and 2c are built** (30 Nov 2026, owner: « lance le dev de tout ce que tu peux »; ING-03…ING-35
+  « défaut » except ING-21; ING-21 and ING-D1…D5: **the beta has fictitious data only**, decision P-10): the fictitious company
+  « Halvane Industrie » `src/server/db/seed/fictitious/` (design offices, tools, parts `ART-…`, native exports copied to
+  `tests/fixtures/native-exports/` by `npm run fixtures:exports`; formats in `docs/DONNEES.md`). Import assistant of the
+  discipline lists (`src/domain/list-import.ts`: CSV / XML readers, column mapping, differences, checks detected against the P&ID
+  and the other lists; tables `import_tools`, `column_mappings`, `eng_imports`; `src/features/imports/`, `/admin/import-tools`).
+  Drawings mirror (`src/domain/drawings.ts`, tables `drawings`, `drawing_revisions`, `pdm_syncs`; Keystone's
+  `keystone.pub_reprise_plans` until the switch-over, then the PDM connector `src/server/integrations/pdm/`, `INGENIUM_PDM` off |
+  simulation, job `pdm-sync`; page `/reference/drawings`, a confidential project's drawings seen by its team and Keystone's portfolio director; reference query `pub_plans`). Migrations 0007–0008. New questions
+  ING-42 to ING-47 (`docs/DELIVERY-2.md` § 12).
 - Decided (27 Nov 2026): name **Ingenium** (ING-01), repository `Yhumiii27/Ingenium` created by the owner (ING-02),
   registered in Norma 3.1.0 (code `ingenium`, schema `ingenium`, role `ingenium_app`, ports 4000 / 4010, address
   `ingenium.projectdirection.fr`, logo `ToolLogo code="ingenium"`). Web only at first; local apps later.

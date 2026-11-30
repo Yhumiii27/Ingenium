@@ -130,6 +130,11 @@
   `rattache_le` ; étape `feuille`, `etape` (code) ou `position` (0 à 4, l'ordre de `pid_validation_steps`), `etat` (`todo`,
   `doing`, `done`), `date`, `qui`. Une ligne hors format, d'une feuille inconnue ou d'un projet non publié est refusée avec son
   motif, jamais écrasée.
+- **Forme attendue de `pub_reprise_plans`** (lot 2c d'Ingenium, 30 novembre 2026 ; lue par `planDrawingsTransfer`,
+  `src/domain/drawings.ts`) : mêmes colonnes, natures `plan` et `revision` ; `projet_code` nul pour un plan standard. Clés de
+  `donnees` : plan `numero`, `titre`, `article`, `revision`, `etat` (`wip`, `under_review`, `released`, `obsolete` ou les libellés
+  de Keystone), `chemin`, `depose_par`, `depose_le`, `eco`, `formats` (« SLDDRW · PDF »), `pdm_id` ; révision passée `plan`,
+  `revision`, `etat`, `depose_le`, `eco`. Ligne hors format, d'un plan inconnu ou d'un projet non publié : refusée avec son motif.
 - **Raison** : Ingenium ne lit Keystone que par des vues `pub_` (ING-26).
 - **Sans elle** : pas de reprise des projets en cours ; seuls les nouveaux projets passeraient par Ingenium.
 
@@ -213,7 +218,8 @@
   `ingenium.pub_plans`, `ingenium.pub_avancement_ingenierie`, `ingenium.pub_journal` (journal unifié) et
   `ingenium.pub_taches` (contrat `norma/contrats/taches-v1.md`, réuni dans `matrix.pub_taches`) — les requêtes de référence de
   `pub_journal`, `pub_taches` et `pub_avancement_ingenierie` sont prêtes depuis le lot 2a, celle de `ingenium.pub_couverture_pid`
-  (couverture P&ID par feuille, lue par Keystone sur la fiche projet) depuis le lot 2b ; liens de lecture : `keystone_app`, `vigie_app`, `modulus_app`,
+  (couverture P&ID par feuille, lue par Keystone sur la fiche projet) depuis le lot 2b, celle de `ingenium.pub_plans` (miroir des
+  plans du coffre, lue par Keystone et Vigie) depuis le lot 2c ; liens de lecture : `keystone_app`, `vigie_app`, `modulus_app`,
   `vector_app`, `arche_app` selon la vue (`PERIMETRE.md` § 5.1) ; lien d'exécution `ingenium_app` →
   `vigie.pub_signaler_avancement_eco` (et la fonction de demande, DI-V1).
 - **Raison** : Matrix possède les vues `pub_` (M-18).

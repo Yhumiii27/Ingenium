@@ -56,7 +56,7 @@ export const SCREENS: readonly ScreenDef[] = [
 
   { id: 'disciplines', path: '/admin/disciplines', title: 'Disciplines and leads', section: 'admin', roles: ADMIN, delivery: 1 },
   { id: 'rules', path: '/admin/rules', title: 'Consistency rules', section: 'admin', roles: ADMIN, delivery: 2 },
-  { id: 'importTools', path: '/admin/import-tools', title: 'Import tools and mappings', section: 'admin', roles: ADMIN, delivery: 2, lot: '2b' },
+  { id: 'importTools', path: '/admin/import-tools', title: 'Import tools and mappings', section: 'admin', roles: ADMIN, delivery: 2, lot: '2b-bis' },
   { id: 'packTemplates', path: '/admin/pack-templates', title: 'Pack templates', section: 'admin', roles: ADMIN, delivery: 4 },
   { id: 'ceLists', path: '/admin/ce-lists', title: 'CE lists', section: 'admin', roles: ADMIN, delivery: 4 },
   { id: 'activity', path: '/admin/activity', title: 'Activity and integrations', section: 'admin', roles: ADMIN, delivery: 1 },

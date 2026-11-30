@@ -10,9 +10,7 @@ export const SCREEN_CONTENT: Partial<Record<ScreenId, readonly string[]>> = {
   parts: ['Part sheet: technical data, revision, status, equivalents, structure, linked drawings, ECO', 'Request a change (ECR in Vigie)', 'Validation by the engineering lead'],
   structures: ['Assemblies: parent, child, quantity, position'],
   spares: ['Wear and spare parts of each part'],
-  drawings: ['Mirror of the PDM / 3DEXPERIENCE vault (number, title, revision, state, linked part)', 'Open in PDM', 'State of the synchronisation (simulated until the IT department validates the connector)'],
   changes: ['Change orders and requests of Vigie on the parts (read, deep link)'],
-  importTools: ['Import tools and column mappings (EPLAN, TIA Portal, SolidWorks, AutoCAD P&ID)'],
   packTemplates: ['Template of the engineering pack per machine type (families, weights, minimum)'],
   ceLists: ['Lists of the CE technical file (essential requirements, sections)'],
 };

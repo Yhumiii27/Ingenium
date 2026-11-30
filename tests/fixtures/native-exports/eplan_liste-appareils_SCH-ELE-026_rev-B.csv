@@ -1,0 +1,13 @@
+Halvane Industrie (fictive);Projet HLT-026;Schémas électriques SCH-ELE-026 rév. B
+Rapport : Liste des appareils;Édité depuis EPLAN Electric P8 (export fictif)
+
+Repère d’appareil;Texte de fonction;Référence article;Fabricant;Puissance [kW];Adresse API;Page
+=TRANSFERT+LE01-M-110;Moteur pompe de transfert P-110;CR-MOT-15K;Fabricant fictif A;15;%Q0.0;12
+=TRANSFERT+LE01-VFD-110;Variateur pompe P-110;EL-VFD-200;Fabricant fictif B;;%IW80;12
+=LEVAGE+LE02-M-310;Moteur de levage;HST-MOT-160;Fabricant fictif A;132;%Q1.0;20
+=LEVAGE+LE02-VFD-310;Variateur de levage;EL-VFD-200;Fabricant fictif B;;%IW96;20
+=SECURITE+LE01-SIS-001;Automate de sécurité;EL-PLC-S7;Fabricant fictif C;;;30
+=SUPERVISION+LE01-HMI-001;Pupitre opérateur 15″;EL-HMI-15;Fabricant fictif C;;;31
+=ENERGIE+LE00-SW-001;Cellule HTA 11 kV;EL-SWG-11KV;Fabricant fictif D;;%I4.3;2
+=ENERGIE+LE00-TR-001;Transformateur 2 MVA;EL-TRF-2MVA;Fabricant fictif D;;%I4.4;2
+=COMMANDE+LE01-Q-200;Armoire de commande;ART-200110;Halvane Industrie (fictive);;;1

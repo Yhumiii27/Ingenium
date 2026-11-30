@@ -121,6 +121,31 @@ FROM ingenium.pid_sheets s
 WHERE EXISTS (SELECT 1 FROM ingenium.object_switchovers o WHERE o.object = 'pid')
   AND NOT EXISTS (SELECT 1 FROM ingenium.project_mirror p WHERE p.confidential AND p.code = s.project_code)`;
 
+/** Columns of ingenium.pub_plans v1, in order (lot 2c; read by Keystone and Vigie, docs/spec/05 § 2). */
+export const PLANS_COLUMNS = ['numero', 'titre', 'revision', 'etat', 'article', 'projet_code', 'lien_pdm', 'dans_le_coffre', 'depose_le', 'eco', 'maj_le'] as const;
+
+/**
+ * ingenium.pub_plans — the drawings of the PDM vault as Ingenium mirrors them: number, title, revision, state, linked part,
+ * project (null: a standard drawing), deep link to the vault (null while the connector is simulated, ING-09), still in the vault,
+ * last check-in, ECO. Published only once Ingenium holds the drawings (switch-over): before it, Keystone is the source. A drawing of
+ * a project confidential in Keystone is never published (ING-29).
+ */
+export const PUB_PLANS = `SELECT d.number       AS numero,
+       d.title        AS titre,
+       d.revision     AS revision,
+       d.state        AS etat,
+       d.part_ref     AS article,
+       d.project_code AS projet_code,
+       NULL::text     AS lien_pdm,
+       d.in_vault     AS dans_le_coffre,
+       d.checked_in_on AS depose_le,
+       d.eco_number   AS eco,
+       d.updated_at   AS maj_le
+FROM ingenium.drawings d
+WHERE EXISTS (SELECT 1 FROM ingenium.object_switchovers o WHERE o.object = 'drawings')
+  AND NOT EXISTS (SELECT 1 FROM ingenium.project_mirror p WHERE p.confidential AND p.code = d.project_code)`;
+
 export const PUBLICATIONS = {
   pub_journal: PUB_JOURNAL, pub_taches: PUB_TACHES, pub_avancement_ingenierie: PUB_AVANCEMENT_INGENIERIE, pub_couverture_pid: PUB_COUVERTURE_PID,
+  pub_plans: PUB_PLANS,
 } as const;

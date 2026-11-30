@@ -44,7 +44,7 @@ async function main(): Promise<void> {
 
   for (const [path, text] of [
     ['/my/tasks', 'Toute la suite'], ['/my/tasks?vue=kanban', 'En cours'], ['/my/tasks?vue=calendrier', 'Calendrier'], ['/my/approvals', 'Mes approbations'],
-    ['/my/projects', 'Harbor Line Terminal Expansion'], ['/reference', 'Articles'], ['/reference/parts', 'Livraison 3'], ['/reference/drawings', 'Ouvrir dans PDM'],
+    ['/my/projects', 'Harbor Line Terminal Expansion'], ['/reference', 'Articles'], ['/reference/parts', 'Livraison 3'], ['/reference/drawings', 'Coffre PDM simulé'], ['/reference/drawings', 'PLA-HLT-0110'], ['/admin/import-tools', 'Correspondance des colonnes'], ['/projects/HLT-026/process', 'Importer une liste'], ['/projects/HLT-026/automation', 'Repères du P&amp;ID sans variable'], ['/admin/disciplines', 'Responsable process'],
     ['/projects/HLT-026', 'Équipe projet'], ['/projects/HLT-026/pid', 'bon pour construction'], ['/projects/HLT-026/pid', 'Importer une liste de repères'],
     ['/projects/HLT-026/pid', 'Couverture P&amp;ID'], ['/projects/HLT-026/electrical', 'Déposer un livrable dans Codex'], ['/', 'Repères P&amp;ID non rattachés à un article'], ['/projects/HLT-026/ce-file', 'Dossier technique CE'],
     ['/projects/HLT-026', 'Qui attend quoi'], ['/projects/HLT-026/electrical', 'SCH-ELE-026'], ['/projects/HLT-026/automation', 'Entrées consommées'],
@@ -63,6 +63,8 @@ async function main(): Promise<void> {
   check((await get('/projects/WSA-044', 'designer')).status === 404, 'a closed project outside the team is not found');
   check((await get('/projects/RDP-072', 'engineering_lead')).status === 404 && (await get('/projects/RDP-072/pid', 'document_controller')).status === 404, 'a confidential project is not found outside its team');
   check((await get('/projects/RDP-072', 'engineer')).status === 200, 'its team opens it');
+  check(!(await get('/reference/drawings', 'designer')).body.includes('PLA-RDP-0001') && (await get('/reference/drawings', 'engineer')).body.includes('PLA-RDP-0001'), 'a drawing of a confidential project is seen by its team only');
+  check((await get('/reference/drawings', 'admin')).body.includes('PLA-RDP-0001'), 'and by Keystone’s portfolio director (ING-29 ter)');
   const mine = await get('/my/projects', 'designer');
   const all = await get('/my/projects?projets=tous', 'designer');
   check(!mine.body.includes('Northgate Data Center Retrofit') && all.body.includes('Northgate Data Center Retrofit'), '« My projects » by default, every project in progress without the filter');
