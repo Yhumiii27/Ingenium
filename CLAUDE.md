@@ -63,7 +63,7 @@ technical file. It is built by taking the engineering elements out of Keystone (
   `src/features/register/codex-actions.ts`; reference query `pub_couverture_pid`.
 - **Fictitious data, lots 2b-bis and 2c are built** (30 Nov 2026, owner: « lance le dev de tout ce que tu peux »; ING-03…ING-35
   « défaut » except ING-21; ING-21 and ING-D1…D5: **the beta has fictitious data only**, decision P-10): the fictitious company
-  « Halvane Industrie » `src/server/db/seed/fictitious/` (design offices, tools, parts `ART-…`, native exports copied to
+  « Orvane Industries » `src/server/db/seed/fictitious/` (design offices, tools, parts `ART-…`, native exports copied to
   `tests/fixtures/native-exports/` by `npm run fixtures:exports`; formats in `docs/DONNEES.md`). Import assistant of the
   discipline lists (`src/domain/list-import.ts`: CSV / XML readers, column mapping, differences, checks detected against the P&ID
   and the other lists; tables `import_tools`, `column_mappings`, `eng_imports`; `src/features/imports/`, `/admin/import-tools`).

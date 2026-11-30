@@ -1,5 +1,5 @@
 // Fictitious native exports of the beta (ING-D3; owner, 30 Nov 2026: fictitious data only). They stand for what the tools of the
-// fictitious company Halvane Industrie (./company.ts) export for the project HLT-026 of Keystone's demonstration data set, on its
+// fictitious company Orvane Industries (./company.ts) export for the project HLT-026 of Keystone's demonstration data set, on its
 // P&ID (src/server/integrations/keystone/pid-demo.ts). Their structure is documented in docs/DONNEES.md § « Données fictives » and
 // copied into tests/fixtures/native-exports/ (npm run fixtures:exports; src/server/db/seed/fictitious/exports.test.ts checks the
 // copies). Each one reveals what the import assistant shows: the instrument list rev D adds three tags not yet on the P&ID rev C
@@ -37,7 +37,7 @@ PT-201,Instrument`);
  * EPLAN Electric P8 — device tag list of SCH-ELE-026 rev B (report « Liste des appareils »: semicolon-separated, three heading
  * lines above the table; device tags with their function and location identifiers `=FONCTION+LIEU-REPÈRE`).
  */
-export const EPLAN_DEVICE_LIST = `Halvane Industrie (fictive);Projet HLT-026;Schémas électriques SCH-ELE-026 rév. B
+export const EPLAN_DEVICE_LIST = `Orvane Industries (fictive);Projet HLT-026;Schémas électriques SCH-ELE-026 rév. B
 Rapport : Liste des appareils;Édité depuis EPLAN Electric P8 (export fictif)
 
 Repère d’appareil;Texte de fonction;Référence article;Fabricant;Puissance [kW];Adresse API;Page
@@ -49,12 +49,12 @@ Repère d’appareil;Texte de fonction;Référence article;Fabricant;Puissance [
 =SUPERVISION+LE01-HMI-001;Pupitre opérateur 15″;EL-HMI-15;Fabricant fictif C;;;31
 =ENERGIE+LE00-SW-001;Cellule HTA 11 kV;EL-SWG-11KV;Fabricant fictif D;;%I4.3;2
 =ENERGIE+LE00-TR-001;Transformateur 2 MVA;EL-TRF-2MVA;Fabricant fictif D;;%I4.4;2
-=COMMANDE+LE01-Q-200;Armoire de commande;ART-200110;Halvane Industrie (fictive);;;1
+=COMMANDE+LE01-Q-200;Armoire de commande;ART-200110;Orvane Industries (fictive);;;1
 `;
 
 /** TIA Portal — PLC tag table of VAR-PLC-026 rev A (XML, one PlcTag element per variable; simplified fictitious export). */
 export const TIA_PLC_TAGS = `<?xml version="1.0" encoding="utf-8"?>
-<!-- Export fictif de TIA Portal — table des variables API du projet HLT-026 (Halvane Industrie, entreprise fictive) -->
+<!-- Export fictif de TIA Portal — table des variables API du projet HLT-026 (Orvane Industries, entreprise fictive) -->
 <PlcTagTable Name="HLT026_IO" Version="A">
   <PlcTag Name="LT_101_PV" DataType="Real" LogicalAddress="%IW64" Comment="LT-101 niveau bac MP"/>
   <PlcTag Name="LSH_101" DataType="Bool" LogicalAddress="%I2.0" Comment="LSH-101 niveau haut bac MP"/>

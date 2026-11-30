@@ -1,5 +1,5 @@
 // The fictitious company of the beta (owner, 30 Nov 2026: « La beta ne doit avoir que des données fictives. Crée donc des données
-// pour une entreprise fictive. » — answer to ING-21 and to the data ING-D1 to ING-D5). « Halvane Industrie » does not exist: it
+// pour une entreprise fictive. » — answer to ING-21 and to the data ING-D1 to ING-D5). « Orvane Industries » does not exist: it
 // stands for the group's engineering in the demonstration, on Keystone's demonstration project codes (HLT-026, NDC-031,
 // RDP-072…). Every value here is invented: the profile of its design offices (ING-D1), its consistency rules (ING-D2, made
 // concrete by the detections of src/domain/list-import.ts), its tools and their export formats (ING-D3,
@@ -9,7 +9,7 @@ import type { DisciplineCode } from '@/domain/vocab';
 import type { ExportFormat, ListField, ListKind } from '@/domain/list-import';
 
 export const FICTITIOUS_COMPANY = {
-  name: 'Halvane Industrie',
+  name: 'Orvane Industries',
   activity: 'Conception et réalisation de machines de manutention et d’unités de procédé (entreprise fictive de la bêta)',
   site: 'Bureau d’études de Valgrange (fictif)',
   partNumbering: 'ART-NNNNNN (six chiffres, attribués par le coffre PDM fictif)',
@@ -76,7 +76,7 @@ UPR;analyse_fonctionnelle;10;1
 
 /** ING-D5, fictitious: the part numbering file of the PDM vault (structure only; the system of record is the simulated PDM). */
 export const FICTITIOUS_NUMBERING_XML = `<?xml version="1.0" encoding="utf-8"?>
-<!-- Fichier de numérotation des articles — entreprise fictive Halvane Industrie (bêta d’Ingenium) -->
+<!-- Fichier de numérotation des articles — entreprise fictive Orvane Industries (bêta d’Ingenium) -->
 <numerotation systeme="PDM simulé" prefixe="ART-" chiffres="6" prochain="100321">
   <plage famille="mecanique" debut="100000" fin="199999"/>
   <plage famille="electrique" debut="200000" fin="299999"/>
