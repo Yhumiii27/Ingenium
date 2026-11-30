@@ -1,5 +1,6 @@
 import 'server-only';
-// Reads of the drawings mirror (lot 2c). A drawing of a project confidential in Keystone is read only by its team (ING-29): the
+// Reads of the drawings mirror (lot 2c). A drawing of a project confidential in Keystone is read only by its team and by Keystone's
+// portfolio director (ING-29, ING-29 ter: `hiddenProjectCodes`): the
 // confidential projects the viewer may not see are left out in SQL, like every read of a project (projectVisibility). A
 // standard drawing (no project) is seen by every role.
 import { and, asc, desc, inArray, isNull, notInArray, or } from 'drizzle-orm';

@@ -26,7 +26,9 @@ technical file. It is built by taking the engineering elements out of Keystone (
   `src/domain/rights.ts` + `src/server/dal/projects.ts` (outside the scope = 404; ING-29 / ING-30: every role reads the projects
   in progress, « My projects » = the team Keystone publishes, a project confidential in Keystone is seen by its team only —
   rule `src/domain/confidential.ts`, applied in SQL by `projectVisibility`; Ingenium keeps no confidentiality flag nor member
-  list of its own, request DI-K5), common shell of Norma 3.1 with the common
+  list of its own, request DI-K5; ING-29 ter, owner 30 Nov 2026, Keystone's CF-1: Keystone's portfolio director — Keystone role
+  `director` in force in `clavis.pub_acces`, `isKeystoneDirector`, `Viewer.keystoneDirector` — sees every confidential project, without
+  becoming a member), common shell of Norma 3.1 with the common
   block `BaseNav` (Home « Ma discipline », My tasks, My approvals, My projects, Technical reference), sections Project
   (project switcher) / Technical reference / Administration; screen registry `src/config/screens.ts` (screens of later
   deliveries are navigable placeholders, `src/config/screen-content.ts`); My tasks / My approvals with the charter's
@@ -67,7 +69,7 @@ technical file. It is built by taking the engineering elements out of Keystone (
   and the other lists; tables `import_tools`, `column_mappings`, `eng_imports`; `src/features/imports/`, `/admin/import-tools`).
   Drawings mirror (`src/domain/drawings.ts`, tables `drawings`, `drawing_revisions`, `pdm_syncs`; Keystone's
   `keystone.pub_reprise_plans` until the switch-over, then the PDM connector `src/server/integrations/pdm/`, `INGENIUM_PDM` off |
-  simulation, job `pdm-sync`; page `/reference/drawings`; reference query `pub_plans`). Migrations 0007–0008. New questions
+  simulation, job `pdm-sync`; page `/reference/drawings`, a confidential project's drawings seen by its team and Keystone's portfolio director; reference query `pub_plans`). Migrations 0007–0008. New questions
   ING-42 to ING-47 (`docs/DELIVERY-2.md` § 12).
 - Decided (27 Nov 2026): name **Ingenium** (ING-01), repository `Yhumiii27/Ingenium` created by the owner (ING-02),
   registered in Norma 3.1.0 (code `ingenium`, schema `ingenium`, role `ingenium_app`, ports 4000 / 4010, address
