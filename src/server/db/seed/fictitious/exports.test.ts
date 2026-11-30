@@ -20,6 +20,6 @@ describe('fictitious data of the beta', () => {
       expect((t.format === 'xml') === !!t.xmlElement).toBe(true);
     }
     for (const p of FICTITIOUS_PARTS) expect(isPartRef(p.ref) && /^ART-[0-9]{6}$/.test(p.ref)).toBe(true);
-    expect(FICTITIOUS_COMPANY.name).toMatch(/Halvane/);
+    expect(FICTITIOUS_COMPANY.name).toMatch(/Orvane/);
   });
 });

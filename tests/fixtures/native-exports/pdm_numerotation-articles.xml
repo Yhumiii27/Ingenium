@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fichier de numérotation des articles — entreprise fictive Halvane Industrie (bêta d’Ingenium) -->
+<!-- Fichier de numérotation des articles — entreprise fictive Orvane Industries (bêta d’Ingenium) -->
 <numerotation systeme="PDM simulé" prefixe="ART-" chiffres="6" prochain="100321">
   <plage famille="mecanique" debut="100000" fin="199999"/>
   <plage famille="electrique" debut="200000" fin="299999"/>

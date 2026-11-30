@@ -24,7 +24,8 @@ personne** : un rôle (« responsable process ») suffit.
 
 Réponse du propriétaire à ING-21 et à ING-D1…ING-D5 : « La beta ne doit avoir que des données fictives. Crée donc des données
 pour une entreprise fictive. » La bêta d'Ingenium tourne donc sur les données d'une entreprise **qui n'existe pas**,
-« Halvane Industrie » (machines de manutention et unités de procédé), posée sur les codes de projet du jeu de démonstration de
+« Orvane Industries » (machines de manutention et unités de procédé ; nom commun au jeu de démonstration de tous les outils de la
+suite, décision du propriétaire du 30 nov. 2026, comme Arche), posée sur les codes de projet du jeu de démonstration de
 Keystone (HLT-026, NDC-031, RDP-072…) et sur les personnes fictives de `demo.example`. Source unique :
 `src/server/db/seed/fictitious/` (`company.ts`, `exports.ts`, `seed.ts`) ; les fichiers sont recopiés dans
 `tests/fixtures/native-exports/` par `npm run fixtures:exports` (le test `exports.test.ts` vérifie les copies). Aucune personne,

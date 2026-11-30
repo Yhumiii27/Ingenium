@@ -1,6 +1,6 @@
 // Keystone's drawings mirror as simulated in the demonstration (INGENIUM_KEYSTONE=simulation): rows shaped like the transfer view
 // keystone.pub_reprise_plans asked in DI-K2 (`nature` plan | revision, `projet_code`, `keystone_id`, `donnees`). The drawings are
-// those of the fictitious company Halvane Industrie (src/server/db/seed/fictitious/company.ts) for Keystone's demonstration
+// those of the fictitious company Orvane Industries (src/server/db/seed/fictitious/company.ts) for Keystone's demonstration
 // projects, linked to its parts (ART-…) and to Keystone's demonstration parts. Entirely fictitious; dates counted back from the
 // business day. Never served on the shared server.
 import { addDays } from '@norma/charte/ds/task-rules';

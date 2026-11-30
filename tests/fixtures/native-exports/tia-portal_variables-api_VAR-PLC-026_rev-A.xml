@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Export fictif de TIA Portal — table des variables API du projet HLT-026 (Halvane Industrie, entreprise fictive) -->
+<!-- Export fictif de TIA Portal — table des variables API du projet HLT-026 (Orvane Industries, entreprise fictive) -->
 <PlcTagTable Name="HLT026_IO" Version="A">
   <PlcTag Name="LT_101_PV" DataType="Real" LogicalAddress="%IW64" Comment="LT-101 niveau bac MP"/>
   <PlcTag Name="LSH_101" DataType="Bool" LogicalAddress="%I2.0" Comment="LSH-101 niveau haut bac MP"/>
