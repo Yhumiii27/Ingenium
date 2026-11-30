@@ -1,4 +1,4 @@
-# Livraison 2 — Registre d'ingénierie, P&ID, plans (lot 2a : registre et tâches, 27 novembre 2026)
+# Livraison 2 — Registre d'ingénierie, P&ID, plans (lot 2a : registre et tâches, 27 novembre 2026 ; lot 2b : P&ID et Codex, 30 novembre 2026)
 
 Consigne du propriétaire : « lance tous les dev qui sont en attente sans action de ma part » (27 novembre 2026). Périmètre :
 `docs/PLAN.md`, ligne « 2 ». Les questions ouvertes gardent leur réponse par défaut (ING-04, ING-05, ING-09, ING-20, ING-21,
@@ -9,7 +9,8 @@ La livraison 2 est trop large pour une seule PR cohérente ; elle est découpée
 | Lot | Contenu | État |
 | --- | --- | --- |
 | **2a** | registre d'ingénierie (entrées, livrables jusqu'à la diffusion, listes générées, règles et contrôles de cohérence, modifications récentes), synthèse et écrans de discipline, reprise du registre depuis Keystone (à blanc puis appliquée), tâches propres d'Ingenium et tâches libres (ING-25, ING-31), publications `pub_taches` et `pub_avancement_ingenierie` | **construit** (ce document) |
-| 2b | validation P&ID (feuilles, repères, rattachement, étapes, import d'une liste), assistant d'import des listes (outils, correspondances, écarts, « figer cette révision comme entrée ») avec la lecture des exports natifs (ING-04, ING-D3), lecture de l'état des livrables dans `codex.pub_documents` et dépôt par `POST /api/documents` (DI-X1) | à faire |
+| **2b** | validation P&ID (feuilles, repères, rattachement à un article, étapes jusqu'au bon pour construction, import d'une liste de repères avec plan avant écriture, écart de révision avec Codex), reprise du P&ID depuis Keystone, articles lus dans `keystone.pub_articles`, connecteur Codex (lecture de `codex.pub_documents`, dépôt par `POST /api/documents`, DI-X1), publication `pub_couverture_pid` | **construit** (§ 6 à 9) |
+| 2b-bis | assistant d'import des listes des disciplines (outils, correspondances de colonnes, écarts, « figer cette révision comme entrée », détection des contrôles à l'import) et lecture des exports natifs EPLAN, TIA Portal, SolidWorks (ING-04, ING-D3) | à faire (§ 9) |
 | 2c | miroir des plans et connecteur PDM / 3DEXPERIENCE (simulé jusqu'à l'accord de la DSI, ING-09), `pub_plans` | à faire |
 
 ## 1. Ce que construit le lot 2a
@@ -77,9 +78,63 @@ ING-31 (tâches libres) est appliquée avec ce lot (réponse par défaut : avec 
 
 ## 5. Lots suivants de la livraison 2
 
-- **2b** : P&ID (`pid_sheets`, `pid_tags`, `pid_validation_steps`, rattachement à un article validé — dépend de la livraison 3
-  pour les articles : en attendant, référence lue dans `keystone.pub_articles`), import de listes (outils, correspondances,
-  écarts, révision figée comme entrée, détection des contrôles), lecture des exports natifs selon ING-04 et ING-D3, lecture de
-  `codex.pub_documents` et dépôt `POST /api/documents` (DI-X1), bascule de l'objet `pid`.
+- **2b** : construit le 30 novembre 2026 (§ 6) ; l'assistant d'import des listes des disciplines et la lecture des exports
+  natifs restent (2b-bis, § 9).
 - **2c** : miroir des plans (`drawings`, `drawing_revisions`, `pdm_syncs`), connecteur PDM / 3DEXPERIENCE simulé, `pub_plans`,
   bascule de l'objet `drawings`.
+
+## 6. Ce que construit le lot 2b (30 novembre 2026)
+
+Consigne du propriétaire : « reprends tous les dev qui n'attendent pas après des décisions » (30 novembre 2026). Les questions
+ouvertes gardent leur réponse par défaut ; les nouvelles (ING-36 à ING-41) sont au § 7.
+
+| Sujet | Où |
+| --- | --- |
+| Règles pures du P&ID, testées par valeur : périmètre d'un repère (ingénierie du groupe, surcouche, client), état calculé d'un repère (rattaché, non rattaché, article inconnu, non validé, périmé, obsolète, périmètre client ; « hors nomenclature » de Keystone revient avec la nomenclature, livraison 3), couverture (repères de notre périmètre rattachés à un article **validé**), écart de révision (révision en vigueur dans Codex, à défaut révision de référence du registre, R-109), cinq étapes dans l'ordre (repères extraits → rattachement → surcouche convenue → revue de validation du process → bon pour construction : le rattachement et le bon pour construction exigent la couverture complète, la revue et le bon pour construction aucun écart avec Codex ; réouverture par le responsable ingénierie, avec motif, qui rouvre les étapes suivantes), état de la feuille suivant ses étapes, droits (ING-38) ; lecture d'une liste de repères collée ou exportée (tabulation, point-virgule ou virgule ; en-têtes en français ou en anglais ; ligne hors format refusée avec son motif, jamais devinée) et plan d'import (nouveaux, modifiés champ par champ, inchangés ; absents gardés, ING-40) | `src/domain/pid.ts` |
+| Tables (chaque colonne contrainte) : `pid_sheets` (numéro Codex, révision dont viennent les repères, verrou optimiste), `pid_tags` (repère, périmètre, article, activité, automate, folio, équipement, verrou), `pid_validation_steps`, `pid_imports` (lignes lues et refus gardés, jamais le texte collé ; appliqué ou abandonné une fois), `part_mirror` (miroir de `keystone.pub_articles`, écrit par le connecteur seulement), `codex_deposits` (journal des dépôts, ajout seul) | `src/server/db/schema/pid.ts`, `mirror.ts`, `codex.ts` ; migrations `drizzle/0005_pid_codex.sql`, `0006_pid_codex_triggers.sql` |
+| Déclencheurs : journal des dépôts en ajout seul ; un import clos ne change plus et aucun import n'est supprimé ; pas de suppression physique d'une ligne du P&ID tenue par Ingenium ; le repère et le numéro d'une feuille ne changent jamais | `drizzle/0006_pid_codex_triggers.sql` |
+| Une seule source par objet : tant que Keystone tient le P&ID, ses lignes sont un miroir de `keystone.pub_reprise_pid` (forme demandée en DI-K2, précisée au § 8) réécrit à chaque lecture de Keystone et toute Server Function du P&ID refuse (« Tenu dans Keystone ») ; la bascule est une reprise à blanc puis appliquée une fois, journalisée ; ensuite le connecteur ne touche plus le P&ID | `src/domain/transfer.ts` (`planPidTransfer`), `src/server/integrations/keystone/pid.ts`, écran Activité et intégrations (« Essai à blanc du P&ID », « Basculer le P&ID ») |
+| Articles : `keystone.pub_articles` (référence, nom, révision, état) lu à chaque lecture de Keystone ; jamais un prix | `src/server/integrations/keystone/pid.ts` (`refreshParts`) |
+| Connecteur Codex, lecture : état des documents dont Ingenium tient le numéro (livrables, feuilles P&ID) lu dans `codex.pub_documents` à l'affichage (alias compris), mode `INGENIUM_CODEX` off / simulation / views ; source illisible = état affiché ; lien profond `/documents/{numéro}` de Codex | `src/server/integrations/codex/documents.ts`, `codex-demo.ts`, `src/domain/codex.ts` |
+| Connecteur Codex, dépôt : un **nouveau livrable** déposé depuis l'écran de la discipline (fichier, type de la famille « Ingénierie & Conception », titre) est transmis à `POST /api/documents` **avant** la transaction d'écriture (jeton et / ou signature HMAC, identifiants de l'adresse en Basic, reprises espacées des échecs passagers, chaque essai signé à nouveau, `sourceRef` = `ingenium:<projet>/<discipline>/<empreinte>` qui rend le dépôt rejouable), puis enregistré dans le registre sous le numéro que Codex donne (brouillon, révision A) ; Ingenium ne garde aucun fichier ; chaque tentative est journalisée ; en simulation, rien n'est envoyé et le numéro a la forme de ceux de Codex | `src/server/integrations/codex/deposit.ts`, `src/features/register/codex-actions.ts` ; configuration `CODEX_API_URL`, `CODEX_DOCUMENTS_TOKEN`, `CODEX_DOCUMENTS_SECRET`, `INGENIUM_CODEX_DEPARTMENT` (`.env.example`) ; `next.config.ts` (`serverActions.bodySizeLimit` et `proxyClientMaxBodySize` à 51 Mo) |
+| Registre : colonne « Codex » des livrables (absent de Codex, en vigueur dans Codex à enregistrer — ING-37, autre révision en vigueur, aligné ; état et révisions de Codex ; « Ouvrir dans Codex ») ; « Déposer un livrable dans Codex » dans les actions de la discipline | `src/features/register/views.tsx`, `forms.tsx`, `src/app/(app)/projects/[code]/[screen]/page.tsx` |
+| Lectures du P&ID (projet du périmètre seulement : hors périmètre = 404 avant toute lecture), révision de Codex lue pour la page, comparée au registre pour l'Accueil et les tâches | `src/server/dal/pid.ts` |
+| Server Functions (entrée validée, droit, projet dans le périmètre, objet relu dans la transaction, verrou optimiste, journal d'audit, projection des tâches réécrite dans la même transaction) : enregistrer une feuille, ajouter un repère, rattacher / changer / détacher un article (l'équipement reste), étape (démarrer, faire, rouvrir avec motif), préparer un import, l'appliquer (nouvelle révision : la feuille y passe et sa validation repart des repères extraits), l'abandonner | `src/features/pid/actions.ts` |
+| Écran P&ID : par feuille, couverture, repères non rattachés, articles à vérifier, révision dans Codex, avertissement d'écart, étapes et leurs actions, repères et leurs articles ; plans d'import en attente (nouveaux, modifiés et champs, refus, absents) et historique ; « Importer une liste de repères » en action principale, puis « Ajouter un repère », « Enregistrer une feuille P&ID » | `src/features/pid/views.tsx`, `forms.tsx` |
+| Accueil « Ma discipline » : repères P&ID non rattachés (au lieu de l'annonce du lot), couverture P&ID sur chaque carte de projet | `src/app/(app)/page.tsx` |
+| Tâches propres d'Ingenium (ING-25), une fois le P&ID tenu par Ingenium : repères d'une feuille à rattacher (ingénieurs de l'équipe), liste de repères à réimporter après un écart (ingénieurs process, priorité haute), prochaine étape faisable (tâche des ingénieurs process ; **approbation** des responsables ingénierie pour la revue et le bon pour construction) | `src/domain/own-tasks.ts`, `src/server/tasks/projection.ts` |
+| Publication (requête de référence testée ; aucune vue dans une migration) : `ingenium.pub_couverture_pid` (par feuille : révision, état, repères, repères de notre périmètre, rattachés à un article validé, jour du bon pour construction ; une fois le P&ID basculé ; sans projet confidentiel) | `src/server/publications/definitions.ts` |
+| Démonstration : P&ID simulé de Keystone (HLT-026 : `PID-HLT-026` rév. C en revue, 24 repères, 5 étapes ; Codex simulé en vigueur à la rév. D : l'écart ; 3 repères du projet confidentiel RDP-072), 15 articles simulés de `keystone.pub_articles`, **P&ID basculé** par le jeu de démonstration (ING-41) ; Codex simulé (états des 13 documents du registre de HLT-026) | `src/server/integrations/keystone/pid-demo.ts`, `src/server/integrations/codex/codex-demo.ts`, `src/server/db/seed/demo.ts` |
+| i18n : `src/i18n/fr/pid.json`, registres contrôlés | `src/i18n/` |
+| Essais : règles pures (statuts, couverture, étapes, lecture et plan d'une liste), reprise du P&ID, Codex (écart, métadonnées, numéro simulé), client de dépôt (jeton, signature, Basic, refus, reprises) ; Server Functions sur une base de démonstration (droits, verrou, import planifié puis appliqué une fois, nouvelle révision, étapes jusqu'au bon pour construction, réouverture, projection, dépôt simulé, journaux en ajout seul) et bascule sur une base de production ; publication ; test de fumée étendu | `src/**/*.test.ts`, `tests/smoke/run.ts` |
+
+## 7. Questions ouvertes du lot 2b (à porter dans `decisions/ingenium.json` de Norma)
+
+ING-36 (département propriétaire des dépôts dans Codex, défaut `ING`), ING-37 (diffusion lue dans Codex : affichée, enregistrée
+d'un clic par une personne), ING-38 (qui rattache les repères), ING-39 (l'écart de révision avec Codex bloque la revue et le bon
+pour construction), ING-40 (repère absent d'une liste : gardé), ING-41 (démonstration : P&ID basculé). Libellés, défauts et
+autres choix : `docs/DECISIONS.md`, « Livraison 2, lot 2b ».
+
+## 8. Ce qu'attendent les autres outils (lot 2b)
+
+| Outil | Quoi | Demande |
+| --- | --- | --- |
+| Keystone | requête de référence de `keystone.pub_reprise_pid` : une ligne par objet, `nature` (`feuille`, `repere`, `etape`), `projet_code`, `keystone_id`, `donnees` (jsonb ; clés lues par `planPidTransfer`) | DI-K2 (précisée) |
+| Matrix | application de cette vue (lecteur `ingenium_app`) ; liens de lecture `keystone.pub_articles` et `codex.pub_documents` (déjà dans DI-M1) ; publication `ingenium.pub_couverture_pid` | DI-M2, DI-M3 (précisée) |
+| Codex | jeton et / ou secret de `POST /api/documents` pour Ingenium, département propriétaire (ING-36), « Ingenium » comme application d'origine | DI-X1 (précisée) |
+| Coolify | `INGENIUM_CODEX=views`, `CODEX_API_URL` (ou `NEXT_PUBLIC_CODEX_URL`), `CODEX_DOCUMENTS_TOKEN` / `CODEX_DOCUMENTS_SECRET` (secrets), `INGENIUM_CODEX_DEPARTMENT` | mise en service |
+
+## 9. Reste de la livraison 2
+
+- **2b-bis — assistant d'import des listes des disciplines** (`import_tools`, `column_mappings`, `eng_imports`, `eng_import_deltas` ;
+  écran « Outils d'import et correspondances ») : outil source et correspondance des colonnes, écarts avec la révision précédente,
+  « figer cette révision comme entrée », détection des contrôles de cohérence à l'import (règles de ING-D2), et **lecture des
+  exports natifs** EPLAN, TIA Portal, SolidWorks, AutoCAD P&ID (ING-04) : elle attend les exemples anonymisés de la donnée ING-D3.
+  La lecture d'une liste du lot 2b (`parseTagList`) en est la première brique (en-têtes reconnus, refus motivés, plan avant
+  écriture).
+- **Dépôt d'une nouvelle révision d'un livrable existant** et décision d'une étape de circuit depuis Ingenium : attendent une API
+  de Codex (`POST /api/documents` ne crée qu'un document nouveau ; décision d'étape `TODO(codex)`, DI-X1).
+- **Retrait d'un repère** (marqué retiré avec motif) si ING-40 répond ainsi ; rattachement à la nomenclature (« hors nomenclature »)
+  avec la livraison 3 ; équipements lus dans `keystone.pub_equipements_projet` (DI-K3).
+- **2c** : miroir des plans (`drawings`, `drawing_revisions`, `pdm_syncs`), connecteur PDM / 3DEXPERIENCE simulé (ING-09),
+  `pub_plans`, bascule de l'objet `drawings`.

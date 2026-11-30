@@ -6,8 +6,9 @@ import auth from './auth.json';
 import shell from './shell.json';
 import ingenium from './ingenium.json';
 import register from './register.json';
+import pid from './pid.json';
 
-const FILES: Record<string, Record<string, string>> = { auth, shell, ingenium, register };
+const FILES: Record<string, Record<string, string>> = { auth, shell, ingenium, register, pid };
 
 export const FR_FILES = FILES;
 /** The charter's French entries that differ from their English (a word that reads the same is left to the identity). */

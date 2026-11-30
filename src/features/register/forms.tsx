@@ -7,6 +7,8 @@ import {
 } from '@/domain/register';
 import { DISCIPLINE_LABEL, type DisciplineCode } from '@/domain/vocab';
 import type { T } from '@/i18n/translate';
+import { CODEX_TYPES, CODEX_TYPE_LABEL } from '@/domain/codex';
+import { depositDeliverableAction } from './codex-actions';
 import {
   addChangeAction, addDeliverableAction, addInputAction, addOutputAction, checkStepAction, confirmInputAction, deliverableStepAction, generateOutputAction, raiseCheckAction,
 } from './actions';
@@ -151,4 +153,29 @@ export function ConfirmInputButton({ project, id }: { project: string; id: strin
 
 export function GenerateOutputButton({ project, id }: { project: string; id: string }) {
   return <ActionForm action={generateOutputAction} submit="Record the generation" done="Generation recorded" inline variant="ghost"><Hidden name="project" value={project} /><Hidden name="id" value={id} /></ActionForm>;
+}
+
+/**
+ * A new deliverable deposited in Codex (lot 2b, DI-X1): the file is relayed to Codex, which gives the number; Ingenium keeps the
+ * reference only. `simulated`: the demonstration's Codex (nothing sent).
+ */
+export function DepositDeliverableForm({ t, project, disciplines, simulated }: { t: T; project: string; disciplines: readonly DisciplineCode[]; simulated: boolean }) {
+  return (
+    <Folded summary="Deposit a deliverable in Codex">
+      <ActionForm action={depositDeliverableAction} submit="Deposit" done="Deliverable deposited in Codex and registered">
+        <Hidden name="project" value={project} />
+        <Field label={t('Discipline')} required><Select name="discipline" options={disciplineOptions(t, disciplines)} /></Field>
+        <Field label={t('Document type in Codex')} required><Select name="type" options={CODEX_TYPES.map((c) => ({ value: c, label: `${c} · ${t(CODEX_TYPE_LABEL[c])}` }))} /></Field>
+        <Field label={t('Title')} required span="full"><Input name="title" required maxLength={200} /></Field>
+        <Field
+          label={t('File')} required span="full"
+          hint={simulated ? t('Simulated Codex (demonstration data set): nothing is sent') : t('Relayed to Codex, which gives the number; born a draft A.1 that you submit to its circuit in Codex')}
+        >
+          <input type="file" name="file" required />
+        </Field>
+        <Field label={t('Equipment of the project')} hint={t('Until Keystone publishes the equipments (DI-K3), typed as is')}><Input name="equipment" maxLength={60} /></Field>
+        <Recipients t={t} />
+      </ActionForm>
+    </Folded>
+  );
 }

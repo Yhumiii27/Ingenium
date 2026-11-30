@@ -3,6 +3,7 @@
 // INGENIUM_KEYSTONE), and the journal of every read (sync_runs) shown on « Activity and integrations ».
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, integer, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { PART_STATUSES, PID_FORMATS } from '@/domain/pid';
 import { DISCIPLINE_CODES, MIRROR_SOURCES, PG_FORMATS, SYNC_OUTCOMES, SYNC_SOURCES, TEAM_ORIGINS } from '@/domain/vocab';
 import { ingenium } from './_schema';
 import { id, inList, matches, notBlank } from './_common';
@@ -84,4 +85,29 @@ export const syncRuns = ingenium.table('sync_runs', {
   check('sync_runs_outcome_check', inList(t.outcome, SYNC_OUTCOMES)),
   check('sync_runs_rows_check', sql`${t.rows} >= 0`),
   check('sync_runs_order_check', sql`${t.finishedAt} >= ${t.startedAt}`),
+]);
+
+/**
+ * Parts as keystone.pub_articles publishes them (lot 2b: the P&ID tags map to them; the technical reference comes to Ingenium
+ * with delivery 3, the parts then switch over). Written only by the Keystone connector; prices and stock are never read.
+ */
+export const partMirror = ingenium.table('part_mirror', {
+  /** Part reference, the key between tools. */
+  ref: text('ref').primaryKey(),
+  name: text('name').notNull(),
+  /** Revision as published; null when Keystone gives none. */
+  revision: text('revision'),
+  status: text('status').notNull(),
+  partType: text('part_type'),
+  makeBuy: text('make_buy'),
+  source: text('source').notNull(),
+  syncedAt: timestamp('synced_at', { withTimezone: true }).notNull(),
+}, (t) => [
+  check('part_mirror_ref_check', matches(t.ref, PID_FORMATS.partRef)),
+  check('part_mirror_name_check', notBlank(t.name)),
+  check('part_mirror_revision_check', sql`${t.revision} is null or ${t.revision} ~ '^[A-Z0-9]{1,3}$'`),
+  check('part_mirror_status_check', inList(t.status, PART_STATUSES)),
+  check('part_mirror_type_check', sql`${t.partType} is null or btrim(${t.partType}) <> ''`),
+  check('part_mirror_make_buy_check', sql`${t.makeBuy} is null or btrim(${t.makeBuy}) <> ''`),
+  check('part_mirror_source_check', inList(t.source, MIRROR_SOURCES)),
 ]);

@@ -3,7 +3,6 @@
 import type { ScreenId } from './screens';
 
 export const SCREEN_CONTENT: Partial<Record<ScreenId, readonly string[]>> = {
-  pid: ['Tags of a sheet and their scope (client, project, overlay)', 'Each tag tied to a validated part', 'Steps up to approved for construction', 'Import of a tag list (import plan before any write), revision gap with Codex'],
   bom: ['Flat list, assembly tree, where-used, comparison of revisions', 'Each line tied to an equipment of the project', 'Gap with the sold BOM of Modulus (without prices: they stay in Keystone)'],
   interfaces: ['IF-nn: side, other party, expected data, need date, received on, state, owner'],
   pack: ['Completeness by family (weight, minimum)', 'Expected items', 'Publication for Arche (G2 criterion)'],

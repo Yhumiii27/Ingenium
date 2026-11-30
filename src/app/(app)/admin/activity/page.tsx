@@ -10,10 +10,11 @@ import { SectionCard } from '@/components/app/SectionCard';
 import { PageHeader } from '@/components/app/shell/page-header';
 import { canSee } from '@/config/screens';
 import { can } from '@/domain/rights';
-import { applyRegisterTransferAction, dryRunRegisterTransferAction, readKeystoneNowAction } from '@/features/admin/actions';
+import { applyPidTransferAction, applyRegisterTransferAction, dryRunPidTransferAction, dryRunRegisterTransferAction, readKeystoneNowAction } from '@/features/admin/actions';
 import { TRANSFER_OBJECTS, TRANSFER_OBJECT_LABEL } from '@/domain/transfer';
 import { objectSwitchovers } from '@/server/db/schema';
 import { mirroredRegisterCount, transferRunsOf } from '@/server/integrations/keystone/register';
+import { mirroredPidCount } from '@/server/integrations/keystone/pid';
 import { fmtInstant } from '@/lib/format';
 import { getConfig } from '@/server/config';
 import { getDb } from '@/server/db/client';
@@ -28,12 +29,18 @@ export default async function ActivityPage() {
   if (!canSee(viewer.roles, 'activity')) notFound();
   const cfg = getConfig();
   const db = await getDb();
-  const [runs, switched, transfers, mirrored] = await Promise.all([lastSyncRuns(db, 20), db.select().from(objectSwitchovers), transferRunsOf(db, 'register'), mirroredRegisterCount(db)]);
+  const [runs, switched, transfersRegister, transfersPid, mirrored, mirroredPid] = await Promise.all([
+    lastSyncRuns(db, 20), db.select().from(objectSwitchovers), transferRunsOf(db, 'register'), transferRunsOf(db, 'pid'), mirroredRegisterCount(db), mirroredPidCount(db),
+  ]);
+  const transfers = [...transfersRegister, ...transfersPid].sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()).slice(0, 10);
   const registerHeld = switched.some((x) => x.object === 'register');
+  const pidHeld = switched.some((x) => x.object === 'pid');
   const admin = can(viewer.roles, 'administration');
   const modeOf = (variable: string | null): string => {
     if (variable === 'INGENIUM_KEYSTONE') return t(MODE_LABEL[cfg.connectors.keystone]);
     if (variable === 'INGENIUM_SUITE_TASKS') return t(MODE_LABEL[cfg.connectors.suiteTasks]);
+    if (variable === 'INGENIUM_CODEX') return t(MODE_LABEL[cfg.connectors.codex]);
+    if (variable === 'CODEX_DOCUMENTS_TOKEN') return cfg.connectors.codex === 'simulation' ? t(MODE_LABEL.simulation) : cfg.connectors.codex === 'views' && cfg.codex.depositConfigured ? t('On') : t('Off');
     if (variable === 'INGENIUM_ACCESS_FROM_CLAVIS') return process.env.INGENIUM_ACCESS_FROM_CLAVIS === 'on' ? t('On') : t('Off');
     if (variable === 'MATRIX_URL') return process.env.MATRIX_URL ? t('On') : t('Off');
     return t('Not built yet');
@@ -64,10 +71,12 @@ export default async function ActivityPage() {
         </Table>
       </SectionCard>
       <SectionCard title={t('Switch-over from Keystone')} hint={t('One source per object: Keystone until its switch-over, Ingenium afterwards (docs/spec/06)')}
-        actions={admin && !registerHeld && cfg.connectors.keystone !== 'off' ? (
+        actions={admin && (!registerHeld || !pidHeld) && cfg.connectors.keystone !== 'off' ? (
           <>
-            <ActionButton run={dryRunRegisterTransferAction} label="Dry run of the register" done="Dry run recorded" />
-            <ActionButton run={applyRegisterTransferAction} label="Switch the register over" done="Register held by Ingenium" variant="primary" />
+            {!registerHeld && <ActionButton run={dryRunRegisterTransferAction} label="Dry run of the register" done="Dry run recorded" />}
+            {!registerHeld && <ActionButton run={applyRegisterTransferAction} label="Switch the register over" done="Register held by Ingenium" variant="primary" />}
+            {!pidHeld && <ActionButton run={dryRunPidTransferAction} label="Dry run of the P&ID" done="Dry run recorded" />}
+            {!pidHeld && <ActionButton run={applyPidTransferAction} label="Switch the P&ID over" done="P&ID held by Ingenium" variant="primary" />}
           </>
         ) : undefined}
       >
@@ -80,7 +89,7 @@ export default async function ActivityPage() {
                 <tr key={o}>
                   <Td>{t(TRANSFER_OBJECT_LABEL[o])}</Td>
                   <Td nowrap><Tag size="xs" tone={sw ? 'accent' : 'outline'}>{sw ? 'Ingenium' : 'Keystone'}</Tag></Td>
-                  <Td nowrap>{sw ? `${fmtInstant(sw.switchedAt, lang)} · ${sw.byName}` : o === 'register' ? `${mirrored} ${t('deliverables mirrored from Keystone')}` : t('Later lot')}</Td>
+                  <Td nowrap>{sw ? `${fmtInstant(sw.switchedAt, lang)} · ${sw.byName}` : o === 'register' ? `${mirrored} ${t('deliverables mirrored from Keystone')}` : o === 'pid' ? `${mirroredPid} ${t('tags mirrored from Keystone')}` : t('Later lot')}</Td>
                 </tr>
               );
             })}
@@ -88,11 +97,12 @@ export default async function ActivityPage() {
         </Table>
         {transfers.length > 0 && (
           <Table>
-            <thead><tr><Th>{t('Run')}</Th><Th>{t('Mode')}</Th><Th align="right">{t('Rows read')}</Th><Th align="right">{t('Refused')}</Th><Th>{t('Refusals')}</Th><Th>{t('By')}</Th></tr></thead>
+            <thead><tr><Th>{t('Run')}</Th><Th>{t('Object')}</Th><Th>{t('Mode')}</Th><Th align="right">{t('Rows read')}</Th><Th align="right">{t('Refused')}</Th><Th>{t('Refusals')}</Th><Th>{t('By')}</Th></tr></thead>
             <tbody>
               {transfers.map((r) => (
                 <tr key={r.id}>
                   <Td nowrap>{fmtInstant(r.occurredAt, lang)}</Td>
+                  <Td nowrap>{t(TRANSFER_OBJECT_LABEL[r.object as keyof typeof TRANSFER_OBJECT_LABEL])}</Td>
                   <Td nowrap>{r.mode === 'applied' ? t('Applied') : t('Dry run')}</Td>
                   <Td numeric align="right">{r.counts.read ?? 0}</Td>
                   <Td numeric align="right">{r.refused}</Td>

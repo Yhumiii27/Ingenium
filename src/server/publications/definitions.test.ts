@@ -7,7 +7,7 @@ import { writeAudit } from '@/server/db/helpers';
 import { testDatabase, type TestDatabase } from '@/test/db';
 import { PUB_TACHES_COLUMNS, rowProblems } from '@norma/charte/ds/task-rules';
 import { rebuildPublishedTasks } from '@/server/tasks/projection';
-import { AVANCEMENT_COLUMNS, D18_COLUMNS, PUBLICATIONS } from './definitions';
+import { AVANCEMENT_COLUMNS, COUVERTURE_PID_COLUMNS, D18_COLUMNS, PUBLICATIONS } from './definitions';
 
 let t: TestDatabase;
 beforeAll(async () => {
@@ -54,6 +54,14 @@ describe('publications', () => {
     expect(r.fields.map((f) => f.name)).toEqual([...AVANCEMENT_COLUMNS]);
     const elec = r.rows.find((x) => x.projet_code === 'HLT-026' && x.discipline === 'electrical');
     expect(elec).toMatchObject({ livrables: 4, livrables_figes: 1, livrables_diffuses: 0, controles_bloquants: 2 });
+    expect(r.rows.some((x) => x.projet_code === 'RDP-072')).toBe(false);
+  });
+  it('pub_couverture_pid counts the tags of each sheet, without a confidential project', async () => {
+    const r = await t.handle.pool.query(PUBLICATIONS.pub_couverture_pid);
+    expect(r.fields.map((f) => f.name)).toEqual([...COUVERTURE_PID_COLUMNS]);
+    const hlt = r.rows.find((x) => x.projet_code === 'HLT-026' && x.feuille === 'PID-HLT-026');
+    // 24 tags, 2 of the client's scope; 12 mapped to a validated part (the anemometer is not validated, the smoke detector outdated).
+    expect(hlt).toMatchObject({ revision: 'C', etat: 'under_review', reperes: 24, reperes_perimetre: 22, reperes_rattaches: 13, bon_pour_construction_le: null });
     expect(r.rows.some((x) => x.projet_code === 'RDP-072')).toBe(false);
   });
   it('no migration touches a pub_ view', () => {

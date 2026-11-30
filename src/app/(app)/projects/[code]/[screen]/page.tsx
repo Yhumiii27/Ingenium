@@ -8,9 +8,17 @@ import { mayTake, writesDiscipline } from '@/domain/register';
 import { isDiscipline } from '@/domain/vocab';
 import { Placeholder } from '@/features/pages/placeholder';
 import { ProjectHeader, projectOrNotFound } from '@/features/pages/project';
-import { AddDeliverableForm, AddInputForm, AddOutputForm, RaiseCheckForm } from '@/features/register/forms';
+import { AddDeliverableForm, AddInputForm, AddOutputForm, DepositDeliverableForm, RaiseCheckForm } from '@/features/register/forms';
+import { codexDocuments } from '@/server/integrations/codex/documents';
+import { getConfig } from '@/server/config';
+import { getDb } from '@/server/db/client';
 import { DisciplineRegister } from '@/features/register/views';
 import { projectRegister } from '@/server/dal/register';
+import { projectPid } from '@/server/dal/pid';
+import { mapsTags, mayTakePidStep } from '@/domain/pid';
+import { AddSheetForm, AddTagForm, ImportListForm } from '@/features/pid/forms';
+import { PidScreen } from '@/features/pid/views';
+import type { ProjectRow } from '@/server/dal/projects';
 import { getI18n, getViewer } from '@/server/session';
 
 export default async function ProjectScreenPage({ params }: { params: Promise<{ code: string; screen: string }> }) {
@@ -18,6 +26,7 @@ export default async function ProjectScreenPage({ params }: { params: Promise<{ 
   const def = SCREENS.find((x) => x.section === 'project' && x.path === `/projects/[code]/${screen}`);
   if (!def) notFound();
   const p = await projectOrNotFound(code);
+  if (def.id === 'pid') return <PidPage code={p.code} project={p} path={`/${screen}`} />;
   if (!isDiscipline(def.id))
     return (
       <>
@@ -30,6 +39,8 @@ export default async function ProjectScreenPage({ params }: { params: Promise<{ 
   const actor = { roles: viewer.roles, disciplines: p.myDisciplines };
   const writes = reg.held && writesDiscipline(actor, discipline);
   const documents = reg.deliverables.map((d) => d.number);
+  const codexMode = getConfig().connectors.codex;
+  const codex = await codexDocuments(await getDb(), reg.deliverables.filter((d) => d.discipline === discipline).map((d) => d.number), codexMode);
   return (
     <>
       <ProjectHeader
@@ -37,13 +48,37 @@ export default async function ProjectScreenPage({ params }: { params: Promise<{ 
         primary={writes ? <AddDeliverableForm t={t} project={p.code} disciplines={[discipline]} variant="primary" /> : undefined}
         actions={writes || (reg.held && mayTake(actor, 'lead', discipline)) ? (
           <>
+            {writes && codexMode !== 'off' && <DepositDeliverableForm t={t} project={p.code} disciplines={[discipline]} simulated={codexMode === 'simulation'} />}
             <AddInputForm t={t} project={p.code} disciplines={[discipline]} documents={documents} />
             <AddOutputForm t={t} project={p.code} disciplines={[discipline]} documents={documents.filter((n) => reg.deliverables.find((d) => d.number === n)?.discipline === discipline)} />
             <RaiseCheckForm t={t} project={p.code} rules={reg.rules} />
           </>
         ) : undefined}
       />
-      <DisciplineRegister t={t} lang={lang} reg={reg} code={p.code} discipline={discipline} actor={actor} />
+      <DisciplineRegister t={t} lang={lang} reg={reg} code={p.code} discipline={discipline} actor={actor} codex={codex} />
+    </>
+  );
+}
+
+/** The P&ID validation of the project (lot 2b). */
+async function PidPage({ code, project, path }: { code: string; project: ProjectRow; path: string }) {
+  const [{ t, lang }, viewer, pid] = await Promise.all([getI18n(), getViewer(), projectPid(code)]);
+  const actor = { roles: viewer.roles, disciplines: project.myDisciplines };
+  const live = pid.sheets.filter((s) => s.status !== 'obsolete').map((s) => ({ id: s.id, number: s.number, revision: s.revision, latest: s.latestRevision }));
+  const maps = pid.held && mapsTags(actor) && live.length > 0;
+  return (
+    <>
+      <ProjectHeader
+        project={project} screen="pid" path={path}
+        primary={maps ? <ImportListForm t={t} project={code} sheets={live} variant="primary" /> : undefined}
+        actions={pid.held && (maps || mayTakePidStep(actor, 'writer')) ? (
+          <>
+            {maps && <AddTagForm t={t} project={code} sheets={live} />}
+            {mayTakePidStep(actor, 'writer') && <AddSheetForm t={t} project={code} />}
+          </>
+        ) : undefined}
+      />
+      <PidScreen t={t} lang={lang} pid={pid} code={code} actor={actor} />
     </>
   );
 }

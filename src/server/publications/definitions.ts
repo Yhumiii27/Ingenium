@@ -1,7 +1,7 @@
 // Ingenium's publications (docs/spec/05 § 2). Matrix defines and applies the `pub_` views (decision M-18): these are the
 // reference queries given to Matrix (request DI-M3), executed as they are by ./definitions.test.ts. No migration creates a
 // `pub_` view. A column is never removed or renamed; a new one goes at the end; an incompatible change is a `_v2`.
-// Delivery 1 publishes the journal; lot 2a adds pub_taches (contract taches-v1) and pub_avancement_ingenierie; pub_articles, pub_structures_articles, pub_nomenclatures, pub_pack_ingenierie,
+// Delivery 1 publishes the journal; lot 2a adds pub_taches (contract taches-v1) and pub_avancement_ingenierie; lot 2b pub_couverture_pid; pub_articles, pub_structures_articles, pub_nomenclatures, pub_pack_ingenierie,
 // pub_plans, pub_avancement_ingenierie and pub_taches come with the registers (deliveries 2 to 4), keeping Keystone's
 // contracts column for column.
 import { PG_FORMATS } from '@/domain/vocab';
@@ -96,4 +96,31 @@ SELECT pd.projet_code,
        ) AS maj_le
 FROM pd`;
 
-export const PUBLICATIONS = { pub_journal: PUB_JOURNAL, pub_taches: PUB_TACHES, pub_avancement_ingenierie: PUB_AVANCEMENT_INGENIERIE } as const;
+/** Columns of ingenium.pub_couverture_pid v1, in order (lot 2b; read by Keystone on the project sheet, docs/spec/05 § 2). */
+export const COUVERTURE_PID_COLUMNS = [
+  'projet_code', 'feuille', 'revision', 'etat', 'reperes', 'reperes_perimetre', 'reperes_rattaches', 'bon_pour_construction_le', 'maj_le',
+] as const;
+
+/**
+ * ingenium.pub_couverture_pid — the P&ID coverage of each sheet (counts only, the share is the reader's): tags, tags of the
+ * engineering's scope (group engineering and overlay), and among them those mapped to a part validated in the parts read by
+ * Ingenium; the state of the sheet and the day of its release for construction. Published only once Ingenium holds the P&ID
+ * (switch-over): before it, Keystone is the source. A project confidential in Keystone is never published (ING-29).
+ */
+export const PUB_COUVERTURE_PID = `SELECT s.project_code AS projet_code,
+       s.number       AS feuille,
+       s.revision     AS revision,
+       s.status       AS etat,
+       (SELECT count(*) FROM ingenium.pid_tags g WHERE g.sheet_id = s.id)::int AS reperes,
+       (SELECT count(*) FROM ingenium.pid_tags g WHERE g.sheet_id = s.id AND g.scope <> 'client')::int AS reperes_perimetre,
+       (SELECT count(*) FROM ingenium.pid_tags g JOIN ingenium.part_mirror a ON a.ref = g.part_ref AND a.status = 'validated'
+         WHERE g.sheet_id = s.id AND g.scope <> 'client')::int AS reperes_rattaches,
+       (SELECT v.done_on FROM ingenium.pid_validation_steps v WHERE v.sheet_id = s.id AND v.kind = 'release' AND v.state = 'done') AS bon_pour_construction_le,
+       greatest(s.updated_at, (SELECT max(g.updated_at) FROM ingenium.pid_tags g WHERE g.sheet_id = s.id)) AS maj_le
+FROM ingenium.pid_sheets s
+WHERE EXISTS (SELECT 1 FROM ingenium.object_switchovers o WHERE o.object = 'pid')
+  AND NOT EXISTS (SELECT 1 FROM ingenium.project_mirror p WHERE p.confidential AND p.code = s.project_code)`;
+
+export const PUBLICATIONS = {
+  pub_journal: PUB_JOURNAL, pub_taches: PUB_TACHES, pub_avancement_ingenierie: PUB_AVANCEMENT_INGENIERIE, pub_couverture_pid: PUB_COUVERTURE_PID,
+} as const;

@@ -9,6 +9,7 @@ import type { DisciplineCode, } from '@/domain/vocab';
 import { projectLabel } from '@/domain/vocab';
 import { getConfig } from '@/server/config';
 import { derivedRegisters } from '@/server/dal/register';
+import { derivedPids } from '@/server/dal/pid';
 import { freeTasks, projectMirror, publishedTasks, teamMirror, users } from '@/server/db/schema';
 import type { DB, Tx } from '@/server/db/types';
 import { switchoverOf } from '@/server/integrations/keystone/register';
@@ -17,18 +18,20 @@ type Q = DB | Tx;
 
 /** Every own task, computed now (not stored). */
 export async function computeTasks(q: Q, now: Date): Promise<OwnTask[]> {
-  const [projects, team, free, held] = await Promise.all([
-    q.select().from(projectMirror), q.select().from(teamMirror), q.select().from(freeTasks), switchoverOf(q, 'register'),
+  const [projects, team, free, held, pidHeld] = await Promise.all([
+    q.select().from(projectMirror), q.select().from(teamMirror), q.select().from(freeTasks), switchoverOf(q, 'register'), switchoverOf(q, 'pid'),
   ]);
   const codes = projects.map((p) => p.code);
   const registers = held ? await derivedRegisters(q, codes) : new Map();
-  const taskProjects: TaskProject[] = held
+  // Lot 2b: the P&ID once Ingenium holds it (compared with the register's revisions: no call to Codex in a write).
+  const pids = pidHeld ? await derivedPids(q, codes) : new Map();
+  const taskProjects: TaskProject[] = held || pidHeld
     ? projects.map((p) => {
-        const r = registers.get(p.code)!;
+        const r = registers.get(p.code);
         return {
           code: p.code, label: projectLabel(p), confidential: p.confidential,
           team: team.filter((m) => m.projectCode === p.code).map((m) => ({ email: m.email, personName: m.personName, discipline: m.discipline as DisciplineCode | null, activity: m.activity })),
-          inputs: r.inputs, checks: r.checks, deliverables: r.deliverables, outputs: r.outputs,
+          inputs: r?.inputs ?? [], checks: r?.checks ?? [], deliverables: r?.deliverables ?? [], outputs: r?.outputs ?? [], pidSheets: pids.get(p.code) ?? [],
         };
       })
     : [];

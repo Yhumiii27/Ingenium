@@ -94,8 +94,13 @@ export async function syncKeystone(db: DB, opts: { mode: ConnectorMode; requeste
     result = { outcome: 'ok', projects: rows.projects.length, members: rows.members.length, message: opts.mode === 'simulation' ? 'Simulated Keystone (demonstration data set)' : null };
     // While Keystone holds the engineering register, its mirror follows Keystone (lot 2a, docs/spec/06); never after the switch-over.
     const { refreshRegisterMirror } = await import('./register');
+    const { refreshPartsSafe, refreshPidMirror } = await import('./pid');
     const { businessToday } = await import('@/server/clock');
-    await refreshRegisterMirror(db, { mode: opts.mode, today: await businessToday(), now: startedAt });
+    const today = await businessToday();
+    await refreshRegisterMirror(db, { mode: opts.mode, today, now: startedAt });
+    // Lot 2b: the parts the P&ID tags map to (keystone.pub_articles, until delivery 3) and the P&ID while Keystone holds it.
+    await refreshPartsSafe(db, opts.mode, startedAt);
+    await refreshPidMirror(db, { mode: opts.mode, today, now: startedAt });
   } catch (e) {
     log.warn('Keystone not read', { component: 'keystone', error: e instanceof Error ? e.message : String(e) });
     result = { outcome: 'unavailable', projects: 0, members: 0, message: 'Keystone views not readable (grant of Matrix missing or view absent)' };

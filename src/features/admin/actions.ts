@@ -7,6 +7,7 @@ import { getConfig } from '@/server/config';
 import { getDb } from '@/server/db/client';
 import { syncKeystone } from '@/server/integrations/keystone/sync';
 import { transferRegister } from '@/server/integrations/keystone/register';
+import { transferPid } from '@/server/integrations/keystone/pid';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { isRuleCode } from '@/domain/register';
@@ -56,11 +57,12 @@ export async function saveRuleAction(_p: ActionResult | null, fd: FormData): Pro
   return { ok: true };
 }
 
-/** Transfer of the engineering register from Keystone: a dry run (nothing changed), or applied once (switch-over). */
-async function transfer(apply: boolean): Promise<ActionResult> {
+/** Transfer of an object from Keystone (the register, lot 2a; the P&ID, lot 2b): a dry run (nothing changed), or applied once. */
+async function transfer(apply: boolean, object: 'register' | 'pid' = 'register'): Promise<ActionResult> {
   const viewer = await getViewer();
   if (!can(viewer.roles, 'administration')) return { ok: false, error: FORBIDDEN };
-  const r = await transferRegister(await getDb(), {
+  const run = object === 'pid' ? transferPid : transferRegister;
+  const r = await run(await getDb(), {
     mode: getConfig().connectors.keystone, apply, today: await businessToday(),
     actor: { userId: viewer.userId, name: viewer.name, role: viewer.role }, afterApply: (tx) => rebuildPublishedTasks(tx).then(() => undefined),
   });
@@ -74,4 +76,12 @@ export async function dryRunRegisterTransferAction(): Promise<ActionResult> {
 
 export async function applyRegisterTransferAction(): Promise<ActionResult> {
   return transfer(true);
+}
+
+export async function dryRunPidTransferAction(): Promise<ActionResult> {
+  return transfer(false, 'pid');
+}
+
+export async function applyPidTransferAction(): Promise<ActionResult> {
+  return transfer(true, 'pid');
 }
