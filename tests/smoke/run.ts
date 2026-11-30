@@ -61,12 +61,16 @@ async function main(): Promise<void> {
   check((await get('/projects/HLT-026', 'engineer')).status === 200, 'a discipline engineer opens a project of their team');
   check((await get('/projects/NDC-031', 'designer')).status === 200, 'every role opens a project in progress');
   check((await get('/projects/WSA-044', 'designer')).status === 404, 'a closed project outside the team is not found');
-  check((await get('/projects/RDP-072', 'engineering_lead')).status === 404 && (await get('/projects/RDP-072/pid', 'admin')).status === 404, 'a confidential project is not found outside its team');
+  check((await get('/projects/RDP-072', 'engineering_lead')).status === 404 && (await get('/projects/RDP-072/pid', 'document_controller')).status === 404, 'a confidential project is not found outside its team');
   check((await get('/projects/RDP-072', 'engineer')).status === 200, 'its team opens it');
   const mine = await get('/my/projects', 'designer');
   const all = await get('/my/projects?projets=tous', 'designer');
   check(!mine.body.includes('Northgate Data Center Retrofit') && all.body.includes('Northgate Data Center Retrofit'), '« My projects » by default, every project in progress without the filter');
-  check(!all.body.includes('Compact Separator Test Rig') && !(await get('/my/projects?projets=tous', 'admin')).body.includes('Compact Separator Test Rig'), 'a confidential project is never listed outside its team');
+  check(!all.body.includes('Compact Separator Test Rig') && !(await get('/my/projects?projets=tous', 'document_controller')).body.includes('Compact Separator Test Rig'), 'a confidential project is never listed outside its team');
+  // ING-29 ter (CF-1, 30 Nov 2026): the administrator persona is also Keystone's portfolio director — sees it, not as a member.
+  const director = await get('/my/projects?projets=tous', 'admin');
+  check((await get('/projects/RDP-072', 'admin')).status === 200 && director.body.includes('Compact Separator Test Rig')
+    && !(await get('/my/projects', 'admin')).body.includes('Compact Separator Test Rig'), 'Keystone’s portfolio director sees a confidential project outside its team');
   check((await get('/projects/HLT-026/nothing', 'engineering_lead')).status === 404, 'an unknown project screen is not found');
   check((await get('/projects/ZZZ-999', 'engineering_lead')).status === 404, 'an unknown project is not found');
   check((await get('/admin/activity', 'engineer')).status === 404 && (await get('/journal', 'designer')).status === 404, 'the administration is closed to the other roles');
