@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Export fictif de TIA Portal — table des variables API du projet HLT-026 (Halvane Industrie, entreprise fictive) -->
+<PlcTagTable Name="HLT026_IO" Version="A">
+  <PlcTag Name="LT_101_PV" DataType="Real" LogicalAddress="%IW64" Comment="LT-101 niveau bac MP"/>
+  <PlcTag Name="LSH_101" DataType="Bool" LogicalAddress="%I2.0" Comment="LSH-101 niveau haut bac MP"/>
+  <PlcTag Name="TT_102_PV" DataType="Real" LogicalAddress="%IW66" Comment="TT-102 température bac MP"/>
+  <PlcTag Name="P_110_RUN" DataType="Bool" LogicalAddress="%I2.1" Comment="P-110 pompe en marche"/>
+  <PlcTag Name="M_110_CMD" DataType="Bool" LogicalAddress="%Q0.0" Comment="M-110 commande moteur"/>
+  <PlcTag Name="VFD_110_SPD" DataType="Int" LogicalAddress="%IW80" Comment="VFD-110 vitesse"/>
+  <PlcTag Name="FT_110_PV" DataType="Real" LogicalAddress="%IW68" Comment="FT-110 débit de transfert"/>
+  <PlcTag Name="XV_111_CMD" DataType="Bool" LogicalAddress="%Q0.1" Comment="XV-111 ouverture vanne"/>
+  <PlcTag Name="LT_201_PV" DataType="Real" LogicalAddress="%IW70" Comment="LT-201 niveau bac PF"/>
+  <PlcTag Name="PT_201_PV" DataType="Real" LogicalAddress="%IW72" Comment="PT-201 pression ligne PF"/>
+  <PlcTag Name="M_310_CMD" DataType="Bool" LogicalAddress="%Q1.0" Comment="M-310 commande levage"/>
+  <PlcTag Name="VFD_310_SPD" DataType="Int" LogicalAddress="%IW96" Comment="VFD-310 vitesse levage"/>
+  <PlcTag Name="SIS_001_OK" DataType="Bool" LogicalAddress="%I3.0" Comment="SIS-001 boucle de sécurité saine"/>
+  <PlcTag Name="ESD_001" DataType="Bool" LogicalAddress="%I3.1" Comment="ESD-001 arrêt d’urgence"/>
+  <PlcTag Name="WS_001_PV" DataType="Real" LogicalAddress="%IW74" Comment="WS-001 vitesse du vent"/>
+  <PlcTag Name="LIDAR_001_ALM" DataType="Bool" LogicalAddress="%I3.2" Comment="LIDAR-001 alarme anticollision"/>
+  <PlcTag Name="CAM_001_READ" DataType="String" LogicalAddress="%DB10.DBX0.0" Comment="CAM-001 lecture OCR"/>
+  <PlcTag Name="HMI_001_LIFE" DataType="Bool" LogicalAddress="%M10.0" Comment="HMI-001 signe de vie"/>
+  <PlcTag Name="SW_001_POS" DataType="Bool" LogicalAddress="%I4.2" Comment="SW-001 position cellule HTA"/>
+  <PlcTag Name="TR_001_ALM" DataType="Bool" LogicalAddress="%I4.4" Comment="TR-001 alarme température &amp; Buchholz"/>
+</PlcTagTable>

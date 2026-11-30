@@ -16,7 +16,8 @@
     "worker": "tsx --conditions=react-server scripts/worker.ts",
     "backup": "tsx --conditions=react-server scripts/backup.ts",
     "restore": "tsx --conditions=react-server scripts/restore.ts",
-    "norma:check": "node norma/outils/norma.mjs verifier"
+    "norma:check": "node norma/outils/norma.mjs verifier",
+    "fixtures:exports": "tsx scripts/fixtures-exports.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

@@ -48,6 +48,19 @@ export function ingeniumJobs(h: PostgresHandle): Job[] {
       },
     },
     {
+      // The PDM vault (lot 2c, ING-09): the drawings mirror synchronised every hour once Ingenium holds the drawings (simulated
+      // vault until the IT department validates the connector).
+      name: 'pdm-sync',
+      everyMin: 60,
+      enabled: !!cfg.database && cfg.connectors.pdm !== 'off',
+      async run() {
+        const { syncVault } = await import('@/server/integrations/pdm/vault');
+        const { businessToday } = await import('@/server/clock');
+        const r = await syncVault(h.db, { mode: cfg.connectors.pdm, today: await businessToday() });
+        return r.ok ? `${r.created} new, ${r.updated} updated, ${r.absent} absent` : r.error ?? 'not synchronised';
+      },
+    },
+    {
       name: 'matrix-declare',
       everyMin: 1440,
       enabled: matrixDeclarationEnabled(process.env),

@@ -10,11 +10,13 @@ import { SectionCard } from '@/components/app/SectionCard';
 import { PageHeader } from '@/components/app/shell/page-header';
 import { canSee } from '@/config/screens';
 import { can } from '@/domain/rights';
-import { applyPidTransferAction, applyRegisterTransferAction, dryRunPidTransferAction, dryRunRegisterTransferAction, readKeystoneNowAction } from '@/features/admin/actions';
+import { applyDrawingsTransferAction, dryRunDrawingsTransferAction, applyPidTransferAction, applyRegisterTransferAction, dryRunPidTransferAction, dryRunRegisterTransferAction, readKeystoneNowAction } from '@/features/admin/actions';
 import { TRANSFER_OBJECTS, TRANSFER_OBJECT_LABEL } from '@/domain/transfer';
 import { objectSwitchovers } from '@/server/db/schema';
 import { mirroredRegisterCount, transferRunsOf } from '@/server/integrations/keystone/register';
 import { mirroredPidCount } from '@/server/integrations/keystone/pid';
+import { mirroredDrawingsCount } from '@/server/integrations/keystone/drawings';
+import { lastVaultSyncs } from '@/server/integrations/pdm/vault';
 import { fmtInstant } from '@/lib/format';
 import { getConfig } from '@/server/config';
 import { getDb } from '@/server/db/client';
@@ -29,17 +31,20 @@ export default async function ActivityPage() {
   if (!canSee(viewer.roles, 'activity')) notFound();
   const cfg = getConfig();
   const db = await getDb();
-  const [runs, switched, transfersRegister, transfersPid, mirrored, mirroredPid] = await Promise.all([
-    lastSyncRuns(db, 20), db.select().from(objectSwitchovers), transferRunsOf(db, 'register'), transferRunsOf(db, 'pid'), mirroredRegisterCount(db), mirroredPidCount(db),
+  const [runs, switched, transfersRegister, transfersPid, transfersDrawings, mirrored, mirroredPid, mirroredDrawings, vaultSyncs] = await Promise.all([
+    lastSyncRuns(db, 20), db.select().from(objectSwitchovers), transferRunsOf(db, 'register'), transferRunsOf(db, 'pid'), transferRunsOf(db, 'drawings'),
+    mirroredRegisterCount(db), mirroredPidCount(db), mirroredDrawingsCount(db), lastVaultSyncs(db, 10),
   ]);
-  const transfers = [...transfersRegister, ...transfersPid].sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()).slice(0, 10);
+  const transfers = [...transfersRegister, ...transfersPid, ...transfersDrawings].sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()).slice(0, 10);
   const registerHeld = switched.some((x) => x.object === 'register');
   const pidHeld = switched.some((x) => x.object === 'pid');
+  const drawingsHeld = switched.some((x) => x.object === 'drawings');
   const admin = can(viewer.roles, 'administration');
   const modeOf = (variable: string | null): string => {
     if (variable === 'INGENIUM_KEYSTONE') return t(MODE_LABEL[cfg.connectors.keystone]);
     if (variable === 'INGENIUM_SUITE_TASKS') return t(MODE_LABEL[cfg.connectors.suiteTasks]);
     if (variable === 'INGENIUM_CODEX') return t(MODE_LABEL[cfg.connectors.codex]);
+    if (variable === 'INGENIUM_PDM') return t(MODE_LABEL[cfg.connectors.pdm]);
     if (variable === 'CODEX_DOCUMENTS_TOKEN') return cfg.connectors.codex === 'simulation' ? t(MODE_LABEL.simulation) : cfg.connectors.codex === 'views' && cfg.codex.depositConfigured ? t('On') : t('Off');
     if (variable === 'INGENIUM_ACCESS_FROM_CLAVIS') return process.env.INGENIUM_ACCESS_FROM_CLAVIS === 'on' ? t('On') : t('Off');
     if (variable === 'MATRIX_URL') return process.env.MATRIX_URL ? t('On') : t('Off');
@@ -71,12 +76,14 @@ export default async function ActivityPage() {
         </Table>
       </SectionCard>
       <SectionCard title={t('Switch-over from Keystone')} hint={t('One source per object: Keystone until its switch-over, Ingenium afterwards (docs/spec/06)')}
-        actions={admin && (!registerHeld || !pidHeld) && cfg.connectors.keystone !== 'off' ? (
+        actions={admin && (!registerHeld || !pidHeld || !drawingsHeld) && cfg.connectors.keystone !== 'off' ? (
           <>
             {!registerHeld && <ActionButton run={dryRunRegisterTransferAction} label="Dry run of the register" done="Dry run recorded" />}
             {!registerHeld && <ActionButton run={applyRegisterTransferAction} label="Switch the register over" done="Register held by Ingenium" variant="primary" />}
             {!pidHeld && <ActionButton run={dryRunPidTransferAction} label="Dry run of the P&ID" done="Dry run recorded" />}
             {!pidHeld && <ActionButton run={applyPidTransferAction} label="Switch the P&ID over" done="P&ID held by Ingenium" variant="primary" />}
+            {!drawingsHeld && <ActionButton run={dryRunDrawingsTransferAction} label="Dry run of the drawings" done="Dry run recorded" />}
+            {!drawingsHeld && <ActionButton run={applyDrawingsTransferAction} label="Switch the drawings over" done="Drawings held by Ingenium" variant="primary" />}
           </>
         ) : undefined}
       >
@@ -89,7 +96,7 @@ export default async function ActivityPage() {
                 <tr key={o}>
                   <Td>{t(TRANSFER_OBJECT_LABEL[o])}</Td>
                   <Td nowrap><Tag size="xs" tone={sw ? 'accent' : 'outline'}>{sw ? 'Ingenium' : 'Keystone'}</Tag></Td>
-                  <Td nowrap>{sw ? `${fmtInstant(sw.switchedAt, lang)} · ${sw.byName}` : o === 'register' ? `${mirrored} ${t('deliverables mirrored from Keystone')}` : o === 'pid' ? `${mirroredPid} ${t('tags mirrored from Keystone')}` : t('Later lot')}</Td>
+                  <Td nowrap>{sw ? `${fmtInstant(sw.switchedAt, lang)} · ${sw.byName}` : o === 'register' ? `${mirrored} ${t('deliverables mirrored from Keystone')}` : o === 'pid' ? `${mirroredPid} ${t('tags mirrored from Keystone')}` : o === 'drawings' ? `${mirroredDrawings} ${t('drawings mirrored from Keystone')}` : t('Later lot')}</Td>
                 </tr>
               );
             })}
@@ -113,6 +120,26 @@ export default async function ActivityPage() {
             </tbody>
           </Table>
         )}
+      </SectionCard>
+      <SectionCard title={t('Last synchronisations of the PDM vault')} hint={cfg.connectors.pdm === 'simulation' ? t('Simulated vault: the real connector waits for the IT department (ING-09)') : undefined}>
+        {vaultSyncs.length ? (
+          <Table>
+            <thead><tr><Th>{t('Started')}</Th><Th>{t('Outcome')}</Th><Th align="right">{t('In the vault')}</Th><Th align="right">{t('New')}</Th><Th align="right">{t('Updated')}</Th><Th align="right">{t('Absent')}</Th><Th>{t('Asked by')}</Th></tr></thead>
+            <tbody>
+              {vaultSyncs.map((r) => (
+                <tr key={r.id}>
+                  <Td nowrap>{fmtInstant(r.startedAt, lang)}</Td>
+                  <Td nowrap><Tag tone={r.outcome === 'ok' ? 'accent' : 'outline'} size="xs">{r.outcome === 'ok' ? t('Read') : t('Source unavailable')}</Tag></Td>
+                  <Td numeric align="right">{r.drawingsInVault}</Td>
+                  <Td numeric align="right">{r.created}</Td>
+                  <Td numeric align="right">{r.updated}</Td>
+                  <Td numeric align="right">{r.absent}</Td>
+                  <Td>{r.requestedByName ?? t('Scheduled job')}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : <EmptyState variant="boxed">{t('The vault has not been synchronised yet.')}</EmptyState>}
       </SectionCard>
       <SectionCard title={t('Last reads of Keystone')}>
         {runs.length ? (

@@ -5,6 +5,7 @@
 // few tags of the confidential R&D project RDP-072. Entirely fictitious; the people are the demonstration people of Ingenium
 // (demo.example). Dates are counted back from the business day. Never served on the shared server.
 import { addDays } from '@norma/charte/ds/task-rules';
+import { FICTITIOUS_PARTS } from '@/server/db/seed/fictitious/company';
 
 type Row = { nature: string; projet_code: string; keystone_id: string; donnees: Record<string, unknown> };
 
@@ -82,4 +83,6 @@ export const KEYSTONE_DEMO_PARTS: readonly Record<string, unknown>[] = [
   ['EL-TRF-2MVA', 'Transformer 2 MVA · 11/0.4 kV', 'B', 'validated', 'Electrical', 'Purchased'],
   ['EL-UPS-500', 'UPS 500 kVA modular', 'C', 'validated', 'Electrical', 'Purchased'],
   ['HST-BRK-DSC', 'Disc brake · fail-safe', 'A', 'not_validated', 'Mechanical', 'Purchased'],
-].map(([ref, name, revision, status, part_type, make_buy]) => ({ ref, name, revision, status, part_type, make_buy }));
+].map(([ref, name, revision, status, part_type, make_buy]) => ({ ref, name, revision, status, part_type, make_buy }))
+  // The fictitious company's own parts (ART-…, src/server/db/seed/fictitious/company.ts), served the same way.
+  .concat(FICTITIOUS_PARTS.map((p) => ({ ref: p.ref, name: p.name, revision: p.revision, status: p.status, part_type: p.partType, make_buy: p.makeBuy })));

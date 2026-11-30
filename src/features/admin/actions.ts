@@ -8,6 +8,7 @@ import { getDb } from '@/server/db/client';
 import { syncKeystone } from '@/server/integrations/keystone/sync';
 import { transferRegister } from '@/server/integrations/keystone/register';
 import { transferPid } from '@/server/integrations/keystone/pid';
+import { transferDrawings } from '@/server/integrations/keystone/drawings';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { isRuleCode } from '@/domain/register';
@@ -58,9 +59,16 @@ export async function saveRuleAction(_p: ActionResult | null, fd: FormData): Pro
 }
 
 /** Transfer of an object from Keystone (the register, lot 2a; the P&ID, lot 2b): a dry run (nothing changed), or applied once. */
-async function transfer(apply: boolean, object: 'register' | 'pid' = 'register'): Promise<ActionResult> {
+async function transfer(apply: boolean, object: 'register' | 'pid' | 'drawings' = 'register'): Promise<ActionResult> {
   const viewer = await getViewer();
   if (!can(viewer.roles, 'administration')) return { ok: false, error: FORBIDDEN };
+  if (object === 'drawings') {
+    const r = await transferDrawings(await getDb(), {
+      mode: getConfig().connectors.keystone, apply, today: await businessToday(), actor: { userId: viewer.userId, name: viewer.name, role: viewer.role },
+    });
+    revalidatePath('/', 'layout');
+    return r.ok ? { ok: true } : { ok: false, error: r.error ?? 'Transfer refused' };
+  }
   const run = object === 'pid' ? transferPid : transferRegister;
   const r = await run(await getDb(), {
     mode: getConfig().connectors.keystone, apply, today: await businessToday(),
@@ -84,4 +92,12 @@ export async function dryRunPidTransferAction(): Promise<ActionResult> {
 
 export async function applyPidTransferAction(): Promise<ActionResult> {
   return transfer(true, 'pid');
+}
+
+export async function dryRunDrawingsTransferAction(): Promise<ActionResult> {
+  return transfer(false, 'drawings');
+}
+
+export async function applyDrawingsTransferAction(): Promise<ActionResult> {
+  return transfer(true, 'drawings');
 }

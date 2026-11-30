@@ -51,11 +51,11 @@ export const OPEN_CHECK_STATUSES: readonly CheckStatus[] = ['open', 'in_progress
 export const isOpenCheck = (s: CheckStatus) => OPEN_CHECK_STATUSES.includes(s);
 
 /** Kinds of a recent change (the sentence is built on display, translated; a typed note is shown as typed). */
-export const CHANGE_KINDS = ['note', 'deliverable_frozen', 'deliverable_proposed', 'deliverable_released', 'deliverable_revised', 'deliverable_obsolete', 'input_confirmed', 'output_generated'] as const;
+export const CHANGE_KINDS = ['note', 'deliverable_frozen', 'deliverable_proposed', 'deliverable_released', 'deliverable_revised', 'deliverable_obsolete', 'input_confirmed', 'output_generated', 'list_imported'] as const;
 export type ChangeKind = (typeof CHANGE_KINDS)[number];
 export const CHANGE_KIND_LABEL: Record<ChangeKind, string> = {
   note: 'Note', deliverable_frozen: 'Frozen', deliverable_proposed: 'Release proposed', deliverable_released: 'Released', deliverable_revised: 'New revision started',
-  deliverable_obsolete: 'Made obsolete', input_confirmed: 'Input confirmed', output_generated: 'List generated',
+  deliverable_obsolete: 'Made obsolete', input_confirmed: 'Input confirmed', output_generated: 'List generated', list_imported: 'List imported',
 };
 
 /** Where a register row comes from: Keystone (mirror, then the transfer), the demonstration's simulation, or Ingenium. */

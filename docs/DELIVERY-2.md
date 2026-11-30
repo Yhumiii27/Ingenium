@@ -1,4 +1,4 @@
-# Livraison 2 — Registre d'ingénierie, P&ID, plans (lot 2a : registre et tâches, 27 novembre 2026 ; lot 2b : P&ID et Codex, 30 novembre 2026)
+# Livraison 2 — Registre d'ingénierie, P&ID, plans (lot 2a : registre et tâches, 27 novembre 2026 ; lots 2b, 2b-bis et 2c : P&ID et Codex, assistant d'import, plans, 30 novembre 2026)
 
 Consigne du propriétaire : « lance tous les dev qui sont en attente sans action de ma part » (27 novembre 2026). Périmètre :
 `docs/PLAN.md`, ligne « 2 ». Les questions ouvertes gardent leur réponse par défaut (ING-04, ING-05, ING-09, ING-20, ING-21,
@@ -10,8 +10,8 @@ La livraison 2 est trop large pour une seule PR cohérente ; elle est découpée
 | --- | --- | --- |
 | **2a** | registre d'ingénierie (entrées, livrables jusqu'à la diffusion, listes générées, règles et contrôles de cohérence, modifications récentes), synthèse et écrans de discipline, reprise du registre depuis Keystone (à blanc puis appliquée), tâches propres d'Ingenium et tâches libres (ING-25, ING-31), publications `pub_taches` et `pub_avancement_ingenierie` | **construit** (ce document) |
 | **2b** | validation P&ID (feuilles, repères, rattachement à un article, étapes jusqu'au bon pour construction, import d'une liste de repères avec plan avant écriture, écart de révision avec Codex), reprise du P&ID depuis Keystone, articles lus dans `keystone.pub_articles`, connecteur Codex (lecture de `codex.pub_documents`, dépôt par `POST /api/documents`, DI-X1), publication `pub_couverture_pid` | **construit** (§ 6 à 9) |
-| 2b-bis | assistant d'import des listes des disciplines (outils, correspondances de colonnes, écarts, « figer cette révision comme entrée », détection des contrôles à l'import) et lecture des exports natifs EPLAN, TIA Portal, SolidWorks (ING-04, ING-D3) | à faire (§ 9) |
-| 2c | miroir des plans et connecteur PDM / 3DEXPERIENCE (simulé jusqu'à l'accord de la DSI, ING-09), `pub_plans` | à faire |
+| 2b-bis | assistant d'import des listes des disciplines (outils, correspondances de colonnes, écarts, « figer cette révision comme entrée », détection des contrôles à l'import) et lecture des exports natifs EPLAN, TIA Portal, SolidWorks, AutoCAD P&ID — formats des exports **fictifs** de la bêta (ING-04, ING-D3, P-10) | **construit** (§ 10) |
+| 2c | miroir des plans et connecteur PDM / 3DEXPERIENCE (simulé jusqu'à l'accord de la DSI, ING-09), bascule des plans, `pub_plans` | **construit** (§ 11) |
 
 ## 1. Ce que construit le lot 2a
 
@@ -138,3 +138,46 @@ autres choix : `docs/DECISIONS.md`, « Livraison 2, lot 2b ».
   avec la livraison 3 ; équipements lus dans `keystone.pub_equipements_projet` (DI-K3).
 - **2c** : miroir des plans (`drawings`, `drawing_revisions`, `pdm_syncs`), connecteur PDM / 3DEXPERIENCE simulé (ING-09),
   `pub_plans`, bascule de l'objet `drawings`.
+
+## 10. Données fictives et lot 2b-bis — assistant d'import des listes (30 novembre 2026)
+
+Consigne du propriétaire (30 novembre 2026) : « lance le dev de tout ce que tu peux » ; réponses sur « Suivi Atrium » : ING-03 à
+ING-35 « défaut », sauf ING-21 ; ING-21 et ING-D1 à ING-D5 : « La beta ne doit avoir que des données fictives. Crée donc des
+données pour une entreprise fictive. » (décision P-10 de `docs/DECISIONS.md`).
+
+| Sujet | Où |
+| --- | --- |
+| **Entreprise fictive « Halvane Industrie »** : profil des bureaux d'études (ING-D1), outils d'import et correspondances (ING-D3), 12 articles `ART-…` (servis par `keystone.pub_articles` simulé), liste type du pack (ING-D4) et fichier de numérotation (ING-D5) fictifs ; cinq exports natifs fictifs de HLT-026 (liste des instruments AutoCAD P&ID rév. C et D, liste des appareils EPLAN rév. B, table des variables TIA Portal rév. A en XML, nomenclature SolidWorks rév. D), recopiés dans `tests/fixtures/native-exports/` (`npm run fixtures:exports`, copies vérifiées par un test) ; formats : `docs/DONNEES.md` | `src/server/db/seed/fictitious/` |
+| Règles pures, testées par valeur : lecture d'un export (texte délimité : séparateur détecté, lignes d'en-tête d'un rapport sautées ; XML : un élément par ligne, attributs en colonnes, sans dépendance), correspondance des colonnes d'un outil, clé de chaque type de liste (repère, nom de variable, repère de nomenclature), repère du P&ID lu dans un repère EPLAN `=FONCTION+LIEU-M-110` ou une variable `LT_101_PV`, refus motivés (jamais devinés), écarts avec la révision précédente (nouvelles, modifiées champ par champ, retirées), **contrôles détectés** contre le P&ID et les dernières listes des autres disciplines (règles de ING-D2 de l'entreprise fictive) | `src/domain/list-import.ts` |
+| Tables (chaque colonne contrainte) : `import_tools` et `column_mappings` (référentiel de l'administration, posé dans toute base neuve avec les formats fictifs), `eng_imports` (lignes lues et refus gardés, jamais le fichier ; appliqué ou abandonné une fois) ; colonnes ING-D1 de `disciplines` ; type de changement `list_imported` | `src/server/db/schema/imports.ts`, `reference.ts` ; migrations `drizzle/0007_lists_drawings.sql`, `0008_lists_drawings_triggers.sql` (un import n'est jamais supprimé et ne change plus une fois clos) |
+| Lectures : outils et correspondances, imports d'une discipline avec leur plan calculé à la lecture (écarts, détections) | `src/server/dal/imports.ts` |
+| Server Functions (entrée validée, projet du périmètre, registre tenu par Ingenium, droit de la discipline, objet relu dans la transaction, journal, projection des tâches) : **préparer** un import (fichier ou contenu collé, lu une fois ; outil de la discipline ; livrable de la discipline à sa révision en cours ; un seul import en attente par liste), **appliquer** (« figer cette révision comme entrée » : le livrable brouillon est figé, la révision donnée en entrée à confirmer aux disciplines choisies ; contrôles détectés ouverts, jamais deux fois ; changement `list_imported` ; détections recalculées dans la transaction), **abandonner** ; outil et correspondance modifiés par l'administrateur ou le responsable ingénierie (clé obligatoire, outil désactivé, jamais supprimé) | `src/features/imports/actions.ts` |
+| Écrans : sur chaque écran de discipline, « Importer une liste » (panneau latéral) et, par import en attente, son plan (colonnes lues et non lues, écarts, refus, contrôles qui seront ouverts) avec « Appliquer l'import » / « Abandonner », puis l'historique ; « Outils d'import et correspondances » (administration) ; « Disciplines et référents » montre référent, effectifs et outils | `src/features/imports/`, `src/app/(app)/admin/import-tools/page.tsx`, `admin/disciplines/page.tsx` |
+| Démonstration : liste des instruments rév. C et liste des appareils rév. B appliquées ; liste des instruments rév. D (3 repères nouveaux, LT-201 modifié, 1 contrôle `revision`) et table des variables rév. A (contrôle bloquant ZS-310 et FD-001 sans variable, adresse %I4.3 de SW-001 sans variable) en attente ; la nomenclature SolidWorks est à importer depuis les fichiers fictifs | `src/server/db/seed/fictitious/seed.ts` |
+| Essais : lecture des cinq exports, refus, écarts, détections ; Server Functions (droits par discipline, révision, import en attente unique, application unique, « figer », contrôle jamais rouvert, journal immuable, abandon, correspondance) | `src/domain/list-import.test.ts`, `src/features/imports/actions.test.ts`, `src/server/db/seed/fictitious/exports.test.ts` |
+
+## 11. Lot 2c — miroir des plans et connecteur PDM / 3DEXPERIENCE (30 novembre 2026)
+
+| Sujet | Où |
+| --- | --- |
+| Règles pures : états d'un plan, formats (numéro, ECO, identifiant du coffre, fichiers), plan d'une synchronisation (créés, révisés — leur historique gagne la révision —, sortis du coffre, revenus), plan de la reprise depuis Keystone (refus motivés), filtres et indicateurs | `src/domain/drawings.ts` |
+| Tables : `drawings` (miroir, écrit par les seuls connecteurs ; un plan sorti du coffre est gardé et marqué), `drawing_revisions` (historique, jamais modifié, supprimé seulement avec une ligne du miroir de Keystone), `pdm_syncs` (journal en ajout seul) | `src/server/db/schema/drawings.ts` ; migrations 0007, 0008 |
+| **Une seule source par objet** : jusqu'à la bascule des plans, miroir de `keystone.pub_reprise_plans` (forme demandée en DI-K2, `docs/DEMANDES.md`) réécrit à chaque lecture de Keystone ; la bascule est une reprise à blanc puis appliquée une fois (« Essai à blanc des plans », « Basculer les plans » sur « Activité et intégrations ») ; ensuite seul le connecteur PDM écrit | `src/server/integrations/keystone/drawings.ts`, `drawings-demo.ts` |
+| Connecteur PDM / 3DX : `INGENIUM_PDM` off \| simulation (le connecteur réel attend la DSI, ING-09 ; aucune donnée ne sort du serveur) ; coffre simulé de l'entreprise fictive ; synchronisation par « Synchroniser le coffre » (projeteurs, responsable ingénierie, administrateur) et la tâche planifiée `pdm-sync` (toutes les heures), refusée tant que Keystone tient les plans | `src/server/integrations/pdm/`, `src/features/drawings/actions.ts`, `src/server/jobs/registry.ts` |
+| Écran « Plans (PDM) » : indicateurs, filtre par état et recherche dans l'URL, plans et historique des révisions, article lié, projet, ECO, fichiers du coffre, mention « simulé » ; un plan d'un projet confidentiel n'est vu que de son équipe | `src/app/(app)/reference/drawings/page.tsx`, `src/server/dal/drawings.ts` |
+| Publication (requête de référence testée, aucune vue dans une migration) : `ingenium.pub_plans` (numéro, titre, révision, état, article, projet, lien PDM — nul tant que le connecteur est simulé —, dans le coffre, déposé le, ECO, mis à jour le), une fois les plans basculés, sans projet confidentiel | `src/server/publications/definitions.ts` |
+| Démonstration : 14 plans de l'entreprise fictive repris de Keystone simulé (essai à blanc puis bascule), puis une synchronisation du coffre simulé (1 nouveau plan, 2 révisés, 1 sorti du coffre) | `src/server/db/seed/fictitious/seed.ts` |
+
+## 12. Questions ouvertes des lots 2b-bis et 2c
+
+ING-42 (contrôles détectés ouverts à l'application), ING-43 (entrée donnée « à confirmer »), ING-44 (révision en cours du livrable
+seulement), ING-45 (qui synchronise le coffre), ING-46 (démonstration : plans basculés), ING-47 (plan sorti du coffre gardé) :
+`docs/DECISIONS.md`, « Livraison 2, lots 2b-bis et 2c ».
+
+## 13. Reste de la livraison 2
+
+- Exports **réels** (ING-D3 réelle) : nouvelle correspondance ou nouveau lecteur (classeur `.xlsx`, export Openness complet de TIA
+  Portal) ; tâches propres « import à appliquer » (non construites : l'import en attente se voit sur l'écran de la discipline).
+- Connecteur PDM / 3DEXPERIENCE **réel**, aperçu PDF et lien « Ouvrir dans le PDM » (ING-09, DSI) ; fichier XML de numérotation réel
+  (livraison 3, ING-D5).
+- Comme au § 9 : nouvelle révision d'un livrable existant dans Codex, retrait d'un repère, équipements de `pub_equipements_projet`.
