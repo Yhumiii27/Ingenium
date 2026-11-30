@@ -37,7 +37,7 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<{
               { k: t('Design office number'), v: p.designOfficeNumber ?? '—' },
               { k: t('Client'), v: p.client ?? '—' },
               { k: t('Phase'), v: p.phase ?? '—' },
-              { k: t('Confidentiality'), v: p.confidential ? t('Confidential: seen by the project team only') : t('Normal') },
+              { k: t('Confidentiality'), v: p.confidential ? t('Confidential: seen by the project team and Keystone’s portfolio director only') : t('Normal') },
               { k: t('Read on'), v: fmtInstant(p.syncedAt, lang) },
             ]}
           />

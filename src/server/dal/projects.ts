@@ -35,12 +35,13 @@ const onTeam = (email: string): SQL =>
   sql`exists (select 1 from ${teamMirror} where ${teamMirror.projectCode} = ${projectMirror.code} and ${teamMirror.email} = ${email})`;
 
 /**
- * The viewer's project scope as a condition on project_mirror (`projectVisible`): a confidential project for its team only;
- * any other project when in progress, or for its team and the roles with `all_projects`.
+ * The viewer's project scope as a condition on project_mirror (`projectVisible`): a confidential project for its team only, and
+ * every one for Keystone's portfolio director (`v.keystoneDirector`, CF-1); any other project when in progress, or for its team
+ * and the roles with `all_projects`.
  */
 export function projectVisibility(v: Viewer): SQL {
   const team = onTeam(emailOf(v));
-  const confidential = and(eq(projectMirror.confidential, true), team)!;
+  const confidential = v.keystoneDirector ? eq(projectMirror.confidential, true) : and(eq(projectMirror.confidential, true), team)!;
   const other = can(v.roles, 'all_projects') ? eq(projectMirror.confidential, false) : and(eq(projectMirror.confidential, false), or(eq(projectMirror.open, true), team))!;
   return or(confidential, other)!;
 }
@@ -81,6 +82,7 @@ export async function projectInScope(v: Viewer, code: string): Promise<ProjectRo
 
 /** Codes of the confidential projects the viewer may not see (the journal leaves their entries out). */
 export async function hiddenProjectCodes(v: Viewer): Promise<string[]> {
+  if (v.keystoneDirector) return [];
   const db = await getDb();
   const rows = await db.select({ code: projectMirror.code }).from(projectMirror)
     .where(and(eq(projectMirror.confidential, true), not(onTeam(emailOf(v)))));

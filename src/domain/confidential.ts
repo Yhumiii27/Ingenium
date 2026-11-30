@@ -8,6 +8,9 @@
 // n'apparaîtra donc jamais dans la liste des projets pour ceux qui n'en font pas partie. »
 // ING-30: the team is the one Keystone publishes (assigned to a task, or stakeholder); the confidentiality level comes from
 // Keystone too (« c'est Keystone qui donnera le niveau de confidentialité à Ingenium et aux autres softs »).
+// Owner, 30 Nov 2026 (« oui applique la même règle dans Ingenium et Codex », Keystone's CF-1): Keystone's portfolio director
+// (Keystone role `director`, read in clavis.pub_acces) sees every confidential project, on its team or not; seeing it does not
+// make them a member (« My projects » unchanged) and what they may do there follows Ingenium's own rights.
 import type { RoleKey } from '@/config/roles';
 import { can } from './rights';
 
@@ -20,13 +23,27 @@ export interface ProjectFacts {
   onTeam: boolean;
 }
 
+/** Keystone's role key of the portfolio director in clavis.pub_acces (Clavis src/domain/app-roles.ts, Keystone `director`). */
+export const KEYSTONE_DIRECTOR_ROLE = 'director';
+
 /**
- * True when the viewer may see the project. A confidential project: its team only, whatever the role (no administrator,
- * engineering lead or director sees it otherwise — Ingenium has no role equivalent to Crucible's R&D director). Any other
- * project: every project in progress for every role; a closed one for its team and the roles with `all_projects`.
+ * True when the person's Keystone row of clavis.pub_acces (`application` = 'keystone') makes them Keystone's portfolio
+ * director: the access opens now (`ouvert`) and `director` is a role in force (`roles`, Clavis DM-1) or the main role (`role`).
  */
-export function projectVisible(roles: readonly RoleKey[], f: ProjectFacts): boolean {
-  if (f.confidential) return f.onTeam;
+export function isKeystoneDirector(row: Record<string, unknown> | null | undefined): boolean {
+  if (!row || row.ouvert !== true) return false;
+  const all = Array.isArray(row.roles) ? row.roles : [];
+  return row.role === KEYSTONE_DIRECTOR_ROLE || all.includes(KEYSTONE_DIRECTOR_ROLE);
+}
+
+/**
+ * True when the viewer may see the project. A confidential project: its team, and Keystone's portfolio director
+ * (`keystoneDirector`, CF-1 applied on 30 Nov 2026), whatever the Ingenium role (no administrator or engineering lead sees it
+ * otherwise). Any other project: every project in progress for every role; a closed one for its team and the roles with
+ * `all_projects`.
+ */
+export function projectVisible(roles: readonly RoleKey[], f: ProjectFacts, keystoneDirector = false): boolean {
+  if (f.confidential) return f.onTeam || keystoneDirector;
   return f.open || f.onTeam || can(roles, 'all_projects');
 }
 

@@ -14,6 +14,11 @@ export interface Viewer {
   /** Every role held: the rights are their union (src/domain/rights.ts). */
   roles: RoleKey[];
   demo: boolean;
+  /**
+   * Keystone's portfolio director (Keystone role `director` in force in clavis.pub_acces, read with the roles on every request):
+   * sees every confidential project (CF-1, owner 30 Nov 2026). Absent = false.
+   */
+  keystoneDirector?: boolean;
 }
 
 /** "Claire Martin" → "CM". */

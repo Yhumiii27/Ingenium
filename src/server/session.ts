@@ -33,7 +33,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   const persona = DEMO_PERSONAS.find((p) => p.role === role)!;
   const u = await userByEmail(persona.email);
   if (!u) throw new Error(`Demo mode: the database has no demonstration persona for the role "${role}" (INGENIUM_SEED=demo)`);
-  return { userId: u.id, name: u.name, email: u.email, oid: null, initials: initialsOf(u.name), role, roles: [role], demo: true };
+  return { userId: u.id, name: u.name, email: u.email, oid: null, initials: initialsOf(u.name), role, roles: [role], demo: true, keystoneDirector: !!persona.keystoneDirector };
 });
 
 export const getLang = cache(async (): Promise<Lang> => {

@@ -20,6 +20,8 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 const viewer = (email: string, ...roles: RoleKey[]): Viewer => ({ userId: 'u', name: 'x', email, oid: null, initials: 'X', role: roles[0], roles, demo: true });
+/** Keystone's portfolio director (Keystone role director in clavis.pub_acces), outside RDP-072's team. */
+const director = (email: string, ...roles: RoleKey[]): Viewer => ({ ...viewer(email, ...roles), keystoneDirector: true });
 const codes = (ps: { code: string }[]) => ps.map((p) => p.code).sort();
 
 describe('projects in scope (ING-29)', () => {
@@ -65,5 +67,24 @@ describe('projects in scope (ING-29)', () => {
     const member = viewer('hugo.lemaire@demo.example', 'engineering_lead');
     expect(await hiddenProjectCodes(member)).toEqual([]);
     expect((await journalPage(member, f)).rows.some((r) => r.objectRef === 'RDP-072')).toBe(true);
+  });
+  it('Keystone’s portfolio director sees every confidential project outside its team: list, page, journal (CF-1, 30 Nov 2026)', async () => {
+    const f = parseJournalFilters({});
+    for (const r of ['reader', 'designer', 'admin'] as const) {
+      const d = director('paul.vasseur@demo.example', r);
+      const ps = await projectsInScope(d);
+      const p = ps.find((x) => x.code === 'RDP-072');
+      // Seen, but not a member: « My projects » unchanged, no discipline.
+      expect(p, r).toMatchObject({ confidential: true, mine: false, myDisciplines: [] });
+      expect(codes(filterProjects(ps, 'all'))).toContain('RDP-072');
+      expect(codes(filterProjects(ps, 'mine'))).not.toContain('RDP-072');
+      expect(await projectInScope(d, 'RDP-072')).not.toBeNull();
+      expect(await hiddenProjectCodes(d)).toEqual([]);
+      expect((await journalPage(d, f)).rows.some((x) => x.objectRef === 'RDP-072')).toBe(true);
+      expect((await journalExport(d, f)).rows.some((x) => x.objectRef === 'RDP-072')).toBe(true);
+    }
+    // The same person without the Keystone role still does not see it.
+    expect(await projectInScope(viewer('paul.vasseur@demo.example', 'admin'), 'RDP-072')).toBeNull();
+    expect(await hiddenProjectCodes(viewer('paul.vasseur@demo.example', 'admin'))).toEqual(['RDP-072']);
   });
 });
