@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RoleKey } from '@/config/roles';
 import { registerChecks, registerDeliverables, registerInputs, deliverableRevisions, publishedTasks, transferRuns, users } from '@/server/db/schema';
 import type { Viewer } from '@/server/viewer';
+import { onKeystoneTeams } from '@/test/team';
 import { testDatabase, type TestDatabase } from '@/test/db';
 
 const state: { viewer: Viewer | null } = { viewer: null };
@@ -27,23 +28,23 @@ const form = (o: Record<string, string | string[]>) => {
 };
 const deliverable = async (number: string) => (await t.db.select().from(registerDeliverables).where(and(eq(registerDeliverables.projectCode, 'HLT-026'), eq(registerDeliverables.number, number))))[0];
 
-beforeAll(async () => { t = await testDatabase(); });
+beforeAll(async () => { t = await testDatabase(); await onKeystoneTeams(t.db); });
 afterAll(() => t.close());
 
 describe('deliverables', () => {
   it('an engineer of the discipline freezes; another discipline is refused; the lead proposes the release', async () => {
-    await as('ines.barbier@demo.example', 'engineer');
+    await as('pauline.nogues@atrium.example', 'engineer');
     const sch = await deliverable('SCH-ELE-026');
     expect(await deliverableStepAction(null, form({ project: 'HLT-026', id: sch.id, step: 'freeze', version: String(sch.rowVersion) }))).toEqual({ ok: true });
-    await as('claire.renaud@demo.example', 'engineer');
+    await as('lea.marchand@atrium.example', 'engineer');
     const bom = await deliverable('BOM-ELE-026');
     expect(await deliverableStepAction(null, form({ project: 'HLT-026', id: bom.id, step: 'freeze', version: '1' }))).toMatchObject({ ok: false, error: 'You do not have the right to do this' });
-    await as('ines.barbier@demo.example', 'engineer');
+    await as('pauline.nogues@atrium.example', 'engineer');
     expect(await deliverableStepAction(null, form({ project: 'HLT-026', id: sch.id, step: 'propose', version: '2' }))).toMatchObject({ ok: false });
-    await as('marc.lenoir@demo.example', 'engineering_lead');
+    await as('antoine.girard@atrium.example', 'engineering_lead');
     expect(await deliverableStepAction(null, form({ project: 'HLT-026', id: sch.id, step: 'propose', version: '1' }))).toMatchObject({ ok: false, error: 'Someone changed this record in the meantime: reload the page' });
     expect(await deliverableStepAction(null, form({ project: 'HLT-026', id: sch.id, step: 'propose', version: '2' }))).toEqual({ ok: true });
-    await as('camille.arnaud@demo.example', 'document_controller');
+    await as('gabriel.comte@atrium.example', 'document_controller');
     expect(await deliverableStepAction(null, form({ project: 'HLT-026', id: sch.id, step: 'release', version: '3' }))).toEqual({ ok: true });
     const after = await deliverable('SCH-ELE-026');
     expect(after).toMatchObject({ status: 'released', revision: 'B', rowVersion: 4 });
@@ -55,16 +56,16 @@ describe('deliverables', () => {
     await expect(t.handle.pool.query(`update ingenium.register_deliverables set title = 'x' where id = $1`, [sch.id])).rejects.toThrow(/frozen/);
     await expect(t.handle.pool.query(`delete from ingenium.deliverable_revisions where deliverable_id = $1`, [sch.id])).rejects.toThrow(/append-only/);
     await expect(t.handle.pool.query(`delete from ingenium.register_deliverables where id = $1`, [sch.id])).rejects.toThrow(/held by Ingenium/);
-    await as('ines.barbier@demo.example', 'engineer');
+    await as('pauline.nogues@atrium.example', 'engineer');
     expect(await deliverableStepAction(null, form({ project: 'HLT-026', id: sch.id, step: 'revise', version: String(sch.rowVersion) }))).toEqual({ ok: true });
     expect(await deliverable('SCH-ELE-026')).toMatchObject({ status: 'draft', revision: 'C' });
   });
   it('a reader writes nothing; a project outside the scope does not exist', async () => {
-    await as('anne.duval@demo.example', 'reader');
+    await as('romain.aubert@atrium.example', 'reader');
     expect(await addDeliverableAction(null, form({ project: 'HLT-026', discipline: 'process', number: 'NOT-HLT-026', title: 'Note', revision: 'A' }))).toMatchObject({ ok: false });
-    await as('julien.faure@demo.example', 'designer');
-    expect(await addDeliverableAction(null, form({ project: 'RDP-072', discipline: 'process', number: 'NOT-RDP-072', title: 'Note', revision: 'A' }))).toEqual({ ok: false, error: 'Project not found' });
-    await as('claire.renaud@demo.example', 'engineer');
+    await as('julien.wagner@atrium.example', 'designer');
+    expect(await addDeliverableAction(null, form({ project: 'FTU-052', discipline: 'process', number: 'NOT-FTU-052', title: 'Note', revision: 'A' }))).toEqual({ ok: false, error: 'Project not found' });
+    await as('lea.marchand@atrium.example', 'engineer');
     expect(await addDeliverableAction(null, form({ project: 'HLT-026', discipline: 'process', number: 'NOT-HLT-026', title: 'Note de calcul', revision: 'A', recipients: ['mechanical', 'client'] }))).toEqual({ ok: true });
     expect(await deliverable('NOT-HLT-026')).toMatchObject({ status: 'draft', recipients: ['mechanical', 'client'] });
   });
@@ -72,7 +73,7 @@ describe('deliverables', () => {
 
 describe('inputs, lists and checks', () => {
   it('the discipline confirms an outdated input at the reference revision', async () => {
-    await as('julien.faure@demo.example', 'engineer');
+    await as('julien.wagner@atrium.example', 'engineer');
     const [i] = await t.db.select().from(registerInputs).where(and(eq(registerInputs.projectCode, 'HLT-026'), eq(registerInputs.consumer, 'mechanical'), eq(registerInputs.documentNumber, 'PID-HLT-026')));
     expect(await confirmInputAction(null, form({ project: 'HLT-026', id: i.id }))).toEqual({ ok: true });
     expect(await confirmInputAction(null, form({ project: 'HLT-026', id: i.id }))).toMatchObject({ ok: false });
@@ -80,13 +81,13 @@ describe('inputs, lists and checks', () => {
   it('a list blocked by an open blocking check cannot be generated; the lead closes the check, then it can', async () => {
     // The demonstration register of NDC-031 holds C-01 to C-03: the next check raised is C-04.
     expect((await t.db.select().from(registerChecks).where(eq(registerChecks.projectCode, 'NDC-031'))).map((x) => x.number).sort()).toEqual(['C-01', 'C-02', 'C-03']);
-    await as('hugo.lemaire@demo.example', 'engineer');
+    await as('helene.sauvage@atrium.example', 'engineer');
     expect(await raiseCheckAction(null, form({ project: 'NDC-031', rule: 'electrical-automation', severity: 'blocking', owner: 'automation', title: 'Variable sans E/S' }))).toEqual({ ok: true });
     const [c] = await t.db.select().from(registerChecks).where(and(eq(registerChecks.projectCode, 'NDC-031'), eq(registerChecks.number, 'C-04')));
     expect(c.title).toBe('Variable sans E/S');
     expect(await checkStepAction(null, form({ project: 'NDC-031', id: c.id, step: 'resolve', version: '1', note: 'ok' }))).toMatchObject({ ok: false });
     expect(await checkStepAction(null, form({ project: 'NDC-031', id: c.id, step: 'send_back', version: '1' }))).toEqual({ ok: false, error: 'A note is required' });
-    await as('marc.lenoir@demo.example', 'engineering_lead');
+    await as('antoine.girard@atrium.example', 'engineering_lead');
     const o3 = (await t.handle.pool.query(`select id from ingenium.register_outputs where project_code = 'HLT-026' and number = 'O-03'`)).rows[0];
     expect(await generateOutputAction(null, form({ project: 'HLT-026', id: o3.id }))).toEqual({ ok: false, error: 'Blocked by an open blocking check of the discipline' });
     expect(await checkStepAction(null, form({ project: 'NDC-031', id: c.id, step: 'resolve', version: '1', note: 'Variable ajoutée' }))).toEqual({ ok: true });
@@ -95,18 +96,18 @@ describe('inputs, lists and checks', () => {
 
 describe('tasks', () => {
   it('the projection follows the register; a free task moves along the board', async () => {
-    const tasks = await t.db.select().from(publishedTasks).where(eq(publishedTasks.recipientEmail, 'marc.lenoir@demo.example'));
+    const tasks = await t.db.select().from(publishedTasks).where(eq(publishedTasks.recipientEmail, 'antoine.girard@atrium.example'));
     expect(tasks.some((x) => x.type === 'release_proposal')).toBe(true);
-    await as('claire.renaud@demo.example', 'engineer');
-    expect(await createFreeTaskAction(null, form({ title: 'Relire', project: 'HLT-026', assignee: 'julien.faure@demo.example', priority: 'high' }))).toEqual({ ok: true });
+    await as('lea.marchand@atrium.example', 'engineer');
+    expect(await createFreeTaskAction(null, form({ title: 'Relire', project: 'HLT-026', assignee: 'julien.wagner@atrium.example', priority: 'high' }))).toEqual({ ok: true });
     expect(await createFreeTaskAction(null, form({ title: 'Relire', project: 'HLT-026', assignee: 'nobody@demo.example' }))).toMatchObject({ ok: false });
-    const [row] = (await t.db.select().from(publishedTasks).where(eq(publishedTasks.recipientEmail, 'julien.faure@demo.example'))).filter((x) => x.title === 'Relire');
+    const [row] = (await t.db.select().from(publishedTasks).where(eq(publishedTasks.recipientEmail, 'julien.wagner@atrium.example'))).filter((x) => x.title === 'Relire');
     expect(row).toMatchObject({ state: 'a_faire', priority: 'haute' });
     const id = row.taskId.replace('libre:', '');
-    await as('julien.faure@demo.example', 'designer');
+    await as('julien.wagner@atrium.example', 'designer');
     expect(await moveFreeTaskAction(id, 'demarrer')).toEqual({ ok: true });
     expect(await moveFreeTaskAction(id, 'reprendre')).toMatchObject({ ok: false });
-    await as('anne.duval@demo.example', 'reader');
+    await as('romain.aubert@atrium.example', 'reader');
     expect(await moveFreeTaskAction(id, 'terminer')).toEqual({ ok: false, error: 'Task not found' });
   });
 });

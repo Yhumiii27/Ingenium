@@ -1,11 +1,11 @@
 // codex.pub_documents as simulated in the demonstration (INGENIUM_CODEX=simulation): the documents of the demonstration's register
-// of HLT-026 and of the P&ID of the confidential project RDP-072, with Codex's states (in force, under review, draft). Shows the
+// of HLT-026 and of the P&ID of the confidential project FTU-052, with Codex's states (in force, under review, draft). Shows the
 // cases the connector reads: in step, a document not yet in Codex (HMI-HLT-026), and the P&ID PID-HLT-026 in force at rev D while
 // its tags were extracted from rev C (the revision gap, R-109). Entirely fictitious; never served on the shared server.
 import type { CodexDoc } from '@/domain/codex';
 
 const doc = (id: string, title: string, status: CodexDoc['status'], revInForce: string | null, revWorking: string | null): CodexDoc => ({
-  id, title, status, revInForce, revWorking, projectCode: id.endsWith('RDP-072') ? 'RDP-072' : 'HLT-026',
+  id, title, status, revInForce, revWorking, projectCode: id.endsWith('FTU-052') ? 'FTU-052' : 'HLT-026',
 });
 
 export function simulatedCodexDocuments(): CodexDoc[] {
@@ -22,6 +22,6 @@ export function simulatedCodexDocuments(): CodexDoc[] {
     doc('LST-CAB-026', 'Liste des câbles', 'draft', null, 'A'),
     doc('FDS-HLT-026', 'Analyse fonctionnelle', 'in_review', null, 'A'),
     doc('VAR-PLC-026', 'Table des variables de l’automate (export TIA)', 'draft', null, 'A'),
-    doc('PID-RDP-072', 'P&ID — banc d’essai du séparateur', 'draft', null, 'A'),
+    doc('PID-FTU-052', 'P&ID — banc d’essai climatique des boîtiers télématiques', 'draft', null, 'A'),
   ];
 }

@@ -20,7 +20,7 @@ export function simulatedVault(today: string): VaultDrawing[] {
   Object.assign(at('PLA-HLT-0132'), { state: 'released', checkedInOn: addDays(today, -2) });
   out.push({
     number: 'PLA-HLT-0121', title: 'Support de la tuyauterie d’aspiration', projectCode: 'HLT-026', partRef: null, revision: 'A', state: 'wip',
-    vaultPath: 'Projets/HLT-026/Tuyauterie/', checkedInByName: 'Julien Faure', checkedInOn: addDays(today, -1), ecoNumber: null, formats: ['SLDDRW', 'SLDPRT'], pdmId: 'VAULT-PLA-HLT-0121',
+    vaultPath: 'Projets/HLT-026/Tuyauterie/', checkedInByName: 'Julien Wagner', checkedInOn: addDays(today, -1), ecoNumber: null, formats: ['SLDDRW', 'SLDPRT'], pdmId: 'VAULT-PLA-HLT-0121',
   });
   return out;
 }

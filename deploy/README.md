@@ -22,6 +22,19 @@ Coolify, sur le serveur PostgreSQL commun de la suite Atrium.
     `docs/installation-directe.md` du dépôt Matrix), même `DATABASE_URL` à changer.
 - Bêta : `INGENIUM_SEED=demo` (données fictives), `INGENIUM_AUTH=demo` (« Voir en tant que ») — **seulement derrière l'authentification
   basique de Coolify**, rien dans Ingenium ne la remplace. `INGENIUM_CLOCK=2026-11-24` fige la date du jeu de démonstration (facultatif).
+- **Compléter une base de démonstration existante** (IN-S09) : `npm run db:demo-topup` dans le conteneur (Coolify : onglet
+  « Terminal » de la ressource, dossier `/app`). Ajoute en une transaction ce que le jeu de démonstration a gagné depuis la
+  création de la base (personnes de la démonstration de Keystone, registre, P&ID, plans, BOM, pack, interfaces et dossiers CE de
+  NDC-031 et du projet confidentiel FTU-052, revues de conception, tâches libres), sans jamais modifier ni supprimer une ligne ;
+  une seconde exécution n'ajoute rien ; refusé sur une base `INGENIUM_SEED=production`. Le miroir de Keystone (projets, équipes,
+  équipements) n'est pas touché : la lecture de Keystone (toutes les heures, ou « Lire Keystone maintenant » dans « Activité et
+  intégrations ») le réécrit. Les données de l'ancien projet RDP-072 restent en base, invisibles (aucun projet RDP-072 publié).
+  Pour une démonstration entièrement cohérente, préférer le rechargement d'une base neuve (schéma vidé par Matrix, puis
+  redémarrage avec `INGENIUM_SEED=demo`).
+- **Passer à la lecture réelle de Keystone** (`INGENIUM_KEYSTONE=views`, IN-S07) : la simulation sert exactement les projets, les
+  équipes et les personnes que publie la démonstration de Keystone (`src/server/integrations/keystone/demo-snapshot.ts`) ; une
+  fois le lien de lecture de `keystone.pub_projets` et `keystone.pub_equipes_projets` accordé par Matrix, poser la variable et
+  redéployer. Ce qui reste différent entre les deux modes : `docs/DELIVERY-4.md` § 8.
 - Variante Docker Compose sur le serveur commun (installation directe ou Coolify « Docker Compose ») : `deploy/compose.shared.yaml`.
 
 Variables (noms seulement ; toutes décrites dans `.env.example`) : `DATABASE_URL`, `INGENIUM_SINGLE_CONTAINER`, `INGENIUM_SEED`,

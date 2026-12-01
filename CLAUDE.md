@@ -36,7 +36,7 @@ technical file. It is built by taking the engineering elements out of Keystone (
   `src/server/integrations/matrix/tasks.ts`); Keystone connector (`INGENIUM_KEYSTONE`, `src/server/integrations/keystone/`,
   job `keystone-sync`, « Read Keystone now » on `/admin/activity`); API skeleton `/api/v1/` (`src/domain/api.ts`); reference
   query `ingenium.pub_journal` (`src/server/publications/definitions.ts`, no `pub_` view in a migration); demo data set
-  `INGENIUM_SEED=demo` (Keystone's demo project codes HLT-026, NDC-031, EWA-051, PRS-038, WSA-044, and the confidential R&D project RDP-072; people of demo.example).
+  `INGENIUM_SEED=demo` (IN-S07, `docs/DELIVERY-4.md` § 8: Keystone's own demo data set — the simulation serves exactly its published projects and teams, `src/server/integrations/keystone/demo-snapshot.ts`, so `simulation` ↔ `views` changes nothing essential; the confidential R&D project FTU-052; the personas are people of Keystone's demo, same names and `@atrium.example` addresses); `npm run db:demo-topup` (IN-S09) adds to an existing demo database what the data set gained, never changing nor deleting a row.
 - **Delivery 2, lot 2a (engineering register and tasks) is built** (27 Nov 2026, owner: « lance tous les dev qui sont en attente
   sans action de ma part »; `docs/DELIVERY-2.md`, defaults of ING-04, ING-20, ING-26 applied, ING-31 to ING-35): pure rules
   `src/domain/register.ts` (deliverable steps, reference revision of an input, computed list state, check steps, rights by

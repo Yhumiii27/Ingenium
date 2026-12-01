@@ -34,10 +34,10 @@ export async function seedFictitiousEngineering(tx: Tx, now: Date, today: string
   }
   const at = (daysAgo: number, hour = 10) => new Date(`${addDays(today, -daysAgo)}T${String(hour).padStart(2, '0')}:00:00Z`);
   const imports: { tool: string; discipline: string; doc: string; rev: string; file: string; text: string; by: string; staged: number; applied: number | null }[] = [
-    { tool: 'autocad-pid', discipline: 'process', doc: 'LST-INS-026', rev: 'C', file: 'autocad-pid_liste-instruments_LST-INS-026_rev-C.csv', text: INSTRUMENT_LIST_REV_C, by: 'Claire Renaud', staged: 80, applied: 79 },
-    { tool: 'eplan-devices', discipline: 'electrical', doc: 'SCH-ELE-026', rev: 'B', file: 'eplan_liste-appareils_SCH-ELE-026_rev-B.csv', text: EPLAN_DEVICE_LIST, by: 'Inès Barbier', staged: 57, applied: 57 },
-    { tool: 'autocad-pid', discipline: 'process', doc: 'LST-INS-026', rev: 'D', file: 'autocad-pid_liste-instruments_LST-INS-026_rev-D.csv', text: INSTRUMENT_LIST_REV_D, by: 'Claire Renaud', staged: 1, applied: null },
-    { tool: 'tia-tags', discipline: 'automation', doc: 'VAR-PLC-026', rev: 'A', file: 'tia-portal_variables-api_VAR-PLC-026_rev-A.xml', text: TIA_PLC_TAGS, by: 'Hugo Lemaire', staged: 0, applied: null },
+    { tool: 'autocad-pid', discipline: 'process', doc: 'LST-INS-026', rev: 'C', file: 'autocad-pid_liste-instruments_LST-INS-026_rev-C.csv', text: INSTRUMENT_LIST_REV_C, by: 'Léa Marchand', staged: 80, applied: 79 },
+    { tool: 'eplan-devices', discipline: 'electrical', doc: 'SCH-ELE-026', rev: 'B', file: 'eplan_liste-appareils_SCH-ELE-026_rev-B.csv', text: EPLAN_DEVICE_LIST, by: 'Pauline Noguès', staged: 57, applied: 57 },
+    { tool: 'autocad-pid', discipline: 'process', doc: 'LST-INS-026', rev: 'D', file: 'autocad-pid_liste-instruments_LST-INS-026_rev-D.csv', text: INSTRUMENT_LIST_REV_D, by: 'Léa Marchand', staged: 1, applied: null },
+    { tool: 'tia-tags', discipline: 'automation', doc: 'VAR-PLC-026', rev: 'A', file: 'tia-portal_variables-api_VAR-PLC-026_rev-A.xml', text: TIA_PLC_TAGS, by: 'Hélène Sauvage', staged: 0, applied: null },
   ];
   for (const i of imports) {
     const tool = toolOf(i.tool);
@@ -75,8 +75,8 @@ async function seedReferenceAndBom(tx: Tx, now: Date, actor: { userId: null; nam
   await runBomTransferTx(tx, { rows: bomRows, source: 'simulation', apply: false, at: new Date(now.getTime() - 30_000), actor });
   await runBomTransferTx(tx, { rows: bomRows, source: 'simulation', apply: true, at: new Date(now.getTime() - 20_000), actor });
 
-  const lead = 'Marc Lenoir';
-  const designer = { name: 'Julien Faure', email: 'julien.faure@demo.example' };
+  const lead = 'Antoine Girard';
+  const designer = { name: 'Julien Wagner', email: 'julien.wagner@atrium.example' };
   // The winches' BOM: rev A released by the engineering lead, rev B started (guard-rails brought back to the sold quantity).
   const [winches] = await tx.select().from(bomRevisions).where(and(eq(bomRevisions.projectCode, 'HLT-026'), eq(bomRevisions.equipmentRef, 'EQ-02')));
   const releasedAt = new Date(now.getTime() - 10_000);

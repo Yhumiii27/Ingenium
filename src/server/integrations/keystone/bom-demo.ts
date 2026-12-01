@@ -2,7 +2,7 @@
 // keystone.pub_reprise_nomenclatures asked in DI-K2 (`nature` ligne, `projet_code`, `keystone_id`, `donnees` with `article`,
 // `quantite` for the whole project, `perimetre`, `activite`, `equipement`, `note`). Built on the parts of the simulated reference
 // and the equipments of keystone.pub_equipements_projet (R-185): HLT-026 (a transfer unit and two winches, plus lines common to
-// the project), NDC-031 and the confidential RDP-072. Entirely fictitious. Never served on the shared server.
+// the project), NDC-031 and the confidential FTU-052. Entirely fictitious. Never served on the shared server.
 
 type Row = { nature: string; projet_code: string; keystone_id: string; donnees: Record<string, unknown> };
 
@@ -26,9 +26,9 @@ const LINES: readonly [string, string | null, string, number, string, string | n
   ['NDC-031', 'EQ-01', 'EL-SWG-11KV', 1, 'Keystone', null, null],
   ['NDC-031', 'EQ-01', 'EL-TRF-2MVA', 2, 'Keystone', null, null],
   ['NDC-031', 'EQ-01', 'EL-UPS-500', 2, 'Keystone', null, null],
-  ['RDP-072', 'EQ-01', 'ART-100214', 1, 'Keystone', null, null],
-  ['RDP-072', 'EQ-01', 'EL-PLC-S7', 1, 'Keystone', null, null],
-  ['RDP-072', 'EQ-01', 'ART-200140', 3, 'Keystone', null, null],
+  ['FTU-052', 'EQ-01', 'ART-100214', 1, 'Keystone', null, null],
+  ['FTU-052', 'EQ-01', 'EL-PLC-S7', 1, 'Keystone', null, null],
+  ['FTU-052', 'EQ-01', 'ART-200140', 3, 'Keystone', null, null],
 ];
 
 export function simulatedKeystoneBom(): Row[] {

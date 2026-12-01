@@ -18,13 +18,13 @@ export interface MirrorEquipment { projectCode: string; ref: string; machineType
 
 /**
  * Keystone's demonstration equipments (fictitious): HLT-026 supplies a transfer unit and two hoisting winches, NDC-031 an
- * electrical room, RDP-072 (confidential) its test rig. Catalogue codes are those of the simulated sold configurations of Modulus.
+ * electrical room, FTU-052 (confidential) its climatic test bench. Catalogue codes are those of the simulated sold configurations of Modulus.
  */
 export const KEYSTONE_DEMO_EQUIPMENTS: readonly Record<string, unknown>[] = [
   { projet_code: 'HLT-026', ref: 'EQ-01', type_machine: 'UPR', quantite: 1, libelle: 'Unité de transfert du terminal', position: 0, code_catalogue: 'UPR-40' },
   { projet_code: 'HLT-026', ref: 'EQ-02', type_machine: 'TRL', quantite: 2, libelle: 'Treuils de levage 25 t · quai 4', position: 1, code_catalogue: 'TRL-25T' },
   { projet_code: 'NDC-031', ref: 'EQ-01', type_machine: 'LTE', quantite: 1, libelle: 'Local électrique TGBT', position: 0, code_catalogue: null },
-  { projet_code: 'RDP-072', ref: 'EQ-01', type_machine: 'BES', quantite: 1, libelle: 'Banc d’essai du séparateur', position: 0, code_catalogue: null },
+  { projet_code: 'FTU-052', ref: 'EQ-01', type_machine: 'BES', quantite: 1, libelle: 'Banc d’essai climatique des boîtiers télématiques', position: 0, code_catalogue: null },
 ];
 
 /** A row of keystone.pub_equipements_projet, else null. */

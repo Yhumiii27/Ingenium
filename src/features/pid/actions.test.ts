@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RoleKey } from '@/config/roles';
 import { codexDeposits, pidImports, pidSheets, pidTags, publishedTasks, registerDeliverables, transferRuns, users } from '@/server/db/schema';
 import type { Viewer } from '@/server/viewer';
+import { onKeystoneTeams } from '@/test/team';
 import { testDatabase, type TestDatabase } from '@/test/db';
 
 const state: { viewer: Viewer | null } = { viewer: null };
@@ -33,16 +34,16 @@ const step = async (step: string, action: string, reason?: string) => {
   return pidStepAction(null, form({ project: 'HLT-026', sheet: s.id, version: String(s.rowVersion), step, action, ...(reason ? { reason } : {}) }));
 };
 
-beforeAll(async () => { t = await testDatabase(); });
+beforeAll(async () => { t = await testDatabase(); await onKeystoneTeams(t.db); });
 afterAll(() => t.close());
 
 describe('tags', () => {
   it('an engineer of the team maps a tag; the lock refuses a stale form; a client tag maps to nothing', async () => {
-    await as('ines.barbier@demo.example', 'engineer');
+    await as('pauline.nogues@atrium.example', 'engineer');
     const tt = await tag('TT-102');
     expect(tt.partRef).toBeNull();
     expect(await mapTagAction(null, form({ project: 'HLT-026', id: tt.id, version: String(tt.rowVersion), part: 'el-plc-s7', equipment: 'Cuve T-101' }))).toEqual({ ok: true });
-    expect(await tag('TT-102')).toMatchObject({ partRef: 'EL-PLC-S7', mappedByName: 'Inès Barbier', equipmentRef: 'Cuve T-101', rowVersion: 2 });
+    expect(await tag('TT-102')).toMatchObject({ partRef: 'EL-PLC-S7', mappedByName: 'Pauline Noguès', equipmentRef: 'Cuve T-101', rowVersion: 2 });
     expect(await mapTagAction(null, form({ project: 'HLT-026', id: tt.id, version: '1', part: '' }))).toEqual({ ok: false, error: 'Someone changed this record in the meantime: reload the page' });
     // « Unlink » keeps the equipment.
     expect(await mapTagAction(null, form({ project: 'HLT-026', id: tt.id, version: '2', part: '' }))).toEqual({ ok: true });
@@ -52,13 +53,13 @@ describe('tags', () => {
     expect(await mapTagAction(null, form({ project: 'HLT-026', id: t101.id, version: '1', part: 'not a ref!' }))).toEqual({ ok: false, error: 'Part reference outside its format' });
   });
   it('a reader writes nothing; a confidential project outside the team does not exist', async () => {
-    await as('anne.duval@demo.example', 'reader');
+    await as('romain.aubert@atrium.example', 'reader');
     const tt = await tag('TT-102');
     expect(await mapTagAction(null, form({ project: 'HLT-026', id: tt.id, version: String(tt.rowVersion), part: 'EL-PLC-S7' }))).toEqual({ ok: false, error: 'You do not have the right to do this' });
-    await as('julien.faure@demo.example', 'engineer');
-    const [rd] = await t.db.select().from(pidTags).where(eq(pidTags.projectCode, 'RDP-072'));
-    expect(await mapTagAction(null, form({ project: 'RDP-072', id: rd.id, version: '1', part: 'EL-PLC-S7' }))).toEqual({ ok: false, error: 'Project not found' });
-    await as('claire.renaud@demo.example', 'engineer');
+    await as('julien.wagner@atrium.example', 'engineer');
+    const [rd] = await t.db.select().from(pidTags).where(eq(pidTags.projectCode, 'FTU-052'));
+    expect(await mapTagAction(null, form({ project: 'FTU-052', id: rd.id, version: '1', part: 'EL-PLC-S7' }))).toEqual({ ok: false, error: 'Project not found' });
+    await as('lea.marchand@atrium.example', 'engineer');
     const s = await sheet();
     expect(await addTagAction(null, form({ project: 'HLT-026', sheet: s.id, tag: 'PI-120', description: 'Manomètre', kind: 'instrument', scope: 'engineering', role: 'sensor', plc: '', folio: '2' }))).toEqual({ ok: true });
     expect(await addTagAction(null, form({ project: 'HLT-026', sheet: s.id, tag: 'PI-120', description: 'x', kind: 'instrument', scope: 'engineering', role: 'sensor' }))).toEqual({ ok: false, error: 'A tag of the project already has this name' });
@@ -69,9 +70,9 @@ describe('tags', () => {
 
 describe('validation and import', () => {
   it('the review waits for the list of the revision in force in Codex; the import is planned, then applied once', async () => {
-    await as('claire.renaud@demo.example', 'engineer');
+    await as('lea.marchand@atrium.example', 'engineer');
     // The tags come from rev C, Codex (simulated) has rev D in force: a task to import the list again.
-    const tasks = await t.db.select().from(publishedTasks).where(eq(publishedTasks.recipientEmail, 'claire.renaud@demo.example'));
+    const tasks = await t.db.select().from(publishedTasks).where(eq(publishedTasks.recipientEmail, 'lea.marchand@atrium.example'));
     expect(tasks.some((x) => x.type === 'pid_reimport')).toBe(true);
     const s = await sheet();
     const list = ['Repère;Description;Type;Périmètre;Article;Rôle', 'LT-101;Level transmitter — RM tank T-101 (radar);Instrument;Surcouche;;capteur', 'PT-202;Pressure transmitter — FP pump;Instrument;Surcouche;EL-PLC-S7;capteur', 'bad;x;;;;'].join('\n');
@@ -91,7 +92,7 @@ describe('validation and import', () => {
     await expect(t.handle.pool.query(`update ingenium.pid_imports set origin = 'x' where id = $1`, [imp.id])).rejects.toThrow(/never changes/);
   });
   it('steps in order, the coverage before the mapping, the lead for the review and the release', async () => {
-    await as('claire.renaud@demo.example', 'engineer');
+    await as('lea.marchand@atrium.example', 'engineer');
     expect(await step('mapping', 'complete')).toEqual({ ok: false, error: 'Every tag of our scope must first be mapped to a validated part' });
     expect(await step('overlay', 'complete')).toEqual({ ok: false, error: 'The previous steps are not done yet' });
     // Map every tag of our scope still not tied to a validated part.
@@ -102,8 +103,8 @@ describe('validation and import', () => {
     expect(await step('mapping', 'complete')).toEqual({ ok: true });
     expect(await step('overlay', 'complete')).toEqual({ ok: true });
     expect(await step('review', 'complete')).toEqual({ ok: false, error: 'You do not have the right to do this' });
-    await as('marc.lenoir@demo.example', 'engineering_lead');
-    const approvals = await t.db.select().from(publishedTasks).where(and(eq(publishedTasks.recipientEmail, 'marc.lenoir@demo.example'), eq(publishedTasks.type, 'pid_validation_step')));
+    await as('antoine.girard@atrium.example', 'engineering_lead');
+    const approvals = await t.db.select().from(publishedTasks).where(and(eq(publishedTasks.recipientEmail, 'antoine.girard@atrium.example'), eq(publishedTasks.type, 'pid_validation_step')));
     expect(approvals.map((a) => a.nature)).toEqual(['approbation']);
     const s = await sheet();
     expect(await pidStepAction(null, form({ project: 'HLT-026', sheet: s.id, version: String(s.rowVersion - 1), step: 'review', action: 'complete' }))).toMatchObject({ ok: false });
@@ -118,7 +119,7 @@ describe('validation and import', () => {
 
 describe('deposit in Codex (simulated)', () => {
   it('an engineer of the discipline deposits a file: Codex gives the number, the deliverable is registered; the journal is append-only', async () => {
-    await as('ines.barbier@demo.example', 'engineer');
+    await as('pauline.nogues@atrium.example', 'engineer');
     const file = new File([new TextEncoder().encode('%PDF-1.7 schémas')], 'sch.pdf', { type: 'application/pdf' });
     expect(await depositDeliverableAction(null, form({ project: 'HLT-026', discipline: 'process', type: 'SCH', title: 'x', file }))).toEqual({ ok: false, error: 'You do not have the right to do this' });
     expect(await depositDeliverableAction(null, form({ project: 'HLT-026', discipline: 'electrical', type: 'SCH', title: 'Schémas de la cabine', file: new File([], 'empty.pdf') }))).toEqual({ ok: false, error: 'Choose the file to deposit' });

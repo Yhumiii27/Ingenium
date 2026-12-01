@@ -56,6 +56,21 @@ const load = cache(async (v: Viewer) => {
   return { projects, team };
 });
 
+/**
+ * The team as shown: one line per person and discipline (Keystone publishes one row per activity of a person — IN-S07 —, the first
+ * activity of each discipline is kept).
+ */
+function teamOf(members: readonly (typeof teamMirror.$inferSelect)[]): ProjectRow['team'] {
+  const seen = new Map<string, ProjectRow['team'][number]>();
+  for (const m of members) {
+    const k = `${m.email ?? m.personName}|${m.discipline ?? ''}|${m.origin}`;
+    if (!seen.has(k)) seen.set(k, { personName: m.personName, discipline: m.discipline as DisciplineCode | null, activity: m.activity, origin: m.origin as TeamOrigin });
+  }
+  const rows = [...seen.values()];
+  // A line without discipline is left out when the same person has one with a discipline.
+  return rows.filter((r) => r.discipline || !rows.some((o) => o !== r && o.discipline && o.personName === r.personName && o.origin === r.origin));
+}
+
 /** Every project of the viewer's scope (open ones first, the viewer's ones first among them, then by code). */
 export async function projectsInScope(v: Viewer): Promise<ProjectRow[]> {
   const { projects, team } = await load(v);
@@ -69,7 +84,7 @@ export async function projectsInScope(v: Viewer): Promise<ProjectRow[]> {
         confidential: p.confidential, source: p.source, syncedAt: p.syncedAt,
         mine: mineRows.length > 0,
         myDisciplines: [...new Set(mineRows.map((m) => m.discipline).filter((d): d is DisciplineCode => !!d))],
-        team: members.map((m) => ({ personName: m.personName, discipline: m.discipline as DisciplineCode | null, activity: m.activity, origin: m.origin as TeamOrigin })),
+        team: teamOf(members),
       };
     })
     .sort((a, b) => Number(b.open) - Number(a.open) || Number(b.mine) - Number(a.mine) || a.code.localeCompare(b.code));

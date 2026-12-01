@@ -1,6 +1,6 @@
-// Demonstration data set of delivery 1 — entirely fictitious: the "View as" personas and their colleagues (demo.example only),
-// and Keystone's projects and engineering teams as the simulated connector serves them (project codes of Keystone's own
-// demonstration data set: HLT-026, NDC-031, EWA-051, PRS-038, WSA-044). The engineering registers come with deliveries 2 to 4.
+// Demonstration data set of delivery 1 — entirely fictitious: the "View as" personas and their colleagues (people of Keystone's demonstration, IN-S07),
+// and Keystone's projects and engineering teams as the simulated connector serves them (Keystone's own demonstration data set: its
+// 18 projects, HLT-026, NDC-031 and the confidential FTU-052 among them, IN-S07). The engineering registers come with deliveries 2 to 4.
 import { addDays } from '@norma/charte/ds/task-rules';
 import { freeTasks, syncRuns, users } from '../schema';
 import { runRegisterTransferTx } from '@/server/integrations/keystone/register';
@@ -13,6 +13,17 @@ import { simulatedKeystone, writeMirror } from '@/server/integrations/keystone/s
 import { DEMO_COLLEAGUES, DEMO_PERSONAS } from './personas';
 import { seedFictitiousEngineering } from './fictitious/seed';
 import { seedDelivery4 } from './fictitious/delivery4';
+
+/** The free tasks of the demonstration's personas (also added by the top-up, IN-S09). */
+export function DEMO_FREE_TASKS(today: string): { title: string; projectCode: string | null; who: { name: string; email: string }; due: string | null; priority: string }[] {
+  const lead = DEMO_PERSONAS.find((p) => p.role === 'engineering_lead')!;
+  const engineer = DEMO_PERSONAS.find((p) => p.role === 'engineer')!;
+  return [
+    { title: 'Préparer la revue P&ID rév. D avec le client', projectCode: 'HLT-026', who: lead, due: addDays(today, 4), priority: 'high' },
+    { title: 'Relire la nomenclature mécanique des treuils avant diffusion', projectCode: 'HLT-026', who: engineer, due: addDays(today, 2), priority: 'normal' },
+    { title: 'Mettre à jour mes modèles de livrables', projectCode: null, who: engineer, due: null, priority: 'normal' },
+  ];
+}
 
 export async function seedDemo(tx: Tx, now = new Date(), today = now.toISOString().slice(0, 10)): Promise<void> {
   const ids = new Map<string, string>();
@@ -43,12 +54,7 @@ export async function seedDemo(tx: Tx, now = new Date(), today = now.toISOString
   // Delivery 4: pack, interfaces and CE files switched over (ING-63), design reviews.
   await seedDelivery4(tx, now, today);
   const lead = DEMO_PERSONAS.find((p) => p.role === 'engineering_lead')!;
-  const engineer = DEMO_PERSONAS.find((p) => p.role === 'engineer')!;
-  for (const t of [
-    { title: 'Préparer la revue P&ID rév. D avec le client', projectCode: 'HLT-026', who: lead, due: addDays(today, 4), priority: 'high' },
-    { title: 'Relire la liste des instruments avant diffusion', projectCode: 'HLT-026', who: engineer, due: addDays(today, 2), priority: 'normal' },
-    { title: 'Mettre à jour mes modèles de livrables', projectCode: null, who: engineer, due: null, priority: 'normal' },
-  ])
+  for (const t of DEMO_FREE_TASKS(today))
     await tx.insert(freeTasks).values({
       title: t.title, projectCode: t.projectCode, assigneeEmail: t.who.email, assigneeName: t.who.name, createdByUserId: ids.get(lead.email)!,
       createdByName: lead.name, dueOn: t.due, priority: t.priority, createdAt: now, updatedAt: now,

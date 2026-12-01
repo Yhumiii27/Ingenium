@@ -2,7 +2,7 @@
 // shaped like the transfer views keystone.pub_reprise_pack, pub_reprise_interfaces and pub_reprise_ce asked in DI-K2 (`nature`,
 // `projet_code`, `keystone_id`, `donnees`). The fictitious company Orvane Industries: the standard list of its process units
 // (type UPR, ING-D4 fictitious) and Keystone's provisional list for its winches, electrical rooms and test rigs (TRL, LTE, BES), the equipments of HLT-026,
-// NDC-031 and of the confidential R&D project RDP-072. Entirely fictitious; dates counted from the business day. Never served on
+// NDC-031 and of the confidential R&D project FTU-052. Entirely fictitious; dates counted from the business day. Never served on
 // the shared server.
 import { addDays } from '@norma/charte/ds/task-rules';
 import { FICTITIOUS_PACK_TEMPLATE_CSV } from '@/server/db/seed/fictitious/company';
@@ -18,7 +18,7 @@ export const DEMO_EQUIPMENTS: readonly [string, string, string, number][] = [
   ['HLT-026', 'EQ-01', 'UPR', 0],
   ['HLT-026', 'EQ-02', 'TRL', 1],
   ['NDC-031', 'EQ-01', 'LTE', 0],
-  ['RDP-072', 'EQ-01', 'BES', 0],
+  ['FTU-052', 'EQ-01', 'BES', 0],
 ];
 
 export function simulatedKeystonePack(): Row[] {
@@ -34,7 +34,7 @@ export function simulatedKeystonePack(): Row[] {
   return out;
 }
 
-const OWNER = { process: ['Claire Renaud', 'claire.renaud@demo.example'], mechanical: ['Julien Faure', 'julien.faure@demo.example'], electrical: ['Inès Barbier', 'ines.barbier@demo.example'], automation: ['Hugo Lemaire', 'hugo.lemaire@demo.example'], site: ['Marc Lenoir', 'marc.lenoir@demo.example'] } as const;
+const OWNER = { process: ['Léa Marchand', 'lea.marchand@atrium.example'], mechanical: ['Julien Wagner', 'julien.wagner@atrium.example'], electrical: ['Pauline Noguès', 'pauline.nogues@atrium.example'], automation: ['Hélène Sauvage', 'helene.sauvage@atrium.example'], site: ['Antoine Girard', 'antoine.girard@atrium.example'] } as const;
 
 export function simulatedKeystoneInterfaces(today: string): Row[] {
   const d = (n: number) => addDays(today, n);
@@ -54,12 +54,12 @@ export function simulatedKeystoneInterfaces(today: string): Row[] {
     iface('HLT-026', 'IF-05', 'Charges du treuil sur la charpente', 'mechanical', 'Fournisseur · charpente métallique', 'Réactions d’appui du treuil 25 t, points d’ancrage', 6, 'open', { equipement: 'EQ-02' }),
     iface('HLT-026', 'IF-06', 'Accès grue et zone de levage', 'site', 'Client · capitainerie', 'Créneaux d’accès, zone d’exclusion', 30, 'open'),
     iface('HLT-026', 'IF-07', 'Instrumentation fournie par le client', 'process', 'Client · exploitation', 'Liste et fiches des transmetteurs fournis', 12, 'open', { livrables: ['LST-INS-026'] }),
-    point('HLT-026', 'IF-02', 'Les charges dynamiques de la pompe sont-elles prises en compte dans les massifs ?', 10, 'Julien Faure'),
-    point('HLT-026', 'IF-03', 'Le tiers confirme-t-il la cadence de 500 ms ?', 6, 'Hugo Lemaire'),
-    point('HLT-026', 'IF-01', 'Régime de neutre à confirmer (TT ou TN-S)', 35, 'Inès Barbier', 'TN-S confirmé par le client', 24),
+    point('HLT-026', 'IF-02', 'Les charges dynamiques de la pompe sont-elles prises en compte dans les massifs ?', 10, 'Julien Wagner'),
+    point('HLT-026', 'IF-03', 'Le tiers confirme-t-il la cadence de 500 ms ?', 6, 'Hélène Sauvage'),
+    point('HLT-026', 'IF-01', 'Régime de neutre à confirmer (TT ou TN-S)', 35, 'Pauline Noguès', 'TN-S confirmé par le client', 24),
     iface('NDC-031', 'IF-01', 'Alimentation du TGBT depuis le poste HTA', 'electrical', 'Client · services généraux', 'Puissance de court-circuit au point de raccordement', 4, 'open', { equipement: 'EQ-01', livrables: ['SCH-ELE-031'] }),
     iface('NDC-031', 'IF-02', 'Supervision du bâtiment (GTB)', 'automation', 'Fournisseur · GTB', 'Liste des points remontés, protocole BACnet', 20, 'open'),
-    iface('RDP-072', 'IF-01', 'Fluide d’essai du séparateur', 'process', 'R&D · laboratoire', 'Composition et propriétés du mélange d’essai', 8, 'open', { equipement: 'EQ-01', livrables: ['PID-RDP-072'] }),
+    iface('FTU-052', 'IF-01', 'Fluide caloporteur du banc climatique', 'process', 'R&D · laboratoire', 'Plage de température et propriétés de l’eau glycolée', 8, 'open', { equipement: 'EQ-01', livrables: ['PID-FTU-052'] }),
   ];
 }
 
@@ -89,7 +89,7 @@ export function simulatedKeystoneCe(today: string): Row[] {
       },
     },
     {
-      nature: 'dossier', projet_code: 'RDP-072', keystone_id: 'ks-ce-3',
+      nature: 'dossier', projet_code: 'FTU-052', keystone_id: 'ks-ce-3',
       donnees: { equipement: 'EQ-01', regime: 'partly_completed', categorie: 'not_listed', procedure: null, normes: ['EN ISO 12100'], exigences: {}, rubriques: {} },
     },
   ];

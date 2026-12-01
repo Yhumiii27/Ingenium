@@ -8,6 +8,7 @@ import type { RoleKey } from '@/config/roles';
 import { columnMappings, drawingRevisions, drawings, engImports, pdmSyncs, registerChanges, registerChecks, registerDeliverables, registerInputs, transferRuns, users } from '@/server/db/schema';
 import { EPLAN_DEVICE_LIST, INSTRUMENT_LIST_REV_D, SOLIDWORKS_BOM, TIA_PLC_TAGS } from '@/server/db/seed/fictitious/exports';
 import type { Viewer } from '@/server/viewer';
+import { onKeystoneTeams } from '@/test/team';
 import { testDatabase, type TestDatabase } from '@/test/db';
 
 const state: { viewer: Viewer | null } = { viewer: null };
@@ -31,7 +32,7 @@ const form = (o: Record<string, string | string[] | File>) => {
 const staged = async (doc: string) => (await t.db.select().from(engImports).where(and(eq(engImports.documentNumber, doc), eq(engImports.status, 'staged'))))[0];
 const deliverable = async (n: string) => (await t.db.select().from(registerDeliverables).where(eq(registerDeliverables.number, n)))[0];
 
-beforeAll(async () => { t = await testDatabase(); });
+beforeAll(async () => { t = await testDatabase(); await onKeystoneTeams(t.db); });
 afterAll(() => t.close());
 
 describe('the demonstration data set', () => {
@@ -50,11 +51,11 @@ describe('the demonstration data set', () => {
 
 describe('stage, apply, discard', () => {
   it('only the discipline imports its lists; the revision must be the deliverable’s current one; one staged import per list', async () => {
-    await as('ines.barbier@demo.example', 'engineer');
+    await as('pauline.nogues@atrium.example', 'engineer');
     const bom = new File([SOLIDWORKS_BOM], 'bom.csv', { type: 'text/csv' });
     expect(await stageListImportAction(null, form({ project: 'HLT-026', discipline: 'mechanical', tool: 'solidworks-bom', docrev: 'BOM-MEC-026|D', file: bom })))
       .toEqual({ ok: false, error: 'You do not have the right to do this' });
-    await as('julien.faure@demo.example', 'engineer');
+    await as('julien.wagner@atrium.example', 'engineer');
     expect(await stageListImportAction(null, form({ project: 'HLT-026', discipline: 'mechanical', tool: 'tia-tags', docrev: 'BOM-MEC-026|D', file: bom })))
       .toEqual({ ok: false, error: 'Unknown import tool, or not a tool of this discipline' });
     expect(await stageListImportAction(null, form({ project: 'HLT-026', discipline: 'mechanical', tool: 'solidworks-bom', docrev: 'BOM-MEC-026|C', file: bom })))
@@ -68,17 +69,17 @@ describe('stage, apply, discard', () => {
     expect(imp).toMatchObject({ fileName: 'bom.csv', revision: 'D', listKind: 'bom' });
     expect(imp.rows).toHaveLength(11);
     // A confidential project outside the team does not exist.
-    expect(await stageListImportAction(null, form({ project: 'RDP-072', discipline: 'mechanical', tool: 'solidworks-bom', docrev: 'PID-RDP-072|A', content: SOLIDWORKS_BOM })))
+    expect(await stageListImportAction(null, form({ project: 'FTU-052', discipline: 'mechanical', tool: 'solidworks-bom', docrev: 'PID-FTU-052|A', content: SOLIDWORKS_BOM })))
       .toEqual({ ok: false, error: 'Project not found' });
   });
   it('applies the BOM once: the frozen deliverable stays, the check is opened once, the change recorded, the import immutable', async () => {
     const imp = await staged('BOM-MEC-026');
-    await as('ines.barbier@demo.example', 'engineer');
+    await as('pauline.nogues@atrium.example', 'engineer');
     expect(await applyListImportAction(null, form({ project: 'HLT-026', id: imp.id }))).toEqual({ ok: false, error: 'You do not have the right to do this' });
-    await as('julien.faure@demo.example', 'engineer');
+    await as('julien.wagner@atrium.example', 'engineer');
     expect(await applyListImportAction(null, form({ project: 'HLT-026', id: imp.id, consumers: ['electrical'] }))).toEqual({ ok: true });
     const [done] = await t.db.select().from(engImports).where(eq(engImports.id, imp.id));
-    expect(done).toMatchObject({ status: 'applied', frozen: false, consumers: ['electrical'], closedByName: 'Julien Faure' });
+    expect(done).toMatchObject({ status: 'applied', frozen: false, consumers: ['electrical'], closedByName: 'Julien Wagner' });
     expect(done.counts).toMatchObject({ new: 11, checks: 1 });
     const [k] = await t.db.select().from(registerChecks).where(and(eq(registerChecks.projectCode, 'HLT-026'), eq(registerChecks.number, done.openedChecks![0])));
     expect(k).toMatchObject({ ruleCode: 'process-mechanical', owner: 'mechanical', status: 'open', title: 'Équipements du P&ID absents de la nomenclature rév. D : M-310' });
@@ -95,18 +96,18 @@ describe('stage, apply, discard', () => {
     expect((await t.db.select().from(engImports).where(eq(engImports.id, again.id)))[0].counts).toMatchObject({ new: 0, unchanged: 11, checks: 0 });
   });
   it('« freeze this revision as input »: the draft PLC table is frozen and given to the electrical discipline; the blocking check opened', async () => {
-    await as('hugo.lemaire@demo.example', 'engineer');
+    await as('helene.sauvage@atrium.example', 'engineer');
     const imp = await staged('VAR-PLC-026');
     expect((await deliverable('VAR-PLC-026')).status).toBe('draft');
     expect(await applyListImportAction(null, form({ project: 'HLT-026', id: imp.id, consumers: ['electrical'] }))).toEqual({ ok: false, error: 'Freeze this revision to give it as an input to other disciplines' });
     expect(await applyListImportAction(null, form({ project: 'HLT-026', id: imp.id, freeze: 'on', consumers: ['electrical'] }))).toEqual({ ok: true });
     expect(await deliverable('VAR-PLC-026')).toMatchObject({ status: 'frozen', revision: 'A' });
-    const checks = await t.db.select().from(registerChecks).where(and(eq(registerChecks.projectCode, 'HLT-026'), eq(registerChecks.owner, 'automation'), eq(registerChecks.raisedByName, 'Hugo Lemaire')));
+    const checks = await t.db.select().from(registerChecks).where(and(eq(registerChecks.projectCode, 'HLT-026'), eq(registerChecks.owner, 'automation'), eq(registerChecks.raisedByName, 'Hélène Sauvage')));
     expect(checks.map((c) => [c.ruleCode, c.severity])).toEqual([['process-automation', 'blocking'], ['electrical-automation', 'warning']]);
     void TIA_PLC_TAGS;
   });
   it('discards a staged list; nothing is written to the register', async () => {
-    await as('claire.renaud@demo.example', 'engineer');
+    await as('lea.marchand@atrium.example', 'engineer');
     const imp = await staged('LST-INS-026');
     const before = (await t.db.select().from(registerChecks)).length;
     expect(await discardListImportAction(null, form({ project: 'HLT-026', id: imp.id }))).toEqual({ ok: true });
@@ -121,9 +122,9 @@ describe('stage, apply, discard', () => {
 
 describe('administration of the tools', () => {
   it('the administrator edits a mapping; the key field is required; a designer may not', async () => {
-    await as('julien.faure@demo.example', 'designer');
+    await as('julien.wagner@atrium.example', 'designer');
     expect(await saveImportToolAction(null, form({ code: 'eplan-devices', label: 'EPLAN', col_tag: 'BMK' }))).toEqual({ ok: false, error: 'You do not have the right to do this' });
-    await as('paul.vasseur@demo.example', 'admin');
+    await as('marie.lefebvre@atrium.example', 'admin');
     expect(await saveImportToolAction(null, form({ code: 'eplan-devices', label: 'EPLAN', col_description: 'Texte' }))).toEqual({ ok: false, error: 'Each field maps one column at most, and the key field is required' });
     expect(await saveImportToolAction(null, form({ code: 'eplan-devices', label: 'EPLAN Electric P8 — appareils', col_tag: 'BMK', col_address: 'Adresse' }))).toEqual({ ok: true });
     const maps = await t.db.select().from(columnMappings).where(eq(columnMappings.toolCode, 'eplan-devices'));
@@ -145,13 +146,13 @@ describe('drawings', () => {
     await expect(t.handle.pool.query(`update ingenium.drawing_revisions set revision = 'Z'`)).rejects.toThrow(/never changes/);
   });
   it('« Synchronise the vault »: a designer may, a reader may not; nothing changes twice; the journal is append-only', async () => {
-    await as('anne.duval@demo.example', 'reader');
+    await as('romain.aubert@atrium.example', 'reader');
     expect(await syncVaultAction()).toEqual({ ok: false, error: 'You do not have the right to do this' });
-    await as('julien.faure@demo.example', 'designer');
+    await as('julien.wagner@atrium.example', 'designer');
     expect(await syncVaultAction()).toEqual({ ok: true });
     const syncs = await t.db.select().from(pdmSyncs);
     expect(syncs.length).toBe(2);
-    expect(syncs.find((s) => s.requestedByName === 'Julien Faure')).toMatchObject({ created: 0, updated: 0, absent: 0 });
+    expect(syncs.find((s) => s.requestedByName === 'Julien Wagner')).toMatchObject({ created: 0, updated: 0, absent: 0 });
     await expect(t.handle.pool.query(`delete from ingenium.pdm_syncs`)).rejects.toThrow(/append-only/);
   });
   it('on a production database Keystone holds the drawings: no synchronisation; dry run, then applied once', async () => {

@@ -127,3 +127,56 @@ l'exécution de reprise, jamais ignoré.
 - **Registre, entrée** : la date de confirmation `confirmee_le` de Keystone est reprise (avant : l'heure de la lecture).
 - Essais : `src/domain/keystone-reprise.test.ts` (lignes au format exact des requêtes de Keystone),
   `src/server/integrations/keystone/reprise-fit.test.ts` (écarts enregistrés, numéro de plan accepté par la base).
+
+## 8. Démonstration alignée sur celle de Keystone (IN-S07) et complément d'une base existante (IN-S09), 1er décembre 2026
+
+**But** : passer `INGENIUM_KEYSTONE=views` sur le serveur sans que la démonstration d'Ingenium se vide (en mode `views`, la
+lecture de `keystone.pub_projets` et `keystone.pub_equipes_projets` remplaçait les 6 projets simulés par les 18 de Keystone,
+faisait disparaître le projet confidentiel RDP-072, inconnu de Keystone, et les personas `demo.example` n'étaient dans aucune
+équipe : « Mes projets » et les droits d'écriture par discipline se vidaient).
+
+**Ce qui change**
+- **Simulation = publications de Keystone** : `src/server/integrations/keystone/demo-snapshot.ts` reprend exactement les lignes
+  de `pub_projets` et `pub_equipes_projets` de la démonstration de Keystone (`main` 2673af5 : ses requêtes de référence exécutées
+  sur sa base de démonstration) — 18 projets, leurs phases, l'équipe nommée, les affectations et les parties prenantes, adresses
+  comprises. `demo.ts` les sert tels quels ; l'essai « simulation ≡ views » (`sync.test.ts`) charge ces lignes dans de fausses
+  vues `keystone.*`, lit en `views` et compare le miroir à celui de la simulation : identiques.
+- **Projet confidentiel** : FTU-052 (Fleet Telematics Upgrade, R&D, confidentiel dans Keystone ; équipe A. Naveau, Antoine
+  Girard, Marie Lefebvre) remplace RDP-072 dans tout le jeu d'Ingenium (registre, P&ID, plans, BOM, interfaces, dossier CE, revue,
+  Codex et Vigie simulés), devenu un banc d'essai climatique des boîtiers télématiques. Aucune demande DI-K6 n'est nécessaire.
+- **Personas** (`src/server/db/seed/personas.ts`) = personnes de la démonstration de Keystone, même nom et même adresse
+  `@atrium.example` : responsable d'ingénierie Antoine Girard (référent de HLT-026 et FTU-052), ingénieur Julien Wagner
+  (HLT-026, MSR-012, RCF-019 ; mécanique), dessinateur Fabien Bertrand (HLT-026, NDC-031, WSA-044, MSR-012, RCF-019),
+  gestionnaire documentaire Gabriel Comte, lecteur Romain Aubert (chef de projet de HLT-026 et PRS-038), administratrice Marie
+  Lefebvre (directrice de portefeuille de Keystone : voit tout projet confidentiel, CF-1). Les autres noms du jeu d'Ingenium
+  (auteurs, responsables, participants) sont aussi des personnes des équipes de Keystone : Léa Marchand (process), Pauline Noguès
+  (électricité), Hélène Sauvage (automatisme).
+- **Lecture des équipes** (`src/domain/keystone.ts`) : une ligne sans matricule ni adresse (la démonstration de Keystone n'en
+  publie que pour les personnes qui s'y connectent) est gardée par son nom ; chaque activité d'une personne est une ligne (chacune
+  peut donner une discipline) ; les activités par corps de métier de Keystone donnent une discipline (« Lighting & power
+  distribution », « HV switchgear », « cabling » → électricité ; « Steel erection », « Crane », « Roof decking », « Tracker &
+  mounting structure » → mécanique ; « Fire detection » → automatisme ; « Cooling — CRAC » → process) ; le rôle `referent` de
+  l'équipe nommée vaut « Responsable ingénierie », `pm` « Chef de projet ». L'équipe affichée a une ligne par personne et
+  discipline.
+- **Essais** : les essais des droits par discipline déclarent les ingénieurs qu'ils utilisent (`src/test/team.ts`,
+  `onKeystoneTeams`) ; essais de portée, de connecteur et de fumée suivent le jeu de Keystone.
+
+**Ce qui reste différent entre `simulation` et `views`** (rien d'essentiel pour la démonstration)
+- La simulation est une **photographie** : si la démonstration de Keystone change, régénérer `demo-snapshot.ts` (la vue réelle,
+  elle, suit Keystone). Les heures de mise à jour (`maj_le`) et l'identifiant Clavis ne sont pas repris.
+- **Équipements** : la simulation garde ceux d'Ingenium (HLT-026 EQ-01 unité de transfert, EQ-02 treuils ×2 ; NDC-031 EQ-01 ;
+  FTU-052 EQ-01 banc d'essai) ; Keystone publie HLT-026 EQ-01 (EMP), EQ-02 (MEMU ×3), NDC-031 EQ-01 et **aucun pour FTU-052 ni
+  EWA-051** : en `views`, les lignes d'ingénierie de FTU-052 gardent leur `EQ-01` mais l'équipement n'est plus décrit (DI-K7 § 4).
+- **Disciplines** : seules les personnes avec une adresse publiée peuvent se connecter et écrire ; personne n'a la discipline
+  process sur HLT-026 (le responsable d'ingénierie écrit partout), et Gabriel Comte, référent qualité de HLT-026, reçoit comme
+  Antoine Girard les approbations « Article à valider » (DI-K7 § 1 à 3). Les vues de reprise (`pub_reprise_*`) ne changent rien
+  à la démonstration : tous les objets y sont déjà tenus par Ingenium.
+
+**IN-S09 — `npm run db:demo-topup`** (`scripts/db-demo-topup.ts`, `src/server/db/seed/demo-topup.ts`) : sur une base de
+démonstration existante, ajoute en une transaction, avec le code même du jeu (simulations de Keystone, `seedDesignReviews`,
+`DEMO_FREE_TASKS`), ce qui manque par clé métier — personnes, livrables / entrées / listes / contrôles / notes du registre,
+feuilles P&ID et leurs repères, articles, plans, BOM par équipement, pack, interfaces, dossiers CE, revues de conception,
+tâches libres — pour les seuls objets déjà tenus par Ingenium ; les écritures passent par les mêmes fonctions que la reprise,
+en mode « ajout seul » (`replace: false`), puis la projection des tâches est recalculée et une entrée de journal écrite. Jamais
+une ligne modifiée ni supprimée ; une seconde exécution n'ajoute rien ; refusée sur une base `production`
+(`demo-topup.test.ts`). Sur le serveur : `deploy/README.md`.

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditEntries, projectMirror, syncRuns, teamMirror } from '@/server/db/schema';
 import { testDatabase, TEST_ADMIN_URL, type TestDatabase } from '@/test/db';
 import { withDatabase } from '@/server/db/provision';
+import { KEYSTONE_SNAPSHOT_PROJECTS, KEYSTONE_SNAPSHOT_TEAMS } from './demo-snapshot';
 import { syncKeystone } from './sync';
 
 let t: TestDatabase;
@@ -26,15 +27,15 @@ const admin = async (q: string) => {
 
 describe('Keystone connector', () => {
   it('the demonstration seed ran the simulation once', async () => {
-    expect(await t.db.$count(projectMirror)).toBe(6);
+    expect(await t.db.$count(projectMirror)).toBe(18);
     expect(await t.db.$count(teamMirror)).toBeGreaterThan(5);
     expect(await t.db.$count(syncRuns)).toBe(1);
   });
 
   it('views not granted: « unavailable », the mirror kept, the run journalled with who asked', async () => {
-    const r = await syncKeystone(t.db, { mode: 'views', requestedBy: { userId: (await t.db.execute(sql`select id from ingenium.users limit 1`)).rows[0].id as string, name: 'Paul Vasseur', role: 'admin' } });
+    const r = await syncKeystone(t.db, { mode: 'views', requestedBy: { userId: (await t.db.execute(sql`select id from ingenium.users limit 1`)).rows[0].id as string, name: 'Marie Lefebvre', role: 'admin' } });
     expect(r.outcome).toBe('unavailable');
-    expect(await t.db.$count(projectMirror)).toBe(6);
+    expect(await t.db.$count(projectMirror)).toBe(18);
     const [run] = await t.db.select().from(syncRuns).orderBy(sql`${syncRuns.startedAt} desc`).limit(1);
     expect(run).toMatchObject({ outcome: 'unavailable', rows: 0 });
     expect(await t.db.$count(auditEntries, sql`${auditEntries.area} = 'Connectors'`)).toBe(1);
@@ -58,20 +59,20 @@ describe('Keystone connector', () => {
 
   it('once Keystone publishes them: the confidentiality level and the whole team, stakeholders included (ING-29, ING-30, DI-K5)', async () => {
     await admin(`alter table keystone.pub_projets add column confidentialite text;
-      insert into keystone.pub_projets values ('RDP-072', '#072', 'Banc R&D', 'R&D', 'Études', true, 'confidentiel');
+      insert into keystone.pub_projets values ('FTU-052', '#072', 'Banc R&D', 'R&D', 'Études', true, 'confidentiel');
       update keystone.pub_projets set confidentialite = 'normal' where code = 'ABC-001';
       create table keystone.pub_equipes_projets (projet_code text, matricule text, personne_nom text, email text, origine text, activite text);
-      insert into keystone.pub_equipes_projets values ('RDP-072', 'M1', 'Personne Un', null, 'affectation', 'Automatisme'),
-        ('RDP-072', 'M3', 'Personne Trois', 'personne.trois@demo.example', 'partie_prenante', 'Chef de projet');
+      insert into keystone.pub_equipes_projets values ('FTU-052', 'M1', 'Personne Un', null, 'affectation', 'Automatisme'),
+        ('FTU-052', 'M3', 'Personne Trois', 'personne.trois@demo.example', 'partie_prenante', 'Chef de projet');
       grant select on all tables in schema keystone to ingenium_app;`);
     const r = await syncKeystone(t.db, { mode: 'views' });
     expect(r).toMatchObject({ outcome: 'ok', projects: 2, members: 2 });
     const projects = await t.db.select().from(projectMirror).orderBy(projectMirror.code);
-    expect(projects.map((p) => [p.code, p.confidential])).toEqual([['ABC-001', false], ['RDP-072', true]]);
+    expect(projects.map((p) => [p.code, p.confidential])).toEqual([['ABC-001', false], ['FTU-052', true]]);
     const team = await t.db.select().from(teamMirror).orderBy(teamMirror.assignment);
     expect(team).toMatchObject([
-      { projectCode: 'RDP-072', email: 'personne.un@demo.example', origin: 'assignment', assignment: 'assignment:M1' },
-      { projectCode: 'RDP-072', email: 'personne.trois@demo.example', origin: 'stakeholder', assignment: 'stakeholder:M3' },
+      { projectCode: 'FTU-052', email: 'personne.un@demo.example', origin: 'assignment', assignment: 'assignment:M1|Automatisme' },
+      { projectCode: 'FTU-052', email: 'personne.trois@demo.example', origin: 'stakeholder', assignment: 'stakeholder:M3|Chef de projet' },
     ]);
   });
 
@@ -84,5 +85,44 @@ describe('Keystone connector', () => {
   it('the database refuses a mirror row of the wrong shape', async () => {
     await expect(t.db.insert(projectMirror).values({ code: 'abc', name: 'x', open: true, source: 'simulation', syncedAt: new Date() })).rejects.toThrow();
     await expect(t.db.insert(projectMirror).values({ code: 'ABC-002', name: 'x', open: true, source: 'other', syncedAt: new Date() })).rejects.toThrow();
+  });
+});
+
+// IN-S07: the simulation serves exactly what Keystone's demonstration publishes, so switching to `views` changes nothing.
+describe('simulation ≡ views of Keystone’s demonstration (IN-S07)', () => {
+  it('the same projects and the same team, whichever the mode', async () => {
+    const d = await testDatabase();
+    try {
+      const lit = (v: unknown) => (v === null || v === undefined ? 'null' : typeof v === 'boolean' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+      const values = (rows: readonly Record<string, unknown>[], cols: string[]) => rows.map((r) => `(${cols.map((c) => lit(r[c])).join(', ')})`).join(',\n');
+      const pc = ['code', 'numero', 'nom', 'client', 'phase_code', 'phase', 'imputable', 'categorie', 'confidentialite'];
+      const tc = ['projet_code', 'matricule', 'personne_nom', 'email', 'origine', 'activite', 'role'];
+      const c = new pg.Client({ connectionString: withDatabase(TEST_ADMIN_URL, d.name) });
+      await c.connect();
+      try {
+        await c.query(`create schema keystone;
+          create table keystone.pub_projets (code text, numero text, nom text, client text, phase_code text, phase text, imputable boolean, categorie text, confidentialite text);
+          create table keystone.pub_equipes_projets (projet_code text, matricule text, personne_nom text, email text, origine text, activite text, role text);
+          insert into keystone.pub_projets values ${values(KEYSTONE_SNAPSHOT_PROJECTS, pc)};
+          insert into keystone.pub_equipes_projets values ${values(KEYSTONE_SNAPSHOT_TEAMS, tc)};
+          grant usage on schema keystone to ingenium_app; grant select on all tables in schema keystone to ingenium_app;`);
+      } finally {
+        await c.end();
+      }
+      const shape = async () => ({
+        projects: (await d.db.select().from(projectMirror).orderBy(projectMirror.code)).map((p) => ({ ...p, source: null, syncedAt: null })),
+        team: (await d.db.select().from(teamMirror).orderBy(teamMirror.projectCode, teamMirror.assignment)).map((m) => ({ ...m, source: null, syncedAt: null })),
+      });
+      expect((await syncKeystone(d.db, { mode: 'simulation' })).outcome).toBe('ok');
+      const simulated = await shape();
+      expect((await syncKeystone(d.db, { mode: 'views' })).outcome).toBe('ok');
+      expect(await shape()).toEqual(simulated);
+      expect(simulated.projects.filter((p) => p.confidential).map((p) => p.code)).toEqual(['FTU-052']);
+      const emails = new Set(simulated.team.map((m) => m.email));
+      for (const e of ['antoine.girard@atrium.example', 'julien.wagner@atrium.example', 'fabien.bertrand@atrium.example', 'gabriel.comte@atrium.example', 'romain.aubert@atrium.example', 'marie.lefebvre@atrium.example'])
+        expect(emails.has(e), e).toBe(true);
+    } finally {
+      await d.close();
+    }
   });
 });

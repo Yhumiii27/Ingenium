@@ -49,10 +49,12 @@ async function planOf(q: Q, object: D4Object, rows: Record<string, unknown>[]): 
 }
 
 /** Replaces the mirror rows of the pack with `plan.records` (caller's transaction). */
-async function writePack(tx: Tx, plan: PackPlan, source: Source, at: Date, importedAt: Date | null) {
-  await tx.delete(packTemplates).where(inArray(packTemplates.source, MIRRORED));
-  await tx.delete(packEquipments).where(inArray(packEquipments.source, MIRRORED));
-  await tx.delete(packDocumentTypes).where(inArray(packDocumentTypes.source, MIRRORED));
+async function writePack(tx: Tx, plan: PackPlan, source: Source, at: Date, importedAt: Date | null, replace = true) {
+  if (replace) {
+    await tx.delete(packTemplates).where(inArray(packTemplates.source, MIRRORED));
+    await tx.delete(packEquipments).where(inArray(packEquipments.source, MIRRORED));
+    await tx.delete(packDocumentTypes).where(inArray(packDocumentTypes.source, MIRRORED));
+  }
   for (const t of plan.records.templates)
     await tx.insert(packTemplates).values({ machineType: t.machineType, family: t.family, weight: t.weight, minExpected: t.minExpected, source, keystoneId: t.keystoneId, importedAt, createdAt: at, updatedAt: at }).onConflictDoNothing();
   for (const e of plan.records.equipments)
@@ -61,10 +63,10 @@ async function writePack(tx: Tx, plan: PackPlan, source: Source, at: Date, impor
     await tx.insert(packDocumentTypes).values({ codexType: d.codexType, family: d.family, source: importedAt ? 'ingenium' : source, createdAt: at, updatedAt: at }).onConflictDoNothing();
 }
 
-async function writeInterfaces(tx: Tx, plan: InterfacesPlan, source: Source, at: Date, importedAt: Date | null) {
+async function writeInterfaces(tx: Tx, plan: InterfacesPlan, source: Source, at: Date, importedAt: Date | null, replace = true) {
   const mirrored = await tx.select({ id: interfaces.id }).from(interfaces).where(inArray(interfaces.source, MIRRORED));
   const ids = mirrored.map((m) => m.id);
-  if (ids.length) {
+  if (ids.length && replace) {
     await tx.delete(interfacePoints).where(inArray(interfacePoints.interfaceId, ids));
     await tx.delete(interfaces).where(inArray(interfaces.id, ids));
   }
@@ -88,10 +90,10 @@ async function writeInterfaces(tx: Tx, plan: InterfacesPlan, source: Source, at:
   }
 }
 
-async function writeCe(tx: Tx, plan: CePlan, source: Source, at: Date, importedAt: Date | null) {
+async function writeCe(tx: Tx, plan: CePlan, source: Source, at: Date, importedAt: Date | null, replace = true) {
   const mirrored = await tx.select({ id: ceFiles.id }).from(ceFiles).where(inArray(ceFiles.source, MIRRORED));
   const ids = mirrored.map((m) => m.id);
-  if (ids.length) {
+  if (ids.length && replace) {
     await tx.delete(ceFileItems).where(inArray(ceFileItems.fileId, ids));
     await tx.delete(ceFiles).where(inArray(ceFiles.id, ids));
   }
@@ -114,10 +116,18 @@ async function writeCe(tx: Tx, plan: CePlan, source: Source, at: Date, importedA
   }
 }
 
-async function writeMirror(tx: Tx, object: D4Object, plan: AnyPlan, source: Source, at: Date, importedAt: Date | null) {
-  if (object === 'pack') return writePack(tx, plan as PackPlan, source, at, importedAt);
-  if (object === 'interfaces') return writeInterfaces(tx, plan as InterfacesPlan, source, at, importedAt);
-  return writeCe(tx, plan as CePlan, source, at, importedAt);
+async function writeMirror(tx: Tx, object: D4Object, plan: AnyPlan, source: Source, at: Date, importedAt: Date | null, replace = true) {
+  if (object === 'pack') return writePack(tx, plan as PackPlan, source, at, importedAt, replace);
+  if (object === 'interfaces') return writeInterfaces(tx, plan as InterfacesPlan, source, at, importedAt, replace);
+  return writeCe(tx, plan as CePlan, source, at, importedAt, replace);
+}
+
+/**
+ * The demonstration top-up (IN-S09): inserts the records of `plan` an object held by Ingenium does not have yet — a pack row, an
+ * interface or a CE file already there is left as it is (each insert does nothing on conflict); never deletes or changes a row.
+ */
+export async function topUpDelivery4Tx(tx: Tx, object: D4Object, plan: AnyPlan, at: Date): Promise<void> {
+  await writeMirror(tx, object, plan, 'simulation', at, at, false);
 }
 
 /** Refreshes Keystone's mirror of the pack, the interfaces and the CE files while Keystone holds them. Never throws. */

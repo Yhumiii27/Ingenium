@@ -142,8 +142,8 @@ describe('design reviews', () => {
     expect(reviewCloseRefusal({ status: 'held' }, [{ severity: 'minor', status: 'open' }], 'ok')).toBeNull();
     expect(reviewCloseRefusal({ status: 'held' }, [], ' ')).toBe('A conclusion is required');
     expect(findingLate({ status: 'open', dueOn: '2026-11-20' }, '2026-11-24')).toBe(true);
-    expect(closesFinding({ roles: ['engineer'], disciplines: ['process'], email: 'Claire.Renaud@demo.example' }, { ownerEmail: 'claire.renaud@demo.example' })).toBe(true);
-    expect(closesFinding({ roles: ['engineer'], disciplines: ['process'], email: 'x@demo.example' }, { ownerEmail: 'claire.renaud@demo.example' })).toBe(false);
+    expect(closesFinding({ roles: ['engineer'], disciplines: ['process'], email: 'Lea.Marchand@atrium.example' }, { ownerEmail: 'lea.marchand@atrium.example' })).toBe(true);
+    expect(closesFinding({ roles: ['engineer'], disciplines: ['process'], email: 'x@demo.example' }, { ownerEmail: 'lea.marchand@atrium.example' })).toBe(false);
   });
 });
 
