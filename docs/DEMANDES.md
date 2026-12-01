@@ -16,10 +16,10 @@
 | DI-C1 | Clavis | application, rôles, profils, client OpenID Connect | 0 | ING-01, ING-19 |
 | DI-M1 | Matrix | rôle `ingenium_app`, schéma, liens de lecture de base, journal — **envoyée** (27 novembre 2026) | 0–1 | ING-01 |
 | DI-K1 | Keystone | gel des fonctions d'ingénierie, points transférés | 0 | ING-03 |
-| DI-K2 | Keystone | requêtes de référence des vues de reprise | 1 | ING-26 |
-| DI-K3 | Keystone | vue durable `pub_equipements_projet` | 1 | R-185 |
+| DI-K2 | Keystone | requêtes de référence des vues de reprise — **envoyée** (1er décembre 2026, Keystone#97) | 1 | ING-26 |
+| DI-K3 | Keystone | vue durable `pub_equipements_projet` — **envoyée** (1er décembre 2026, Keystone#97) | 1 | R-185 |
 | DI-K5 | Keystone (puis Matrix) | publier l'équipe complète des projets et leur niveau de confidentialité | 1 | ING-29, ING-30 |
-| DI-M2 | Matrix | vues de reprise `keystone.pub_reprise_*` et `pub_equipements_projet` | 1 | DI-K2, DI-K3 |
+| DI-M2 | Matrix | vues de reprise `keystone.pub_reprise_*` et `pub_equipements_projet` — **envoyée** (1er décembre 2026, Matrix#117) | 1 | DI-K2, DI-K3 |
 | DI-X1 | Codex | client d'API de dépôt, lien de lecture | 2 | — |
 | DI-V1 | Vigie | Ingenium appelant des fonctions d'avancement et de demande | 2 | ING-13 |
 | DI-M3 | Matrix | publications d'Ingenium | 2 | — |
@@ -101,6 +101,13 @@
 
 ## DI-K2 · Keystone — Requêtes de référence des vues de reprise
 
+- **État** : validée par le propriétaire le 1er décembre 2026 (« validé pour DI-K2, DI-K3 et DI-M2 ») ; envoyée et traitée par
+  Keystone le même jour (entrée DI-K2 de son `REQUESTS.md`, FAITE ; PR https://github.com/Yhumiii27/Keystone/pull/97) : requêtes de
+  référence des huit vues `pub_reprise_*` dans `src/server/publications/definitions.ts` de Keystone, colonnes `nature`,
+  `projet_code`, `keystone_id`, `donnees`, puis `confidentialite` ; écarts au § 3 de `docs/delivery-9/notes-di-k2-k3.md` de
+  Keystone (équipement des livrables, repères et interfaces nul, plans sans projet, pas de points d’interface, livrable d’une
+  rubrique CE publié en `livrable_keystone`, natures en plus `rechange`, `racine`, `comparaison`, numéro de plan `DWG-MC-0031-2`).
+
 - **Dépôt** : `Yhumiii27/Keystone`.
 - **Demande** : fournir à Matrix (aucune vue dans une migration de Keystone, M-18) les requêtes de référence, testées par
   Keystone, de vues **temporaires** à un seul lecteur (`ingenium_app`) :
@@ -152,6 +159,10 @@
 
 ## DI-K3 · Keystone — Vue durable des équipements d'un projet
 
+- **État** : validée le 1er décembre 2026 ; envoyée et traitée par Keystone le même jour (entrée DI-K3 de son `REQUESTS.md`,
+  FAITE ; PR https://github.com/Yhumiii27/Keystone/pull/97) : `projet_code`, `ref`, `type_machine`, `quantite`, `libelle`,
+  `position`, `code_catalogue`, `maj_le`, puis `version_catalogue`, `besoin_ref`, `confidentialite` ; lecteur `ingenium_app`.
+
 - **Dépôt** : `Yhumiii27/Keystone`.
 - **Demande** : requête de référence de `keystone.pub_equipements_projet` (projet, référence d'équipement, type de machine,
   quantité, position, code catalogue Modulus si connu, `maj_le`), lecteur `ingenium_app` (et `vigie_app` si utile). Colonnes lues
@@ -187,6 +198,9 @@
 - **État** : brouillon, rien n'est envoyé sans le « validé » du propriétaire.
 
 ## DI-M2 · Matrix — Appliquer les vues de reprise
+
+- **État** : validée le 1er décembre 2026 ; envoyée à Matrix le même jour (entrée DI-M2 de son `REQUESTS.md`, OUVERTE ; PR
+  https://github.com/Yhumiii27/Matrix/pull/117). En attente de l’application des neuf vues et des liens `ingenium_app`.
 
 - **Dépôt** : `Yhumiii27/Matrix`.
 - **Demande** : définir et appliquer `keystone.pub_reprise_*` (DI-K2) et `keystone.pub_equipements_projet` (DI-K3) d'après
