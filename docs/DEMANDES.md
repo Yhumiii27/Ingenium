@@ -135,6 +135,10 @@
   `donnees` : plan `numero`, `titre`, `article`, `revision`, `etat` (`wip`, `under_review`, `released`, `obsolete` ou les libellés
   de Keystone), `chemin`, `depose_par`, `depose_le`, `eco`, `formats` (« SLDDRW · PDF »), `pdm_id` ; révision passée `plan`,
   `revision`, `etat`, `depose_le`, `eco`. Ligne hors format, d'un plan inconnu ou d'un projet non publié : refusée avec son motif.
+- **Forme attendue de `pub_reprise_pack`, `pub_reprise_interfaces` et `pub_reprise_ce`** (livraison 4 d'Ingenium, 1er décembre
+  2026 ; lues par `planPackTransfer`, `planInterfacesTransfer`, `planCeTransfer`) : mêmes colonnes ; natures et clés de `donnees`
+  au § 4 de `docs/DELIVERY-4.md` (pack : `liste_type`, `equipement`, `type_document` ; interfaces : `interface`, `point` ; CE :
+  `dossier`, `exigence`).
 - **Raison** : Ingenium ne lit Keystone que par des vues `pub_` (ING-26).
 - **Sans elle** : pas de reprise des projets en cours ; seuls les nouveaux projets passeraient par Ingenium.
 
@@ -219,7 +223,9 @@
   `ingenium.pub_taches` (contrat `norma/contrats/taches-v1.md`, réuni dans `matrix.pub_taches`) — les requêtes de référence de
   `pub_journal`, `pub_taches` et `pub_avancement_ingenierie` sont prêtes depuis le lot 2a, celle de `ingenium.pub_couverture_pid`
   (couverture P&ID par feuille, lue par Keystone sur la fiche projet) depuis le lot 2b, celle de `ingenium.pub_plans` (miroir des
-  plans du coffre, lue par Keystone et Vigie) depuis le lot 2c ; liens de lecture : `keystone_app`, `vigie_app`, `modulus_app`,
+  plans du coffre, lue par Keystone et Vigie) depuis le lot 2c, celles de `ingenium.pub_pack_ingenierie` (exactement les colonnes de
+  `keystone.pub_pack_ingenierie`, contrat K-08, lecteur `arche_app`) et de `ingenium.pub_dossiers_ce` (dossiers CE par équipement,
+  lecteur `keystone_app`, ING-66) depuis la livraison 4 ; liens de lecture : `keystone_app`, `vigie_app`, `modulus_app`,
   `vector_app`, `arche_app` selon la vue (`PERIMETRE.md` § 5.1) ; lien d'exécution `ingenium_app` →
   `vigie.pub_signaler_avancement_eco` (et la fonction de demande, DI-V1).
 - **Raison** : Matrix possède les vues `pub_` (M-18).
@@ -228,6 +234,9 @@
 ## DI-K4 · Keystone — Lecture d'Ingenium et écrans en lecture seule
 
 - **Dépôt** : `Yhumiii27/Keystone`.
+- **Précision de la livraison 4** (1er décembre 2026) : pack, interfaces et dossiers CE — carte du pack lue dans
+  `ingenium.pub_pack_ingenierie`, état « dossier complet » de la mise en service lu dans `ingenium.pub_dossiers_ce` (ING-66), écrans
+  Interfaces et CE en lecture seule puis retirés ; le dossier CE ne bascule pas avant le 21 janvier 2027 (ING-62).
 - **Demande** (objet par objet, à la bascule) : écran en lecture seule avec bandeau « Tenu dans Ingenium depuis le … » et lien
   profond, Server Functions d'écriture refusées ; connecteur `src/server/integrations/ingenium/` (miroirs en lecture des
   articles, de la nomenclature, de l'avancement, du pack ; « source indisponible » affichée) ; nomenclature : miroir de même
@@ -268,6 +277,9 @@
 ## DI-A1 · Arche — Bascule de la lecture du pack ingénierie
 
 - **Dépôt** : `Yhumiii27/Arche`.
+- **Précision de la livraison 4** (1er décembre 2026) : la requête de référence est prête (`src/server/publications/definitions.ts`,
+  colonnes et formule de Keystone) ; écarts : les pièces sont les livrables du registre d'Ingenium (ING-64) et un projet confidentiel
+  n'est pas publié (ING-65).
 - **Demande** : `keystone.pub_pack_ingenierie` → `ingenium.pub_pack_ingenierie` (contrat K-08 inchangé) dans
   `src/server/integrations/keystone/` (ou un dossier `ingenium/`), `src/domain/pack.ts`, simulation de démonstration ;
   `docs/CONTRATS.md` mis à jour.

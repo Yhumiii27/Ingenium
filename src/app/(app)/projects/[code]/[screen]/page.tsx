@@ -1,5 +1,6 @@
 // The screens of a project: one per discipline (lot 2a, the register of the discipline), then the screens of later lots
-// (P&ID, BOM, interfaces, pack, CE technical file) as navigable placeholders until their delivery (docs/PLAN.md). The project
+// (P&ID, delivery 4's pack, interfaces, CE technical file and design reviews) and the BOM as a navigable placeholder until
+// delivery 3 (docs/PLAN.md). The project
 // is read in the viewer's scope: outside it, 404.
 import { notFound } from 'next/navigation';
 import { SCREEN_CONTENT } from '@/config/screen-content';
@@ -7,6 +8,7 @@ import { SCREENS } from '@/config/screens';
 import { mayTake, writesDiscipline } from '@/domain/register';
 import { isDiscipline } from '@/domain/vocab';
 import { Placeholder } from '@/features/pages/placeholder';
+import { CePage, InterfacesPage, PackPage, ReviewsPage } from '@/features/pages/delivery4-pages';
 import { ProjectHeader, projectOrNotFound } from '@/features/pages/project';
 import { AddDeliverableForm, AddInputForm, AddOutputForm, DepositDeliverableForm, RaiseCheckForm } from '@/features/register/forms';
 import { codexDocuments } from '@/server/integrations/codex/documents';
@@ -30,6 +32,11 @@ export default async function ProjectScreenPage({ params }: { params: Promise<{ 
   if (!def) notFound();
   const p = await projectOrNotFound(code);
   if (def.id === 'pid') return <PidPage code={p.code} project={p} path={`/${screen}`} />;
+  // Delivery 4: engineering pack, interfaces, CE technical file, design reviews.
+  if (def.id === 'pack') return <PackPage project={p} path={`/${screen}`} />;
+  if (def.id === 'interfaces') return <InterfacesPage project={p} path={`/${screen}`} />;
+  if (def.id === 'ceFile') return <CePage project={p} path={`/${screen}`} />;
+  if (def.id === 'reviews') return <ReviewsPage project={p} path={`/${screen}`} />;
   if (!isDiscipline(def.id))
     return (
       <>

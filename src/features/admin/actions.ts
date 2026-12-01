@@ -9,6 +9,8 @@ import { syncKeystone } from '@/server/integrations/keystone/sync';
 import { transferRegister } from '@/server/integrations/keystone/register';
 import { transferPid } from '@/server/integrations/keystone/pid';
 import { transferDrawings } from '@/server/integrations/keystone/drawings';
+import { transferDelivery4 } from '@/server/integrations/keystone/delivery4';
+import { CE_REFUSALS, CE_SWITCH_FROM } from '@/domain/ce';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { isRuleCode } from '@/domain/register';
@@ -100,4 +102,41 @@ export async function dryRunDrawingsTransferAction(): Promise<ActionResult> {
 
 export async function applyDrawingsTransferAction(): Promise<ActionResult> {
   return transfer(true, 'drawings');
+}
+
+/**
+ * Delivery 4: transfer of the engineering pack, the interfaces or the CE files from Keystone — a dry run, or applied once. The CE
+ * files are switched over only from 21 Jan 2027 (ING-11 default, ING-62: nothing delays the CE work before the Machinery
+ * Regulation applies); a dry run is always possible.
+ */
+async function transferD4(object: 'pack' | 'interfaces' | 'ce', apply: boolean): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (!can(viewer.roles, 'administration')) return { ok: false, error: FORBIDDEN };
+  const today = await businessToday();
+  if (object === 'ce' && apply && today < CE_SWITCH_FROM) return { ok: false, error: CE_REFUSALS.early };
+  const r = await transferDelivery4(await getDb(), object, {
+    mode: getConfig().connectors.keystone, apply, today, actor: { userId: viewer.userId, name: viewer.name, role: viewer.role },
+    afterApply: (tx) => rebuildPublishedTasks(tx).then(() => undefined),
+  });
+  revalidatePath('/', 'layout');
+  return r.ok ? { ok: true } : { ok: false, error: r.error ?? 'Transfer refused' };
+}
+
+export async function dryRunPackTransferAction(): Promise<ActionResult> {
+  return transferD4('pack', false);
+}
+export async function applyPackTransferAction(): Promise<ActionResult> {
+  return transferD4('pack', true);
+}
+export async function dryRunInterfacesTransferAction(): Promise<ActionResult> {
+  return transferD4('interfaces', false);
+}
+export async function applyInterfacesTransferAction(): Promise<ActionResult> {
+  return transferD4('interfaces', true);
+}
+export async function dryRunCeTransferAction(): Promise<ActionResult> {
+  return transferD4('ce', false);
+}
+export async function applyCeTransferAction(): Promise<ActionResult> {
+  return transferD4('ce', true);
 }

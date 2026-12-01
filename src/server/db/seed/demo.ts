@@ -12,6 +12,7 @@ import type { Tx } from '../types';
 import { simulatedKeystone, writeMirror } from '@/server/integrations/keystone/sync';
 import { DEMO_COLLEAGUES, DEMO_PERSONAS } from './personas';
 import { seedFictitiousEngineering } from './fictitious/seed';
+import { seedDelivery4 } from './fictitious/delivery4';
 
 export async function seedDemo(tx: Tx, now = new Date(), today = now.toISOString().slice(0, 10)): Promise<void> {
   const ids = new Map<string, string>();
@@ -39,6 +40,8 @@ export async function seedDemo(tx: Tx, now = new Date(), today = now.toISOString
     actor: { userId: null, name: 'Jeu de démonstration', role: null },
   });
   await seedFictitiousEngineering(tx, now, today);
+  // Delivery 4: pack, interfaces and CE files switched over (ING-63), design reviews.
+  await seedDelivery4(tx, now, today);
   const lead = DEMO_PERSONAS.find((p) => p.role === 'engineering_lead')!;
   const engineer = DEMO_PERSONAS.find((p) => p.role === 'engineer')!;
   for (const t of [

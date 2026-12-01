@@ -71,6 +71,18 @@ technical file. It is built by taking the engineering elements out of Keystone (
   `keystone.pub_reprise_plans` until the switch-over, then the PDM connector `src/server/integrations/pdm/`, `INGENIUM_PDM` off |
   simulation, job `pdm-sync`; page `/reference/drawings`, a confidential project's drawings seen by its team and Keystone's portfolio director; reference query `pub_plans`). Migrations 0007–0008. New questions
   ING-42 to ING-47 (`docs/DELIVERY-2.md` § 12).
+- **Delivery 4 (engineering pack, interfaces, CE technical file, design reviews) is built** (1 Dec 2026, owner: « priorise le dev
+  et rapatriement vers Ingenium »; `docs/DELIVERY-4.md`, defaults of ING-10, ING-11, ING-12, ING-14, ING-15 applied, new questions
+  ING-60 to ING-69): pure rules `src/domain/pack.ts` (families of contract K-08, standard list per machine type, completeness from
+  the register's deliverables), `interfaces.ts` (`IF-nn`, due state, steps), `ce.ts` (one file per equipment, Annex III / IV
+  headings, readiness, switch-over not before 21 Jan 2027 in production, ING-62), `reviews.ts`, `safety-studies.ts`; tables
+  `src/server/db/schema/delivery4.ts` (migrations 0009–0010); pack, interfaces and CE files follow « one source per object »
+  (Keystone's mirror of `keystone.pub_reprise_pack` / `pub_reprise_interfaces` / `pub_reprise_ce` until each switch-over,
+  `src/server/integrations/keystone/delivery4.ts`; the demo seed applies them, ING-63); design reviews are Ingenium's only; Vigie's
+  studies read in `vigie.pub_etudes_securite` (`INGENIUM_VIGIE`, `src/server/integrations/vigie/studies.ts`); Server Functions
+  `src/features/pack|interfaces|ce|reviews/actions.ts` (frame `src/server/d4/write.ts`); screens Pack, Interfaces, CE technical
+  file, Design reviews, Pack templates, CE lists; tasks (interfaces due, findings, reviews to close, CE files); reference queries
+  `pub_pack_ingenierie` (exactly Keystone's K-08 columns) and `pub_dossiers_ce`.
 - Decided (27 Nov 2026): name **Ingenium** (ING-01), repository `Yhumiii27/Ingenium` created by the owner (ING-02),
   registered in Norma 3.1.0 (code `ingenium`, schema `ingenium`, role `ingenium_app`, ports 4000 / 4010, address
   `ingenium.projectdirection.fr`, logo `ToolLogo code="ingenium"`). Web only at first; local apps later.

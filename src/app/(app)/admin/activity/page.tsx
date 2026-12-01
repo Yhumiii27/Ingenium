@@ -10,12 +10,13 @@ import { SectionCard } from '@/components/app/SectionCard';
 import { PageHeader } from '@/components/app/shell/page-header';
 import { canSee } from '@/config/screens';
 import { can } from '@/domain/rights';
-import { applyDrawingsTransferAction, dryRunDrawingsTransferAction, applyPidTransferAction, applyRegisterTransferAction, dryRunPidTransferAction, dryRunRegisterTransferAction, readKeystoneNowAction } from '@/features/admin/actions';
+import { applyCeTransferAction, applyInterfacesTransferAction, applyPackTransferAction, dryRunCeTransferAction, dryRunInterfacesTransferAction, dryRunPackTransferAction, applyDrawingsTransferAction, dryRunDrawingsTransferAction, applyPidTransferAction, applyRegisterTransferAction, dryRunPidTransferAction, dryRunRegisterTransferAction, readKeystoneNowAction } from '@/features/admin/actions';
 import { TRANSFER_OBJECTS, TRANSFER_OBJECT_LABEL } from '@/domain/transfer';
 import { objectSwitchovers } from '@/server/db/schema';
 import { mirroredRegisterCount, transferRunsOf } from '@/server/integrations/keystone/register';
 import { mirroredPidCount } from '@/server/integrations/keystone/pid';
 import { mirroredDrawingsCount } from '@/server/integrations/keystone/drawings';
+import { mirroredDelivery4Counts } from '@/server/integrations/keystone/delivery4';
 import { lastVaultSyncs } from '@/server/integrations/pdm/vault';
 import { fmtInstant } from '@/lib/format';
 import { getConfig } from '@/server/config';
@@ -31,19 +32,24 @@ export default async function ActivityPage() {
   if (!canSee(viewer.roles, 'activity')) notFound();
   const cfg = getConfig();
   const db = await getDb();
-  const [runs, switched, transfersRegister, transfersPid, transfersDrawings, mirrored, mirroredPid, mirroredDrawings, vaultSyncs] = await Promise.all([
+  const [runs, switched, transfersRegister, transfersPid, transfersDrawings, transfersPack, transfersIf, transfersCe, mirrored, mirroredPid, mirroredDrawings, mirroredD4, vaultSyncs] = await Promise.all([
     lastSyncRuns(db, 20), db.select().from(objectSwitchovers), transferRunsOf(db, 'register'), transferRunsOf(db, 'pid'), transferRunsOf(db, 'drawings'),
-    mirroredRegisterCount(db), mirroredPidCount(db), mirroredDrawingsCount(db), lastVaultSyncs(db, 10),
+    transferRunsOf(db, 'pack'), transferRunsOf(db, 'interfaces'), transferRunsOf(db, 'ce'),
+    mirroredRegisterCount(db), mirroredPidCount(db), mirroredDrawingsCount(db), mirroredDelivery4Counts(db), lastVaultSyncs(db, 10),
   ]);
-  const transfers = [...transfersRegister, ...transfersPid, ...transfersDrawings].sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()).slice(0, 10);
+  const transfers = [...transfersRegister, ...transfersPid, ...transfersDrawings, ...transfersPack, ...transfersIf, ...transfersCe].sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()).slice(0, 10);
   const registerHeld = switched.some((x) => x.object === 'register');
   const pidHeld = switched.some((x) => x.object === 'pid');
   const drawingsHeld = switched.some((x) => x.object === 'drawings');
+  const packHeld = switched.some((x) => x.object === 'pack');
+  const ifHeld = switched.some((x) => x.object === 'interfaces');
+  const ceHeld = switched.some((x) => x.object === 'ce');
   const admin = can(viewer.roles, 'administration');
   const modeOf = (variable: string | null): string => {
     if (variable === 'INGENIUM_KEYSTONE') return t(MODE_LABEL[cfg.connectors.keystone]);
     if (variable === 'INGENIUM_SUITE_TASKS') return t(MODE_LABEL[cfg.connectors.suiteTasks]);
     if (variable === 'INGENIUM_CODEX') return t(MODE_LABEL[cfg.connectors.codex]);
+    if (variable === 'INGENIUM_VIGIE') return t(MODE_LABEL[cfg.connectors.vigie]);
     if (variable === 'INGENIUM_PDM') return t(MODE_LABEL[cfg.connectors.pdm]);
     if (variable === 'CODEX_DOCUMENTS_TOKEN') return cfg.connectors.codex === 'simulation' ? t(MODE_LABEL.simulation) : cfg.connectors.codex === 'views' && cfg.codex.depositConfigured ? t('On') : t('Off');
     if (variable === 'INGENIUM_ACCESS_FROM_CLAVIS') return process.env.INGENIUM_ACCESS_FROM_CLAVIS === 'on' ? t('On') : t('Off');
@@ -76,7 +82,7 @@ export default async function ActivityPage() {
         </Table>
       </SectionCard>
       <SectionCard title={t('Switch-over from Keystone')} hint={t('One source per object: Keystone until its switch-over, Ingenium afterwards (docs/spec/06)')}
-        actions={admin && (!registerHeld || !pidHeld || !drawingsHeld) && cfg.connectors.keystone !== 'off' ? (
+        actions={admin && (!registerHeld || !pidHeld || !drawingsHeld || !packHeld || !ifHeld || !ceHeld) && cfg.connectors.keystone !== 'off' ? (
           <>
             {!registerHeld && <ActionButton run={dryRunRegisterTransferAction} label="Dry run of the register" done="Dry run recorded" />}
             {!registerHeld && <ActionButton run={applyRegisterTransferAction} label="Switch the register over" done="Register held by Ingenium" variant="primary" />}
@@ -84,6 +90,12 @@ export default async function ActivityPage() {
             {!pidHeld && <ActionButton run={applyPidTransferAction} label="Switch the P&ID over" done="P&ID held by Ingenium" variant="primary" />}
             {!drawingsHeld && <ActionButton run={dryRunDrawingsTransferAction} label="Dry run of the drawings" done="Dry run recorded" />}
             {!drawingsHeld && <ActionButton run={applyDrawingsTransferAction} label="Switch the drawings over" done="Drawings held by Ingenium" variant="primary" />}
+            {!packHeld && <ActionButton run={dryRunPackTransferAction} label="Dry run of the pack" done="Dry run recorded" />}
+            {!packHeld && <ActionButton run={applyPackTransferAction} label="Switch the pack over" done="Engineering pack held by Ingenium" variant="primary" />}
+            {!ifHeld && <ActionButton run={dryRunInterfacesTransferAction} label="Dry run of the interfaces" done="Dry run recorded" />}
+            {!ifHeld && <ActionButton run={applyInterfacesTransferAction} label="Switch the interfaces over" done="Interfaces held by Ingenium" variant="primary" />}
+            {!ceHeld && <ActionButton run={dryRunCeTransferAction} label="Dry run of the CE files" done="Dry run recorded" />}
+            {!ceHeld && <ActionButton run={applyCeTransferAction} label="Switch the CE files over" done="CE files held by Ingenium" variant="primary" />}
           </>
         ) : undefined}
       >
@@ -96,7 +108,7 @@ export default async function ActivityPage() {
                 <tr key={o}>
                   <Td>{t(TRANSFER_OBJECT_LABEL[o])}</Td>
                   <Td nowrap><Tag size="xs" tone={sw ? 'accent' : 'outline'}>{sw ? 'Ingenium' : 'Keystone'}</Tag></Td>
-                  <Td nowrap>{sw ? `${fmtInstant(sw.switchedAt, lang)} · ${sw.byName}` : o === 'register' ? `${mirrored} ${t('deliverables mirrored from Keystone')}` : o === 'pid' ? `${mirroredPid} ${t('tags mirrored from Keystone')}` : o === 'drawings' ? `${mirroredDrawings} ${t('drawings mirrored from Keystone')}` : t('Later lot')}</Td>
+                  <Td nowrap>{sw ? `${fmtInstant(sw.switchedAt, lang)} · ${sw.byName}` : o === 'register' ? `${mirrored} ${t('deliverables mirrored from Keystone')}` : o === 'pid' ? `${mirroredPid} ${t('tags mirrored from Keystone')}` : o === 'drawings' ? `${mirroredDrawings} ${t('drawings mirrored from Keystone')}` : o === 'pack' ? `${mirroredD4.pack} ${t('equipments mirrored from Keystone')}` : o === 'interfaces' ? `${mirroredD4.interfaces} ${t('interfaces mirrored from Keystone')}` : o === 'ce' ? `${mirroredD4.ce} ${t('CE files mirrored from Keystone')}` : t('Later lot')}</Td>
                 </tr>
               );
             })}

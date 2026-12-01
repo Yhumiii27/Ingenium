@@ -1,7 +1,8 @@
 // Reference data of every new database, demonstration or production: the four engineering disciplines (docs/spec/01; the real
 // list, leads and headcount come with ING-D1). Labels in French, typed data (shown as typed).
 import { DISCIPLINE_CODES, type DisciplineCode } from '@/domain/vocab';
-import { columnMappings, consistencyRules, disciplines, importTools } from '../schema';
+import { CE_DEFAULTS, CE_KINDS } from '@/domain/ce';
+import { ceRequirements, columnMappings, consistencyRules, disciplines, importTools } from '../schema';
 import { TOOL_SEEDS } from './fictitious/company';
 import type { Tx } from '../types';
 
@@ -21,6 +22,14 @@ export async function seedReference(tx: Tx): Promise<void> {
   position = 0;
   for (const [code, label] of RULE_SEEDS) await tx.insert(consistencyRules).values({ code, label, position: ++position });
   await seedImportTools(tx);
+  await seedCeRequirements(tx);
+}
+
+/** The lists of the CE file (delivery 4): Annex III and Annex IV headings by number and short title (EN source strings). */
+export async function seedCeRequirements(tx: Tx): Promise<void> {
+  let position = 0;
+  for (const kind of CE_KINDS)
+    for (const r of CE_DEFAULTS[kind]) await tx.insert(ceRequirements).values({ kind, code: r.code, title: r.title, position: ++position, isDefault: true }).onConflictDoNothing();
 }
 
 /**

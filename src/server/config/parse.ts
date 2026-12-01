@@ -72,6 +72,8 @@ export interface IngeniumConfig {
     suiteTasks: ConnectorMode;
     /** codex.pub_documents: state and revisions of the deliverables and P&ID sheets; the deposits' mode (INGENIUM_CODEX). */
     codex: ConnectorMode;
+    /** vigie.pub_etudes_securite: process safety studies shown on the project and its CE file (INGENIUM_VIGIE, delivery 4, ING-14). */
+    vigie: ConnectorMode;
     /** The PDM / 3DEXPERIENCE vault (INGENIUM_PDM): off, or the simulated vault until the IT department validates the connector (ING-09). */
     pdm: PdmMode;
   };
@@ -175,6 +177,7 @@ const VARS = {
   INGENIUM_KEYSTONE: z.enum(CONNECTOR_MODES, { message: 'must be "off", "simulation" or "views"' }).optional(),
   INGENIUM_SUITE_TASKS: z.enum(CONNECTOR_MODES, { message: 'must be "off", "simulation" or "views"' }).optional(),
   INGENIUM_CODEX: z.enum(CONNECTOR_MODES, { message: 'must be "off", "simulation" or "views"' }).optional(),
+  INGENIUM_VIGIE: z.enum(CONNECTOR_MODES, { message: 'must be "off", "simulation" or "views"' }).optional(),
   INGENIUM_PDM: z.enum(PDM_MODES, { message: 'must be "off" or "simulation" (the real connector waits for the IT department, ING-09)' }).optional(),
   // Deposit in Codex (POST /api/documents, DI-X1): server address (credentials allowed in it: HTTP authentication of the host),
   // bearer token and HMAC secret of the endpoint (Codex refuses a value shorter than 32 characters at its start-up).
@@ -275,7 +278,7 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
   if (production && v.INGENIUM_CLOCK?.kind === 'fixed')
     warnings.push({ variable: 'INGENIUM_CLOCK', message: 'pins the business date in production: lateness, due dates and dated writes ignore the real date' });
   const seed: SeedMode = v.INGENIUM_SEED ?? 'demo';
-  const connectorMode = (name: 'INGENIUM_KEYSTONE' | 'INGENIUM_SUITE_TASKS' | 'INGENIUM_CODEX'): ConnectorMode => {
+  const connectorMode = (name: 'INGENIUM_KEYSTONE' | 'INGENIUM_SUITE_TASKS' | 'INGENIUM_CODEX' | 'INGENIUM_VIGIE'): ConnectorMode => {
     const m = v[name] ?? (seed === 'demo' ? 'simulation' : 'off');
     if (m === 'simulation' && seed === 'production') {
       errors.push({ variable: name, message: 'must not be "simulation" with INGENIUM_SEED=production (the simulation serves fictitious rows)' });
@@ -285,7 +288,7 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
   };
   const pdm: PdmMode = v.INGENIUM_PDM ?? (seed === 'demo' ? 'simulation' : 'off');
   if (pdm === 'simulation' && seed === 'production') errors.push({ variable: 'INGENIUM_PDM', message: 'must not be "simulation" with INGENIUM_SEED=production (the simulation serves fictitious rows)' });
-  const connectors = { keystone: connectorMode('INGENIUM_KEYSTONE'), suiteTasks: connectorMode('INGENIUM_SUITE_TASKS'), codex: connectorMode('INGENIUM_CODEX'), pdm: seed === 'production' && pdm === 'simulation' ? 'off' as const : pdm };
+  const connectors = { keystone: connectorMode('INGENIUM_KEYSTONE'), suiteTasks: connectorMode('INGENIUM_SUITE_TASKS'), codex: connectorMode('INGENIUM_CODEX'), vigie: connectorMode('INGENIUM_VIGIE'), pdm: seed === 'production' && pdm === 'simulation' ? 'off' as const : pdm };
   const codexUrl = v.CODEX_API_URL ?? v.NEXT_PUBLIC_CODEX_URL ?? null;
   if (v.CODEX_DOCUMENTS_TOKEN && v.CODEX_API_URL && new URL(v.CODEX_API_URL).username)
     errors.push({ variable: 'CODEX_DOCUMENTS_TOKEN', message: 'cannot go with credentials in CODEX_API_URL (both use the Authorization header): use CODEX_DOCUMENTS_SECRET' });

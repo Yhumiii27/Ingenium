@@ -21,6 +21,12 @@ import {
 import { CODEX_GAP_LABEL, CODEX_STATUS_LABEL, CODEX_TYPE_LABEL, DEPOSIT_OUTCOME_LABEL } from '@/domain/codex';
 import { EXPORT_FORMAT_LABEL, LIST_FIELD_LABEL, LIST_IMPORT_REFUSALS, LIST_IMPORT_STATUS_LABEL, LIST_KIND_LABEL, LIST_REASONS } from '@/domain/list-import';
 import { DRAWING_REFUSALS, DRAWING_STATE_LABEL, DRAWING_TRANSFER_REASONS } from '@/domain/drawings';
+import { PACK_FAMILY_LABEL, PACK_INVALID_ERROR, PACK_REFUSALS, PACK_WEIGHTS_ERROR } from '@/domain/pack';
+import { INTERFACE_DUE_LABEL, INTERFACE_SIDE_LABEL, INTERFACE_STATUS_LABEL, INTERFACE_STEP, INTERFACE_TRANSFER_REASONS } from '@/domain/interfaces';
+import { CE_CATEGORY_LABEL, CE_DEFAULTS, CE_ITEM_STATUS_LABEL, CE_KIND_LABEL, CE_REFUSALS, CE_REGIME_LABEL, CE_ROUTE_LABEL } from '@/domain/ce';
+import { FINDING_SEVERITY_LABEL, FINDING_STATUS_LABEL, REVIEW_KIND_LABEL, REVIEW_REFUSALS, REVIEW_STATUS_LABEL } from '@/domain/reviews';
+import { STUDY_STATUS_LABEL, STUDY_TYPE_LABEL } from '@/domain/safety-studies';
+import { D4_ALREADY, D4_UNREADABLE } from '@/server/integrations/keystone/delivery4';
 import SAME from './same-in-french.json';
 import { makeT } from './translate';
 
@@ -78,6 +84,17 @@ describe('French of the registries', () => {
       ...DRAWING_TRANSFER_REASONS, 'The drawings are already held by Ingenium', 'Transfer view of Keystone not readable (keystone.pub_reprise_plans: requests DI-K2, DI-M2)',
       'PDM vault unavailable', 'Simulated PDM vault (until the IT department validates the connector)', 'Synchronise the vault', 'Vault synchronised',
       'Dry run of the drawings', 'Switch the drawings over', 'Drawings held by Ingenium', 'Tool recorded', 'Import a list', 'Apply the import', 'Edit', 'Record',
+    ])).toEqual([]);
+  });
+  it('delivery 4: pack, interfaces, CE file, design reviews, Vigie studies and the refusals of their Server Functions', () => {
+    expect(untranslated([
+      ...Object.values(PACK_FAMILY_LABEL), ...Object.values(PACK_REFUSALS), PACK_WEIGHTS_ERROR, PACK_INVALID_ERROR, ...Object.values(INTERFACE_SIDE_LABEL),
+      ...Object.values(INTERFACE_STATUS_LABEL), ...Object.values(INTERFACE_STEP).map((x) => x.label), ...Object.values(INTERFACE_DUE_LABEL), ...INTERFACE_TRANSFER_REASONS,
+      ...Object.values(CE_REGIME_LABEL), ...Object.values(CE_CATEGORY_LABEL), ...Object.values(CE_ROUTE_LABEL), ...Object.values(CE_KIND_LABEL),
+      ...Object.values(CE_ITEM_STATUS_LABEL), ...Object.values(CE_DEFAULTS).flat().map((x) => x.title), ...Object.values(CE_REFUSALS), ...Object.values(REVIEW_KIND_LABEL),
+      ...Object.values(REVIEW_STATUS_LABEL), ...Object.values(FINDING_SEVERITY_LABEL), ...Object.values(FINDING_STATUS_LABEL), ...Object.values(REVIEW_REFUSALS),
+      ...Object.values(STUDY_TYPE_LABEL), ...Object.values(STUDY_STATUS_LABEL), ...Object.values(D4_ALREADY), ...Object.values(D4_UNREADABLE),
+      'A heading done gives the Codex reference of its document', 'A note is required', 'A number reads "1.1.9"', 'A key reads "lowercase_letters"', 'A reason is required', 'A review is held on a past day or today', 'Add', 'Add a machine type', 'Add an entry', 'Add an equipment to the pack', 'Add an interface', 'Answer', 'Assess', 'Assessment recorded', 'CE file opened', 'CE file recorded', 'CE files held by Ingenium', 'Cancel', 'Cancel the review', 'Change the machine type', 'Close', 'Close the finding', 'Close the point', 'Close the review', 'Drawings held by Ingenium', 'Dry run of the CE files', 'Dry run of the P&ID', 'Dry run of the drawings', 'Dry run of the interfaces', 'Dry run of the pack', 'Dry run of the register', 'Dry run recorded', 'Edit', 'Edit the CE file', 'Edit the entry', 'Edit the interface', 'Edit the standard list', 'Engineering pack held by Ingenium', 'Entry recorded', 'Finding closed', 'Finding recorded', 'ING-11: the CE file leaves Keystone once Ingenium’s is ready, without delaying anything before 20 Jan 2027.', 'Interface added', 'Interface recorded', 'Interfaces held by Ingenium', 'Keystone read', 'Machine type recorded', 'Map a Codex type', 'Mapping recorded', 'Open', 'Open a CE file', 'P&ID held by Ingenium', 'Plan', 'Plan a review', 'Point closed', 'Point raised', 'Raise', 'Raise a point', 'Read Keystone now', 'Record', 'Record a finding', 'Record the holding', 'Register held by Ingenium', 'Review cancelled', 'Review closed', 'Review held', 'Review planned', 'Standard list recorded', 'Step recorded', 'Switch the CE files over', 'Switch the P&ID over', 'Switch the drawings over', 'Switch the interfaces over', 'Switch the pack over', 'Switch the register over', 'The CE marking comes after the EU declaration', 'The administrator switches it over from « Activity and integrations » (dry run first).', 'The declaration’s date needs its Codex reference', 'This finding is already closed', 'This interface is cancelled', 'This interface is closed', 'This person is not on the project’s team', 'This point is already closed', 'This step is not open in the interface’s state', 'Title is required (160 characters at most)', 'Unknown list',
     ])).toEqual([]);
   });
   it('connectors and their messages', () => {

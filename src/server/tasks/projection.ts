@@ -13,34 +13,41 @@ import { derivedPids } from '@/server/dal/pid';
 import { freeTasks, projectMirror, publishedTasks, teamMirror, users } from '@/server/db/schema';
 import type { DB, Tx } from '@/server/db/types';
 import { switchoverOf } from '@/server/integrations/keystone/register';
+import { businessToday } from '@/server/clock';
+import { ceFilesOf, interfacesOf, reviewsOf, type CeFileRow } from '@/server/dal/delivery4';
 
 type Q = DB | Tx;
 
 /** Every own task, computed now (not stored). */
 export async function computeTasks(q: Q, now: Date): Promise<OwnTask[]> {
-  const [projects, team, free, held, pidHeld] = await Promise.all([
+  const [projects, team, free, held, pidHeld, ifHeld, ceHeld, today] = await Promise.all([
     q.select().from(projectMirror), q.select().from(teamMirror), q.select().from(freeTasks), switchoverOf(q, 'register'), switchoverOf(q, 'pid'),
+    switchoverOf(q, 'interfaces'), switchoverOf(q, 'ce'), businessToday(q),
   ]);
   const codes = projects.map((p) => p.code);
   const registers = held ? await derivedRegisters(q, codes) : new Map();
   // Lot 2b: the P&ID once Ingenium holds it (compared with the register's revisions: no call to Codex in a write).
   const pids = pidHeld ? await derivedPids(q, codes) : new Map();
-  const taskProjects: TaskProject[] = held || pidHeld
-    ? projects.map((p) => {
+  // Delivery 4: interfaces and CE files once held by Ingenium; the design reviews are Ingenium's only.
+  const [ifaces, ces, reviews] = await Promise.all([
+    ifHeld ? interfacesOf(q, codes) : new Map(), ceHeld ? ceFilesOf(q, codes) : new Map(), reviewsOf(q, codes),
+  ]);
+  const taskProjects: TaskProject[] = projects.map((p) => {
         const r = registers.get(p.code);
         return {
           code: p.code, label: projectLabel(p), confidential: p.confidential,
           team: team.filter((m) => m.projectCode === p.code).map((m) => ({ email: m.email, personName: m.personName, discipline: m.discipline as DisciplineCode | null, activity: m.activity })),
           inputs: r?.inputs ?? [], checks: r?.checks ?? [], deliverables: r?.deliverables ?? [], outputs: r?.outputs ?? [], pidSheets: pids.get(p.code) ?? [],
+          interfaces: ifaces.get(p.code) ?? [], reviews: reviews.get(p.code) ?? [],
+          ceFiles: (ces.get(p.code) ?? []).map((f: CeFileRow) => ({ equipmentRef: f.equipmentRef, ready: f.readiness.ready, placedOnMarketOn: f.placedOnMarketOn })),
         };
-      })
-    : [];
+      });
   const confidential = new Set(projects.filter((p) => p.confidential).map((p) => p.code));
   const freeRows: TaskFree[] = free.map((f) => ({
     id: f.id, title: f.title, projectCode: f.projectCode, assigneeEmail: f.assigneeEmail, dueOn: f.dueOn, priority: f.priority as TaskFree['priority'],
     state: f.state as TaskFree['state'], doneAt: f.doneAt, updatedAt: f.updatedAt, rowVersion: f.rowVersion, projectConfidential: !!f.projectCode && confidential.has(f.projectCode),
   }));
-  return computeOwnTasks(taskProjects, freeRows, now);
+  return computeOwnTasks(taskProjects, freeRows, now, today);
 }
 
 const same = (a: typeof publishedTasks.$inferSelect, b: OwnTask, link: string, personId: string | null) =>
