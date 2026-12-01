@@ -27,7 +27,10 @@ export const projectMirror = ingenium.table('project_mirror', {
    * tool): seen by its team only. False while Keystone does not publish the column (request DI-K5).
    */
   confidential: boolean('confidential').notNull().default(false),
+  /** Keystone's stage code (`phase_code`: etudes, fabrication_assemblage…), published again in ingenium.pub_nomenclatures (delivery 3). */
+  stage: text('stage'),
 }, (t) => [
+  check('project_mirror_stage_check', sql`${t.stage} is null or ${t.stage} ~ '^[a-z][a-z_]{1,39}$'`),
   check('project_mirror_code_check', matches(t.code, PG_FORMATS.projectCode)),
   check('project_mirror_number_check', sql`${t.designOfficeNumber} is null or ${matches(t.designOfficeNumber, PG_FORMATS.designOfficeNumber)}`),
   check('project_mirror_name_check', notBlank(t.name)),

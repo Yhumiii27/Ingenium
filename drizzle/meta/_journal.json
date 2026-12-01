@@ -64,6 +64,20 @@
       "when": 1796032700159,
       "tag": "0008_lists_drawings_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796121154232,
+      "tag": "0009_parts_bom",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796121689798,
+      "tag": "0010_parts_bom_triggers",
+      "breakpoints": true
     }
   ]
 }

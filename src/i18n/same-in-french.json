@@ -50,6 +50,7 @@
     "keystone.pub_affectations",
     "lot",
     "Page",
-    "XML"
+    "XML",
+    "ECR"
   ]
 }

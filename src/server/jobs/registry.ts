@@ -61,6 +61,18 @@ export function ingeniumJobs(h: PostgresHandle): Job[] {
       },
     },
     {
+      // Change requests (ECR) queued for Vigie (delivery 3, ING-13): sent again every 15 minutes while Vigie refuses or is
+      // unreachable (request DI-V1); simulated in the demonstration.
+      name: 'vigie-outbox',
+      everyMin: 15,
+      enabled: !!cfg.database && cfg.connectors.vigie !== 'off',
+      async run() {
+        const { deliverEcrRequests } = await import('@/server/integrations/vigie/ecr');
+        const r = await deliverEcrRequests(h.db, { mode: cfg.connectors.vigie });
+        return `${r.sent} sent, ${r.failed} waiting`;
+      },
+    },
+    {
       name: 'matrix-declare',
       everyMin: 1440,
       enabled: matrixDeclarationEnabled(process.env),

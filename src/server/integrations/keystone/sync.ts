@@ -73,7 +73,7 @@ export async function writeMirror(tx: Tx, rows: { projects: MirrorProject[]; mem
   await tx.delete(teamMirror);
   for (const p of rows.projects)
     await tx.insert(projectMirror).values({ ...p, source, syncedAt: at })
-      .onConflictDoUpdate({ target: projectMirror.code, set: { designOfficeNumber: p.designOfficeNumber, name: p.name, client: p.client, phase: p.phase, open: p.open, confidential: p.confidential, source, syncedAt: at } });
+      .onConflictDoUpdate({ target: projectMirror.code, set: { designOfficeNumber: p.designOfficeNumber, name: p.name, client: p.client, phase: p.phase, open: p.open, confidential: p.confidential, stage: p.stage, source, syncedAt: at } });
   const codes = rows.projects.map((p) => p.code);
   if (codes.length) await tx.delete(projectMirror).where(notInArray(projectMirror.code, codes));
   else await tx.delete(projectMirror);
@@ -104,6 +104,14 @@ export async function syncKeystone(db: DB, opts: { mode: ConnectorMode; requeste
     // Lot 2c: the drawings while Keystone holds them (keystone.pub_reprise_plans); afterwards the PDM connector writes them.
     const { refreshDrawingsMirror } = await import('./drawings');
     await refreshDrawingsMirror(db, { mode: opts.mode, today, now: startedAt });
+    // Delivery 3: the equipments of the projects (R-185, keystone.pub_equipements_projet), then the parts and the BOMs while
+    // Keystone holds them (keystone.pub_reprise_articles, pub_reprise_nomenclatures); afterwards Ingenium writes them.
+    const { refreshEquipments } = await import('./equipments');
+    const { refreshPartsMirror } = await import('./parts');
+    const { refreshBomMirror } = await import('./bom');
+    await refreshEquipments(db, { mode: opts.mode, now: startedAt });
+    await refreshPartsMirror(db, { mode: opts.mode, now: startedAt });
+    await refreshBomMirror(db, { mode: opts.mode, now: startedAt });
   } catch (e) {
     log.warn('Keystone not read', { component: 'keystone', error: e instanceof Error ? e.message : String(e) });
     result = { outcome: 'unavailable', projects: 0, members: 0, message: 'Keystone views not readable (grant of Matrix missing or view absent)' };
