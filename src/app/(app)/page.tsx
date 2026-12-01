@@ -1,7 +1,8 @@
 // Home — « Ma discipline » (Norma 3.1, COQUE.md § 2 bis.2; default answer of ING-23): what waits for the person's discipline,
 // then one card per project of their engineering team, then the « To handle » box (first tasks and approvals of the whole
-// suite, linking to My tasks). Delivery 4 adds the interfaces late or due soon and the pack on each project card. The register's blocks (outdated inputs, deliverables to release, open checks) are computed from
-// lot 2a, the P&ID tags not tied to a part and the P&ID coverage from lot 2b; parts and ECO keys come with later lots and say so
+// suite, linking to My tasks). The register's blocks (outdated inputs, deliverables to release, open checks) are computed from
+// lot 2a, the P&ID tags not tied to a part and the P&ID coverage from lot 2b, the parts to validate from delivery 3; ECO keys come
+// with a later delivery and say so. Delivery 4 adds the interfaces late or due soon and the pack on each project card
 // instead of showing an invented figure.
 import Link from 'next/link';
 import { ArrowRight } from '@phosphor-icons/react/dist/ssr';
@@ -28,12 +29,12 @@ import { businessToday } from '@/server/clock';
 import { projectsInScope } from '@/server/dal/projects';
 import { projectFilterHref } from '@/domain/confidential';
 import { allTasksOf } from '@/server/dal/tasks';
+import { partsCatalogue } from '@/server/dal/parts';
 import { getI18n, getViewer } from '@/server/session';
 
 /** The blocks of « Ma discipline » filled by a later lot (docs/PLAN.md). */
 const LATER_BLOCKS: readonly { label: string; lot: string }[] = [
-  { label: 'Parts to validate', lot: '3' },
-  { label: 'ECO keys expected', lot: '3' },
+  { label: 'ECO keys expected', lot: '4' },
 ];
 
 export default async function HomePage() {
@@ -47,9 +48,11 @@ export default async function HomePage() {
   // « Ma discipline » (lot 2a): computed on the registers of the viewer's projects, in their disciplines (every discipline for
   // a person without one on the project, e.g. the engineering lead).
   const db = await getDb();
-  const [registers, pids, packs, ifaces] = await Promise.all([
-    derivedRegisters(db, shown.map((p) => p.code)), derivedPids(db, shown.map((p) => p.code)), packsOf(db, shown.map((p) => p.code)), interfacesOf(db, shown.map((p) => p.code)),
+  const [registers, pids, catalogue, packs, ifaces] = await Promise.all([
+    derivedRegisters(db, shown.map((p) => p.code)), derivedPids(db, shown.map((p) => p.code)), partsCatalogue(), packsOf(db, shown.map((p) => p.code)), interfacesOf(db, shown.map((p) => p.code)),
   ]);
+  // Delivery 3: parts of the reference waiting for their validation (ready, or with data missing).
+  const toValidate = catalogue.parts.filter((x) => x.status === 'not_validated');
   const inMine = (p: (typeof shown)[number], d: DisciplineCode) => !p.myDisciplines.length || p.myDisciplines.includes(d);
   // Delivery 4: interfaces late or due soon on the projects shown, in my sides (every side for the engineering lead).
   const dueInterfaces = shown.reduce((n, p) => n + (ifaces.get(p.code) ?? []).filter((i) => {
@@ -85,6 +88,10 @@ export default async function HomePage() {
             <li>{t('Open consistency checks')} · <strong>{openChecks}</strong>{blocking ? <span className={s.muted}> · {blocking} {t('blocking')}</span> : null}</li>
             <li>{t('P&ID tags not tied to a part')} · <strong>{unmappedTags}</strong></li>
             <li>{t('Interfaces late or due within 14 days')} · <strong>{dueInterfaces}</strong></li>
+            <li>
+              <Link className={s.link} href="/reference/parts?status=not_validated">{t('Parts to validate')}</Link> · <strong>{toValidate.length}</strong>
+              {toValidate.some((x) => x.gaps.length) ? <span className={s.muted}> · {toValidate.filter((x) => x.gaps.length).length} {t('with data missing')}</span> : null}
+            </li>
             {LATER_BLOCKS.map((b) => (
               <li key={b.label}>
                 {t(b.label)} <span className={s.muted}>· {t('lot')} {b.lot}</span>

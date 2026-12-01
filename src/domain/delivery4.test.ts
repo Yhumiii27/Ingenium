@@ -162,7 +162,7 @@ describe('own tasks of delivery 4', () => {
     ceFiles: [{ equipmentRef: 'UPR-026-01', ready: false, placedOnMarketOn: '2027-02-01' }, { equipmentRef: 'LEV-026-01', ready: false, placedOnMarketOn: '2027-12-01' }],
   };
   it('an interface due soon or late, an open finding, a review to close, a CE file close to the market', () => {
-    const tasks = computeOwnTasks([project], [], new Date('2026-11-24T10:00:00Z'), '2026-11-24');
+    const tasks = computeOwnTasks([project], [], new Date('2026-11-24T10:00:00Z'), undefined, '2026-11-24');
     expect(tasks.filter((x) => x.type === 'interface_expected')).toEqual([expect.objectContaining({ taskId: 'interface:HLT-026:IF-01', recipientEmail: 'elec@demo.example', priority: 'haute', dueOn: '2026-11-20' })]);
     expect(tasks.find((x) => x.type === 'review_finding')).toMatchObject({ recipientEmail: 'elec@demo.example', dueOn: '2026-11-30' });
     expect(tasks.find((x) => x.type === 'review_to_close')).toMatchObject({ recipientEmail: 'lead@demo.example', nature: 'approbation' });

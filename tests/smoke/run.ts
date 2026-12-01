@@ -44,9 +44,9 @@ async function main(): Promise<void> {
 
   for (const [path, text] of [
     ['/my/tasks', 'Toute la suite'], ['/my/tasks?vue=kanban', 'En cours'], ['/my/tasks?vue=calendrier', 'Calendrier'], ['/my/approvals', 'Mes approbations'],
-    ['/my/projects', 'Harbor Line Terminal Expansion'], ['/reference', 'Articles'], ['/reference/parts', 'Livraison 3'], ['/reference/drawings', 'Coffre PDM simulé'], ['/reference/drawings', 'PLA-HLT-0110'], ['/admin/import-tools', 'Correspondance des colonnes'], ['/projects/HLT-026/process', 'Importer une liste'], ['/projects/HLT-026/automation', 'Repères du P&amp;ID sans variable'], ['/admin/disciplines', 'Responsable process'],
+    ['/my/projects', 'Harbor Line Terminal Expansion'], ['/reference', 'Articles'], ['/reference/parts', 'ART-100214'], ['/reference/parts/ART-100302', 'Tambour de câble'], ['/reference/structures', 'ART-100200'], ['/reference/spares', 'Pièce de rechange (PR)'], ['/reference/changes', 'ECR-'], ['/projects/HLT-026/bom', 'Écart avec la BOM vendue'], ['/projects/HLT-026/workload', 'Heures prévues'], ['/reference/drawings', 'Coffre PDM simulé'], ['/reference/drawings', 'PLA-HLT-0110'], ['/admin/import-tools', 'Correspondance des colonnes'], ['/projects/HLT-026/process', 'Importer une liste'], ['/projects/HLT-026/automation', 'Repères du P&amp;ID sans variable'], ['/admin/disciplines', 'Responsable process'],
     ['/projects/HLT-026', 'Équipe projet'], ['/projects/HLT-026/pid', 'bon pour construction'], ['/projects/HLT-026/pid', 'Importer une liste de repères'],
-    ['/projects/HLT-026/pid', 'Couverture P&amp;ID'], ['/projects/HLT-026/electrical', 'Déposer un livrable dans Codex'], ['/', 'Repères P&amp;ID non rattachés à un article'], ['/projects/HLT-026/ce-file', 'Dossier technique CE'], ['/projects/HLT-026/ce-file', 'UPR-026-01'], ['/projects/HLT-026/ce-file', 'Études de sécurité des procédés'],
+    ['/projects/HLT-026/pid', 'Couverture P&amp;ID'], ['/projects/HLT-026/electrical', 'Déposer un livrable dans Codex'], ['/', 'Repères P&amp;ID non rattachés à un article'], ['/projects/HLT-026/ce-file', 'Dossier technique CE'], ['/projects/HLT-026/ce-file', 'EQ-01'], ['/projects/HLT-026/ce-file', 'Études de sécurité des procédés'],
     ['/projects/HLT-026/pack', 'Complétude pondérée'], ['/projects/HLT-026/pack', '45 %'], ['/projects/HLT-026/interfaces', 'Registre des interfaces'], ['/projects/HLT-026/interfaces', 'IF-03'],
     ['/projects/HLT-026/reviews', 'REV-02'], ['/projects/HLT-026/reviews', 'Planifier une revue'], ['/admin/pack-templates', 'UPR'], ['/admin/ce-lists', 'Systèmes de commande'],
     ['/projects/HLT-026', 'Qui attend quoi'], ['/projects/HLT-026/electrical', 'SCH-ELE-026'], ['/projects/HLT-026/automation', 'Entrées consommées'],
@@ -67,6 +67,9 @@ async function main(): Promise<void> {
   check((await get('/projects/RDP-072', 'engineer')).status === 200, 'its team opens it');
   check(!(await get('/reference/drawings', 'designer')).body.includes('PLA-RDP-0001') && (await get('/reference/drawings', 'engineer')).body.includes('PLA-RDP-0001'), 'a drawing of a confidential project is seen by its team only');
   check((await get('/reference/drawings', 'admin')).body.includes('PLA-RDP-0001'), 'and by Keystone’s portfolio director (ING-29 ter)');
+  check((await get('/projects/RDP-072/bom', 'designer')).status === 404 && (await get('/projects/RDP-072/bom', 'engineer')).status === 200, 'the BOM of a confidential project is seen by its team only');
+  check((await get('/reference/parts/ART-999999', 'reader')).status === 404, 'an unknown part is not found');
+  check((await get('/my/approvals', 'engineering_lead')).body.includes('Article à valider'), 'a part to validate is an approval of the engineering lead');
   const mine = await get('/my/projects', 'designer');
   const all = await get('/my/projects?projets=tous', 'designer');
   check(!mine.body.includes('Northgate Data Center Retrofit') && all.body.includes('Northgate Data Center Retrofit'), '« My projects » by default, every project in progress without the filter');

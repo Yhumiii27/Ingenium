@@ -6,7 +6,7 @@ import 'server-only';
 import { and, asc, desc, inArray, isNull, notInArray, or } from 'drizzle-orm';
 import type { DrawingFileFormat, DrawingSource, DrawingState } from '@/domain/drawings';
 import { getDb } from '@/server/db/client';
-import { drawingRevisions, drawings, partMirror } from '@/server/db/schema';
+import { drawingRevisions, drawings, parts as partsTable } from '@/server/db/schema';
 import { hiddenProjectCodes } from '@/server/dal/projects';
 import { switchoverOf } from '@/server/integrations/keystone/register';
 import { lastVaultSyncs } from '@/server/integrations/pdm/vault';
@@ -24,7 +24,7 @@ export async function drawingsOf(viewer: Viewer) {
   const visible = hidden.length ? or(isNull(drawings.projectCode), notInArray(drawings.projectCode, hidden)) : undefined;
   const [rows, sw, syncs, parts] = await Promise.all([
     db.select().from(drawings).where(visible).orderBy(asc(drawings.number)),
-    switchoverOf(db, 'drawings'), lastVaultSyncs(db, 1), db.select({ ref: partMirror.ref, name: partMirror.name }).from(partMirror),
+    switchoverOf(db, 'drawings'), lastVaultSyncs(db, 1), db.select({ ref: partsTable.ref, name: partsTable.name }).from(partsTable),
   ]);
   const ids = rows.map((r) => r.id);
   const revs = ids.length ? await db.select().from(drawingRevisions).where(and(inArray(drawingRevisions.drawingId, ids))).orderBy(desc(drawingRevisions.recordedAt), desc(drawingRevisions.revision)) : [];

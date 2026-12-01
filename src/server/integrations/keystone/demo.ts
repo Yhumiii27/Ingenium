@@ -13,13 +13,13 @@ const person = (email: string) => {
 };
 
 export const KEYSTONE_DEMO_PROJECTS: readonly Record<string, unknown>[] = [
-  { code: 'HLT-026', numero: '#026', nom: 'Harbor Line Terminal Expansion', client: 'Port authority', phase: 'Études', imputable: true },
-  { code: 'NDC-031', numero: '#031', nom: 'Northgate Data Center Retrofit', client: 'Infrastructure BU', phase: 'Études', imputable: true },
-  { code: 'EWA-051', numero: '#051', nom: 'Eastbank Warehouse Automation', client: 'Logistics BU', phase: 'Fabrication', imputable: true },
-  { code: 'PRS-038', numero: '#038', nom: 'Portside Rail Spur', client: 'Port authority', phase: 'Offre', imputable: true },
-  { code: 'WSA-044', numero: '#044', nom: 'Westfield Solar Array', client: 'Energy BU', phase: 'Clos', imputable: false },
+  { code: 'HLT-026', numero: '#026', nom: 'Harbor Line Terminal Expansion', client: 'Port authority', phase: 'Études', phase_code: 'etudes', imputable: true },
+  { code: 'NDC-031', numero: '#031', nom: 'Northgate Data Center Retrofit', client: 'Infrastructure BU', phase: 'Études', phase_code: 'etudes', imputable: true },
+  { code: 'EWA-051', numero: '#051', nom: 'Eastbank Warehouse Automation', client: 'Logistics BU', phase: 'Fabrication', phase_code: 'fabrication_assemblage', imputable: true },
+  { code: 'PRS-038', numero: '#038', nom: 'Portside Rail Spur', client: 'Port authority', phase: 'Offre', phase_code: 'initiative', imputable: true },
+  { code: 'WSA-044', numero: '#044', nom: 'Westfield Solar Array', client: 'Energy BU', phase: 'Clos', phase_code: 'clos', imputable: false },
   // A confidential R&D project (ING-29): only its team sees it in Ingenium.
-  { code: 'RDP-072', numero: '#072', nom: 'Compact Separator Test Rig', client: 'R&D', phase: 'Études', imputable: true, categorie: 'rd', confidentialite: 'confidentiel' },
+  { code: 'RDP-072', numero: '#072', nom: 'Compact Separator Test Rig', client: 'R&D', phase: 'Études', phase_code: 'etudes', imputable: true, categorie: 'rd', confidentialite: 'confidentiel' },
 ].map((p) => ({ confidentialite: 'normal', ...p }));
 
 /** Team: [project, demo e-mail, activity, origin] — assigned to a task by default, or a stakeholder of the project. */

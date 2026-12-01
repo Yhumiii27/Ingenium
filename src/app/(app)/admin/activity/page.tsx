@@ -10,13 +10,15 @@ import { SectionCard } from '@/components/app/SectionCard';
 import { PageHeader } from '@/components/app/shell/page-header';
 import { canSee } from '@/config/screens';
 import { can } from '@/domain/rights';
-import { applyCeTransferAction, applyInterfacesTransferAction, applyPackTransferAction, dryRunCeTransferAction, dryRunInterfacesTransferAction, dryRunPackTransferAction, applyDrawingsTransferAction, dryRunDrawingsTransferAction, applyPidTransferAction, applyRegisterTransferAction, dryRunPidTransferAction, dryRunRegisterTransferAction, readKeystoneNowAction } from '@/features/admin/actions';
+import { applyBomTransferAction, applyCeTransferAction, applyDrawingsTransferAction, applyInterfacesTransferAction, applyPackTransferAction, applyPartsTransferAction, applyPidTransferAction, applyRegisterTransferAction, dryRunBomTransferAction, dryRunCeTransferAction, dryRunDrawingsTransferAction, dryRunInterfacesTransferAction, dryRunPackTransferAction, dryRunPartsTransferAction, dryRunPidTransferAction, dryRunRegisterTransferAction, readKeystoneNowAction } from '@/features/admin/actions';
 import { TRANSFER_OBJECTS, TRANSFER_OBJECT_LABEL } from '@/domain/transfer';
 import { objectSwitchovers } from '@/server/db/schema';
 import { mirroredRegisterCount, transferRunsOf } from '@/server/integrations/keystone/register';
 import { mirroredPidCount } from '@/server/integrations/keystone/pid';
 import { mirroredDrawingsCount } from '@/server/integrations/keystone/drawings';
 import { mirroredDelivery4Counts } from '@/server/integrations/keystone/delivery4';
+import { mirroredPartsCount } from '@/server/integrations/keystone/parts';
+import { mirroredBomCount } from '@/server/integrations/keystone/bom';
 import { lastVaultSyncs } from '@/server/integrations/pdm/vault';
 import { fmtInstant } from '@/lib/format';
 import { getConfig } from '@/server/config';
@@ -32,15 +34,17 @@ export default async function ActivityPage() {
   if (!canSee(viewer.roles, 'activity')) notFound();
   const cfg = getConfig();
   const db = await getDb();
-  const [runs, switched, transfersRegister, transfersPid, transfersDrawings, transfersPack, transfersIf, transfersCe, mirrored, mirroredPid, mirroredDrawings, mirroredD4, vaultSyncs] = await Promise.all([
+  const [runs, switched, transfersRegister, transfersPid, transfersDrawings, transfersParts, transfersBom, transfersPack, transfersIf, transfersCe, mirrored, mirroredPid, mirroredDrawings, mirroredParts, mirroredBom, mirroredD4, vaultSyncs] = await Promise.all([
     lastSyncRuns(db, 20), db.select().from(objectSwitchovers), transferRunsOf(db, 'register'), transferRunsOf(db, 'pid'), transferRunsOf(db, 'drawings'),
-    transferRunsOf(db, 'pack'), transferRunsOf(db, 'interfaces'), transferRunsOf(db, 'ce'),
-    mirroredRegisterCount(db), mirroredPidCount(db), mirroredDrawingsCount(db), mirroredDelivery4Counts(db), lastVaultSyncs(db, 10),
+    transferRunsOf(db, 'parts'), transferRunsOf(db, 'bom'), transferRunsOf(db, 'pack'), transferRunsOf(db, 'interfaces'), transferRunsOf(db, 'ce'),
+    mirroredRegisterCount(db), mirroredPidCount(db), mirroredDrawingsCount(db), mirroredPartsCount(db), mirroredBomCount(db), mirroredDelivery4Counts(db), lastVaultSyncs(db, 10),
   ]);
-  const transfers = [...transfersRegister, ...transfersPid, ...transfersDrawings, ...transfersPack, ...transfersIf, ...transfersCe].sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()).slice(0, 10);
+  const transfers = [...transfersRegister, ...transfersPid, ...transfersDrawings, ...transfersParts, ...transfersBom, ...transfersPack, ...transfersIf, ...transfersCe].sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()).slice(0, 10);
   const registerHeld = switched.some((x) => x.object === 'register');
   const pidHeld = switched.some((x) => x.object === 'pid');
   const drawingsHeld = switched.some((x) => x.object === 'drawings');
+  const partsHeld = switched.some((x) => x.object === 'parts');
+  const bomHeld = switched.some((x) => x.object === 'bom');
   const packHeld = switched.some((x) => x.object === 'pack');
   const ifHeld = switched.some((x) => x.object === 'interfaces');
   const ceHeld = switched.some((x) => x.object === 'ce');
@@ -51,6 +55,7 @@ export default async function ActivityPage() {
     if (variable === 'INGENIUM_CODEX') return t(MODE_LABEL[cfg.connectors.codex]);
     if (variable === 'INGENIUM_VIGIE') return t(MODE_LABEL[cfg.connectors.vigie]);
     if (variable === 'INGENIUM_PDM') return t(MODE_LABEL[cfg.connectors.pdm]);
+    if (variable === 'INGENIUM_MODULUS') return t(MODE_LABEL[cfg.connectors.modulus]);
     if (variable === 'CODEX_DOCUMENTS_TOKEN') return cfg.connectors.codex === 'simulation' ? t(MODE_LABEL.simulation) : cfg.connectors.codex === 'views' && cfg.codex.depositConfigured ? t('On') : t('Off');
     if (variable === 'INGENIUM_ACCESS_FROM_CLAVIS') return process.env.INGENIUM_ACCESS_FROM_CLAVIS === 'on' ? t('On') : t('Off');
     if (variable === 'MATRIX_URL') return process.env.MATRIX_URL ? t('On') : t('Off');
@@ -82,7 +87,7 @@ export default async function ActivityPage() {
         </Table>
       </SectionCard>
       <SectionCard title={t('Switch-over from Keystone')} hint={t('One source per object: Keystone until its switch-over, Ingenium afterwards (docs/spec/06)')}
-        actions={admin && (!registerHeld || !pidHeld || !drawingsHeld || !packHeld || !ifHeld || !ceHeld) && cfg.connectors.keystone !== 'off' ? (
+        actions={admin && (!registerHeld || !pidHeld || !drawingsHeld || !partsHeld || !bomHeld || !packHeld || !ifHeld || !ceHeld) && cfg.connectors.keystone !== 'off' ? (
           <>
             {!registerHeld && <ActionButton run={dryRunRegisterTransferAction} label="Dry run of the register" done="Dry run recorded" />}
             {!registerHeld && <ActionButton run={applyRegisterTransferAction} label="Switch the register over" done="Register held by Ingenium" variant="primary" />}
@@ -90,6 +95,10 @@ export default async function ActivityPage() {
             {!pidHeld && <ActionButton run={applyPidTransferAction} label="Switch the P&ID over" done="P&ID held by Ingenium" variant="primary" />}
             {!drawingsHeld && <ActionButton run={dryRunDrawingsTransferAction} label="Dry run of the drawings" done="Dry run recorded" />}
             {!drawingsHeld && <ActionButton run={applyDrawingsTransferAction} label="Switch the drawings over" done="Drawings held by Ingenium" variant="primary" />}
+            {!partsHeld && <ActionButton run={dryRunPartsTransferAction} label="Dry run of the parts" done="Dry run recorded" />}
+            {!partsHeld && <ActionButton run={applyPartsTransferAction} label="Switch the parts over" done="Parts held by Ingenium" variant="primary" />}
+            {!bomHeld && <ActionButton run={dryRunBomTransferAction} label="Dry run of the BOMs" done="Dry run recorded" />}
+            {!bomHeld && partsHeld && <ActionButton run={applyBomTransferAction} label="Switch the BOMs over" done="BOMs held by Ingenium" variant="primary" />}
             {!packHeld && <ActionButton run={dryRunPackTransferAction} label="Dry run of the pack" done="Dry run recorded" />}
             {!packHeld && <ActionButton run={applyPackTransferAction} label="Switch the pack over" done="Engineering pack held by Ingenium" variant="primary" />}
             {!ifHeld && <ActionButton run={dryRunInterfacesTransferAction} label="Dry run of the interfaces" done="Dry run recorded" />}
@@ -108,7 +117,7 @@ export default async function ActivityPage() {
                 <tr key={o}>
                   <Td>{t(TRANSFER_OBJECT_LABEL[o])}</Td>
                   <Td nowrap><Tag size="xs" tone={sw ? 'accent' : 'outline'}>{sw ? 'Ingenium' : 'Keystone'}</Tag></Td>
-                  <Td nowrap>{sw ? `${fmtInstant(sw.switchedAt, lang)} · ${sw.byName}` : o === 'register' ? `${mirrored} ${t('deliverables mirrored from Keystone')}` : o === 'pid' ? `${mirroredPid} ${t('tags mirrored from Keystone')}` : o === 'drawings' ? `${mirroredDrawings} ${t('drawings mirrored from Keystone')}` : o === 'pack' ? `${mirroredD4.pack} ${t('equipments mirrored from Keystone')}` : o === 'interfaces' ? `${mirroredD4.interfaces} ${t('interfaces mirrored from Keystone')}` : o === 'ce' ? `${mirroredD4.ce} ${t('CE files mirrored from Keystone')}` : t('Later lot')}</Td>
+                  <Td nowrap>{sw ? `${fmtInstant(sw.switchedAt, lang)} · ${sw.byName}` : o === 'register' ? `${mirrored} ${t('deliverables mirrored from Keystone')}` : o === 'pid' ? `${mirroredPid} ${t('tags mirrored from Keystone')}` : o === 'drawings' ? `${mirroredDrawings} ${t('drawings mirrored from Keystone')}` : o === 'parts' ? `${mirroredParts} ${t('parts mirrored from Keystone')}` : o === 'bom' ? `${mirroredBom} ${t('BOM lines mirrored from Keystone')}` : o === 'pack' ? `${mirroredD4.pack} ${t('equipments mirrored from Keystone')}` : o === 'interfaces' ? `${mirroredD4.interfaces} ${t('interfaces mirrored from Keystone')}` : o === 'ce' ? `${mirroredD4.ce} ${t('CE files mirrored from Keystone')}` : t('Later lot')}</Td>
                 </tr>
               );
             })}

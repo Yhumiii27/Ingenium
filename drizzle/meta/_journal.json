@@ -68,15 +68,29 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1796121136369,
-      "tag": "0009_delivery4",
+      "when": 1796121154232,
+      "tag": "0009_parts_bom",
       "breakpoints": true
     },
     {
       "idx": 10,
       "version": "7",
-      "when": 1796121137044,
-      "tag": "0010_delivery4_triggers",
+      "when": 1796121689798,
+      "tag": "0010_parts_bom_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796122907757,
+      "tag": "0011_delivery4",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796122908452,
+      "tag": "0012_delivery4_triggers",
       "breakpoints": true
     }
   ]

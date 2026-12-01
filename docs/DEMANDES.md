@@ -135,6 +135,18 @@
   `donnees` : plan `numero`, `titre`, `article`, `revision`, `etat` (`wip`, `under_review`, `released`, `obsolete` ou les libellés
   de Keystone), `chemin`, `depose_par`, `depose_le`, `eco`, `formats` (« SLDDRW · PDF »), `pdm_id` ; révision passée `plan`,
   `revision`, `etat`, `depose_le`, `eco`. Ligne hors format, d'un plan inconnu ou d'un projet non publié : refusée avec son motif.
+- **Forme attendue de `pub_reprise_articles`** (livraison 3 d'Ingenium, 1er décembre 2026 ; lue par `planPartsTransfer`,
+  `src/domain/parts.ts`) : colonnes `nature` (`article`, `equivalent`, `structure`), `keystone_id`, `donnees` (jsonb). Clés de
+  `donnees` : article `ref`, `name`, `revision`, `status`, `part_type`, `make_buy` (codes ou libellés de Keystone), `unit`,
+  `hs_code`, `hs_non_applicable`, `export_restriction`, `export_verifie`, `fabricant`, `ref_fabricant`, `delai_semaines`,
+  `usure_rechange` (`PU`, `PR`), `famille`, `matiere`, `masse_kg`, `note_technique` — jamais un prix ; équivalent `article`,
+  `equivalent`, `type` (`equivalent` ou `remplacement`), `note` ; structure `parent`, `enfant`, `quantite`, `position`, `note`. Une
+  ligne hors format, en double, vers un article inconnu ou qui ferait un cycle est refusée avec son motif. Tant que la vue n'existe
+  pas, Ingenium lit les articles dans `keystone.pub_articles` (six colonnes seulement).
+- **Forme attendue de `pub_reprise_nomenclatures`** (livraison 3 ; lue par `planBomTransfer`, `src/domain/bom.ts`) : colonnes
+  `nature` (`ligne`), `projet_code`, `keystone_id`, `donnees` avec `article`, `quantite` (pour tout le projet, comme
+  `project_bom_lines`), `perimetre` (`Keystone`, `Overlay`, `Client`), `activite`, `equipement` (`EQ-01`, nul = commun au projet),
+  `parent`, `note`. Ingenium en fait la révision A de la nomenclature de chaque équipement, quantités par unité de l'équipement.
 - **Forme attendue de `pub_reprise_pack`, `pub_reprise_interfaces` et `pub_reprise_ce`** (livraison 4 d'Ingenium, 1er décembre
   2026 ; lues par `planPackTransfer`, `planInterfacesTransfer`, `planCeTransfer`) : mêmes colonnes ; natures et clés de `donnees`
   au § 4 de `docs/DELIVERY-4.md` (pack : `liste_type`, `equipement`, `type_document` ; interfaces : `interface`, `point` ; CE :
@@ -146,7 +158,10 @@
 
 - **Dépôt** : `Yhumiii27/Keystone`.
 - **Demande** : requête de référence de `keystone.pub_equipements_projet` (projet, référence d'équipement, type de machine,
-  quantité, position, code catalogue Modulus si connu, `maj_le`), lecteur `ingenium_app` (et `vigie_app` si utile).
+  quantité, position, code catalogue Modulus si connu, `maj_le`), lecteur `ingenium_app` (et `vigie_app` si utile). Colonnes lues
+  par Ingenium depuis la livraison 3 (`src/server/integrations/keystone/equipments.ts`) : `projet_code`, `ref` (`EQ-01`),
+  `type_machine`, `quantite`, `libelle`, `position`, `code_catalogue` (code machine de Modulus : il relie l'équipement à la ligne
+  de la BOM vendue, ING-53) — d'après `project_equipments` (R-185).
 - **Raison** : R-185, chaque ligne de nomenclature, repère et livrable d'Ingenium se rattache à un équipement.
 - **Sans elle** : Ingenium ne sait pas à quel équipement se rattache une ligne ; nomenclature multi-équipements
   impossible.
@@ -210,6 +225,11 @@
      `ingenium_app` appelant de `vigie.pub_creer_demande_modification` (aujourd'hui pour Codex), avec `source = 'ingenium'`
      et `part_ref` / `keystone_project_code`, soit une nouvelle fonction `vigie.pub_demander_modification` ;
   3. lien profond « Ouvrir dans Ingenium » depuis un article d'ECO (adresse `INGENIUM_URL/reference/parts/<ref>`).
+  Depuis la livraison 3, Ingenium appelle `vigie.pub_creer_demande_modification(p_id_externe, 'modification', <référence
+  ART-…>, motif, description, <identifiant de la personne>, <nom>, NULL, NULL, horodatage)` (mode `INGENIUM_VIGIE=views`,
+  `src/server/integrations/vigie/ecr.ts`) : la fonction n'admet aujourd'hui que `codex_app` et un document de Codex ; il faut
+  admettre `ingenium_app` (outil `ingenium`) et une référence d'article en `p_document` (ou une fonction dédiée de même forme).
+  En attendant, la demande reste « en attente d'envoi » et la tâche `vigie-outbox` la renvoie.
 - **Raison** : ING-13 — Vigie garde les ECO ; la clé du responsable ingénierie se donne dans son outil.
 - **Sans elle** : la clé « englead » reste dans Keystone, et les ingénieurs ouvrent Vigie pour toute demande.
 
@@ -223,9 +243,10 @@
   `ingenium.pub_taches` (contrat `norma/contrats/taches-v1.md`, réuni dans `matrix.pub_taches`) — les requêtes de référence de
   `pub_journal`, `pub_taches` et `pub_avancement_ingenierie` sont prêtes depuis le lot 2a, celle de `ingenium.pub_couverture_pid`
   (couverture P&ID par feuille, lue par Keystone sur la fiche projet) depuis le lot 2b, celle de `ingenium.pub_plans` (miroir des
-  plans du coffre, lue par Keystone et Vigie) depuis le lot 2c, celles de `ingenium.pub_pack_ingenierie` (exactement les colonnes de
-  `keystone.pub_pack_ingenierie`, contrat K-08, lecteur `arche_app`) et de `ingenium.pub_dossiers_ce` (dossiers CE par équipement,
-  lecteur `keystone_app`, ING-66) depuis la livraison 4 ; liens de lecture : `keystone_app`, `vigie_app`, `modulus_app`,
+  plans du coffre, lue par Keystone et Vigie) depuis le lot 2c, celles de `ingenium.pub_articles`, `pub_structures_articles` et
+  `pub_nomenclatures` depuis la livraison 3 (colonnes de Keystone d'abord, même ordre, puis les nouvelles en fin), celles de `ingenium.pub_pack_ingenierie` (exactement les
+  colonnes de `keystone.pub_pack_ingenierie`, contrat K-08, lecteur `arche_app`) et de `ingenium.pub_dossiers_ce` (dossiers CE par
+  équipement, lecteur `keystone_app`, ING-66) depuis la livraison 4 ; liens de lecture : `keystone_app`, `vigie_app`, `modulus_app`,
   `vector_app`, `arche_app` selon la vue (`PERIMETRE.md` § 5.1) ; lien d'exécution `ingenium_app` →
   `vigie.pub_signaler_avancement_eco` (et la fonction de demande, DI-V1).
 - **Raison** : Matrix possède les vues `pub_` (M-18).
@@ -251,9 +272,13 @@
 
 - **Dépôt** : `Yhumiii27/modulus`.
 - **Demande** :
-  1. (si ING-08 = défaut) lecteur `ingenium_app` de `modulus.pub_budgets_configurations` ou d'une vue
-     `modulus.pub_bom_configurations_vendues` sans budget (BOM figée de la configuration vendue, par article et quantité),
-     pour amorcer la nomenclature d'ingénierie d'un projet ;
+  1. (ING-08 décidée par défaut) une vue `modulus.pub_bom_configurations_vendues` **sans budget ni prix** (BOM figée de la
+     configuration vendue), lecteur `ingenium_app`, une ligne par article d'une ligne vendue : `configuration_ref`, `version`,
+     `en_vigueur`, `projet_code`, `ligne`, `machine_code`, `quantite_machines`, `article`, `designation`, `quantite` (pour la
+     ligne, toutes machines comprises), `unite`, `origine` (code de l'option, nul pour la BOM de base), `maj_le` — d'après le
+     `bom` de chaque ligne de `sold_configurations.content` (requête proche de `PUB_BUDGETS_CONFIGURATIONS`, sans ses colonnes de
+     budget et de prix). Lue par Ingenium depuis la livraison 3 (`src/server/integrations/modulus/sold-bom.ts`, mode
+     `INGENIUM_MODULUS`) pour amorcer la nomenclature d'un équipement et calculer l'écart ;
   2. en phase 3, bascule de `keystone.pub_articles` vers `ingenium.pub_articles` (D-5 : « un article manquant se crée dans
      Keystone » devient « … dans Ingenium ») et lecture des structures par `ingenium.pub_structures_articles`.
 - **Raison** : la nomenclature d'un projet part de ce qui a été vendu ; le référentiel technique change de propriétaire.

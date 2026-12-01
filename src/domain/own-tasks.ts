@@ -79,6 +79,13 @@ export interface TaskFree {
   projectConfidential: boolean;
 }
 
+/** The technical reference once held by Ingenium (delivery 3): the parts not validated, and who validates them. */
+export interface TaskReference {
+  parts: readonly { ref: string; revision: string | null; status: string; gaps: number; createdByEmail: string | null }[];
+  /** E-mails of the engineering leads (the lead activity on a project's team published by Keystone). */
+  leads: readonly string[];
+}
+
 export interface OwnTask {
   taskId: string;
   recipientEmail: string;
@@ -111,7 +118,7 @@ const emailsOf = (team: readonly TaskMember[], pick: (m: TaskMember) => boolean)
  * lists to generate or stale to those of their discipline; a frozen deliverable is an approval of the project's engineering
  * leads (propose the release, ING-20); a free task to its assignee.
  */
-export function computeOwnTasks(projects: readonly TaskProject[], free: readonly TaskFree[], now: Date, today: string = now.toISOString().slice(0, 10)): OwnTask[] {
+export function computeOwnTasks(projects: readonly TaskProject[], free: readonly TaskFree[], now: Date, reference?: TaskReference, today: string = now.toISOString().slice(0, 10)): OwnTask[] {
   const out: OwnTask[] = [];
   for (const p of projects) {
     const base = { sensitive: p.confidential, projectCode: p.code };
@@ -193,6 +200,23 @@ export function computeOwnTasks(projects: readonly TaskProject[], free: readonly
           priority: next.kind === 'release' ? 'haute' : 'normale', actions: ['ouvrir'], version: `${next.kind}:${next.state}`,
         });
     }
+  }
+  // Delivery 3, once Ingenium holds the parts: a part not validated with nothing missing is an approval of the engineering leads
+  // (validate it); a part with data missing is a task of whoever created it in Ingenium (complete it).
+  for (const part of reference?.parts ?? []) {
+    if (part.status !== 'not_validated') continue;
+    const base = { sensitive: false, projectCode: null, path: `/reference/parts/${encodeURIComponent(part.ref)}`, objectRef: part.ref, dueOn: null, priority: 'normale' as const, actions: ['ouvrir'] as TaskAction[] };
+    if (!part.gaps)
+      for (const email of reference!.leads)
+        out.push({
+          ...base, taskId: `article-validation:${part.ref}:${part.revision ?? '-'}`, recipientEmail: email, nature: 'approbation', type: 'part_to_validate',
+          typeLabel: 'Article à valider', typeLabelEn: 'Part to validate', title: `${part.ref} rév. ${part.revision ?? '—'} à valider`, state: 'a_faire', version: part.revision ?? '-',
+        });
+    else if (part.createdByEmail)
+      out.push({
+        ...base, taskId: `article-completer:${part.ref}`, recipientEmail: part.createdByEmail, nature: 'tache', type: 'part_to_complete', typeLabel: 'Article à compléter',
+        typeLabelEn: 'Part to complete', title: `${part.ref} : ${part.gaps} donnée${part.gaps > 1 ? 's' : ''} à compléter avant validation`, state: 'a_faire', version: String(part.gaps),
+      });
   }
   // Delivery 4: an interface not received within INTERFACE_NOTICE_DAYS of its need date (its owner, else the engineers of its
   // side), an open finding of a design review (its owner), a held review whose major findings are handled (an approval of the

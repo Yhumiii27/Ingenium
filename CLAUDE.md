@@ -71,12 +71,28 @@ technical file. It is built by taking the engineering elements out of Keystone (
   `keystone.pub_reprise_plans` until the switch-over, then the PDM connector `src/server/integrations/pdm/`, `INGENIUM_PDM` off |
   simulation, job `pdm-sync`; page `/reference/drawings`, a confidential project's drawings seen by its team and Keystone's portfolio director; reference query `pub_plans`). Migrations 0007–0008. New questions
   ING-42 to ING-47 (`docs/DELIVERY-2.md` § 12).
+- **Delivery 3 (technical reference and engineering BOM) is built** (1 Dec 2026, owner: « priorise le dev et rapatriement vers
+  Ingenium, que l'outil soit représentatif et fonctionnel rapidement »; `docs/DELIVERY-3.md`, defaults of ING-06, ING-07, ING-08,
+  ING-13, ING-17 applied, new questions ING-48 to ING-53): pure rules `src/domain/parts.ts` (validation gaps, statuses — outdated /
+  obsolete only on an ECO of Vigie —, revisions, structures without cycle, XML numbering file ING-D5 and next free number) and
+  `src/domain/bom.ts` (one BOM per equipment of the project, R-185; revisions, a released one frozen; quantities per unit; gap with
+  the BOM sold in Modulus and comparison of revisions computed, never stored); tables `src/server/db/schema/parts.ts` (`parts`,
+  `part_revisions`, `part_equivalents`, `assembly_links`, `ecr_requests`, `equipment_mirror`) and `bom.ts` (`bom_revisions`,
+  `bom_lines`), migrations 0009–0010 (triggers: held part never deleted, reference stable, history append-only, released BOM
+  frozen). Same transfer pattern: Keystone's mirror (keystone.pub_reprise_articles, else pub_articles; pub_reprise_nomenclatures;
+  equipments keystone.pub_equipements_projet, DI-K3) until each switch-over (parts first, then BOMs), then Ingenium writes; the
+  demo seed applies both (ING-48). The P&ID, the drawings and `pub_couverture_pid` read `parts` (`part_mirror` is no longer read).
+  Modulus connector `src/server/integrations/modulus/sold-bom.ts` (`INGENIUM_MODULUS`, DI-O1), Vigie outbox
+  `src/server/integrations/vigie/ecr.ts` (`INGENIUM_VIGIE`, DI-V1, job `vigie-outbox`), workload read in keystone.pub_affectations
+  (ING-17, project screen « Workload »); screens `/reference/parts` (+ sheet `/reference/parts/[ref]`), `/structures`, `/spares`,
+  `/changes`, `/projects/[code]/bom`; tasks « Article à valider » / « Article à compléter »; reference queries `pub_articles`,
+  `pub_structures_articles`, `pub_nomenclatures` (Keystone's columns first, same order).
 - **Delivery 4 (engineering pack, interfaces, CE technical file, design reviews) is built** (1 Dec 2026, owner: « priorise le dev
   et rapatriement vers Ingenium »; `docs/DELIVERY-4.md`, defaults of ING-10, ING-11, ING-12, ING-14, ING-15 applied, new questions
   ING-60 to ING-69): pure rules `src/domain/pack.ts` (families of contract K-08, standard list per machine type, completeness from
   the register's deliverables), `interfaces.ts` (`IF-nn`, due state, steps), `ce.ts` (one file per equipment, Annex III / IV
   headings, readiness, switch-over not before 21 Jan 2027 in production, ING-62), `reviews.ts`, `safety-studies.ts`; tables
-  `src/server/db/schema/delivery4.ts` (migrations 0009–0010); pack, interfaces and CE files follow « one source per object »
+  `src/server/db/schema/delivery4.ts` (migrations 0011–0012); pack, interfaces and CE files follow « one source per object »
   (Keystone's mirror of `keystone.pub_reprise_pack` / `pub_reprise_interfaces` / `pub_reprise_ce` until each switch-over,
   `src/server/integrations/keystone/delivery4.ts`; the demo seed applies them, ING-63); design reviews are Ingenium's only; Vigie's
   studies read in `vigie.pub_etudes_securite` (`INGENIUM_VIGIE`, `src/server/integrations/vigie/studies.ts`); Server Functions

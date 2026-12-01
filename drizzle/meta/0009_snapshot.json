@@ -1,5 +1,5 @@
 {
-  "id": "c851bd41-5406-4104-9c55-0c776d6baad5",
+  "id": "a99c941a-6498-465a-9dc4-e9c8a953bff6",
   "prevId": "6e0cc03f-45b9-4c1d-ac22-819885cf9835",
   "version": "7",
   "dialect": "postgresql",
@@ -564,6 +564,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "stage": {
+          "name": "stage",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -572,6 +578,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "project_mirror_stage_check": {
+          "name": "project_mirror_stage_check",
+          "value": "\"ingenium\".\"project_mirror\".\"stage\" is null or \"ingenium\".\"project_mirror\".\"stage\" ~ '^[a-z][a-z_]{1,39}$'"
+        },
         "project_mirror_code_check": {
           "name": "project_mirror_code_check",
           "value": "\"ingenium\".\"project_mirror\".\"code\" ~ '^[A-Z]{3}-[0-9]{3}$'"
@@ -4085,364 +4095,25 @@
       },
       "isRLSEnabled": false
     },
-    "ingenium.ce_file_items": {
-      "name": "ce_file_items",
+    "ingenium.assembly_links": {
+      "name": "assembly_links",
       "schema": "ingenium",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "file_id": {
-          "name": "file_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
+        "parent_ref": {
+          "name": "parent_ref",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "code": {
-          "name": "code",
+        "child_ref": {
+          "name": "child_ref",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "codex_ref": {
-          "name": "codex_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deliverable": {
-          "name": "deliverable",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_by_name": {
-          "name": "updated_by_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "ce_file_items_file_id_ce_files_id_fk": {
-          "name": "ce_file_items_file_id_ce_files_id_fk",
-          "tableFrom": "ce_file_items",
-          "tableTo": "ce_files",
-          "schemaTo": "ingenium",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "ce_file_items_unique": {
-          "name": "ce_file_items_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "file_id",
-            "kind",
-            "code"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "ce_file_items_kind_check": {
-          "name": "ce_file_items_kind_check",
-          "value": "\"ingenium\".\"ce_file_items\".\"kind\" in ('ehsr', 'techfile')"
-        },
-        "ce_file_items_status_check": {
-          "name": "ce_file_items_status_check",
-          "value": "(\"ingenium\".\"ce_file_items\".\"kind\" = 'ehsr' and \"ingenium\".\"ce_file_items\".\"status\" in ('todo', 'applies', 'met', 'na')) or (\"ingenium\".\"ce_file_items\".\"kind\" = 'techfile' and \"ingenium\".\"ce_file_items\".\"status\" in ('todo', 'done', 'na'))"
-        },
-        "ce_file_items_codex_check": {
-          "name": "ce_file_items_codex_check",
-          "value": "\"ingenium\".\"ce_file_items\".\"codex_ref\" is null or \"ingenium\".\"ce_file_items\".\"codex_ref\" ~ '^[A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3}$'"
-        },
-        "ce_file_items_deliverable_check": {
-          "name": "ce_file_items_deliverable_check",
-          "value": "\"ingenium\".\"ce_file_items\".\"deliverable\" is null or \"ingenium\".\"ce_file_items\".\"deliverable\" ~ '^[A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3}$'"
-        },
-        "ce_file_items_note_check": {
-          "name": "ce_file_items_note_check",
-          "value": "\"ingenium\".\"ce_file_items\".\"note\" is null or btrim(\"ingenium\".\"ce_file_items\".\"note\") <> ''"
-        },
-        "ce_file_items_by_check": {
-          "name": "ce_file_items_by_check",
-          "value": "btrim(\"ingenium\".\"ce_file_items\".\"updated_by_name\") <> ''"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "ingenium.ce_files": {
-      "name": "ce_files",
-      "schema": "ingenium",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "project_code": {
-          "name": "project_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "equipment_ref": {
-          "name": "equipment_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "regime": {
-          "name": "regime",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "route": {
-          "name": "route",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "standards": {
-          "name": "standards",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "risk_assessment_ref": {
-          "name": "risk_assessment_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "instructions_ref": {
-          "name": "instructions_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "declaration_ref": {
-          "name": "declaration_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "declaration_signatory": {
-          "name": "declaration_signatory",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "declaration_on": {
-          "name": "declaration_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ce_marking_on": {
-          "name": "ce_marking_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "placed_on_market_on": {
-          "name": "placed_on_market_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "keystone_id": {
-          "name": "keystone_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "imported_at": {
-          "name": "imported_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "row_version": {
-          "name": "row_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "ce_files_unique": {
-          "name": "ce_files_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "project_code",
-            "equipment_ref"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "ce_files_project_check": {
-          "name": "ce_files_project_check",
-          "value": "\"ingenium\".\"ce_files\".\"project_code\" ~ '^[A-Z]{3}-[0-9]{3}$'"
-        },
-        "ce_files_equipment_check": {
-          "name": "ce_files_equipment_check",
-          "value": "btrim(\"ingenium\".\"ce_files\".\"equipment_ref\") <> ''"
-        },
-        "ce_files_regime_check": {
-          "name": "ce_files_regime_check",
-          "value": "\"ingenium\".\"ce_files\".\"regime\" is null or \"ingenium\".\"ce_files\".\"regime\" in ('machinery', 'partly_completed')"
-        },
-        "ce_files_category_check": {
-          "name": "ce_files_category_check",
-          "value": "\"ingenium\".\"ce_files\".\"category\" is null or \"ingenium\".\"ce_files\".\"category\" in ('not_listed', 'annex_i_a', 'annex_i_b')"
-        },
-        "ce_files_route_check": {
-          "name": "ce_files_route_check",
-          "value": "\"ingenium\".\"ce_files\".\"route\" is null or \"ingenium\".\"ce_files\".\"route\" in ('module_a', 'module_b_c', 'module_h', 'module_g')"
-        },
-        "ce_files_risk_check": {
-          "name": "ce_files_risk_check",
-          "value": "\"ingenium\".\"ce_files\".\"risk_assessment_ref\" is null or \"ingenium\".\"ce_files\".\"risk_assessment_ref\" ~ '^[A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3}$'"
-        },
-        "ce_files_instructions_check": {
-          "name": "ce_files_instructions_check",
-          "value": "\"ingenium\".\"ce_files\".\"instructions_ref\" is null or \"ingenium\".\"ce_files\".\"instructions_ref\" ~ '^[A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3}$'"
-        },
-        "ce_files_declaration_check": {
-          "name": "ce_files_declaration_check",
-          "value": "\"ingenium\".\"ce_files\".\"declaration_ref\" is null or \"ingenium\".\"ce_files\".\"declaration_ref\" ~ '^[A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3}$'"
-        },
-        "ce_files_signatory_check": {
-          "name": "ce_files_signatory_check",
-          "value": "\"ingenium\".\"ce_files\".\"declaration_signatory\" is null or btrim(\"ingenium\".\"ce_files\".\"declaration_signatory\") <> ''"
-        },
-        "ce_files_declared_check": {
-          "name": "ce_files_declared_check",
-          "value": "\"ingenium\".\"ce_files\".\"declaration_on\" is null or \"ingenium\".\"ce_files\".\"declaration_ref\" is not null"
-        },
-        "ce_files_marking_check": {
-          "name": "ce_files_marking_check",
-          "value": "\"ingenium\".\"ce_files\".\"ce_marking_on\" is null or \"ingenium\".\"ce_files\".\"declaration_on\" is not null"
-        },
-        "ce_files_source_check": {
-          "name": "ce_files_source_check",
-          "value": "\"ingenium\".\"ce_files\".\"source\" in ('keystone', 'simulation', 'ingenium')"
-        },
-        "ce_files_version_check": {
-          "name": "ce_files_version_check",
-          "value": "\"ingenium\".\"ce_files\".\"row_version\" >= 1"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "ingenium.ce_requirements": {
-      "name": "ce_requirements",
-      "schema": "ingenium",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
+        "quantity": {
+          "name": "quantity",
+          "type": "numeric(12, 3)",
           "primaryKey": false,
           "notNull": true
         },
@@ -4452,170 +4123,17 @@
           "primaryKey": false,
           "notNull": true
         },
-        "active": {
-          "name": "active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "is_default": {
-          "name": "is_default",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "ce_requirements_unique": {
-          "name": "ce_requirements_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "kind",
-            "code"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "ce_requirements_kind_check": {
-          "name": "ce_requirements_kind_check",
-          "value": "\"ingenium\".\"ce_requirements\".\"kind\" in ('ehsr', 'techfile')"
-        },
-        "ce_requirements_code_check": {
-          "name": "ce_requirements_code_check",
-          "value": "(\"ingenium\".\"ce_requirements\".\"kind\" = 'ehsr' and \"ingenium\".\"ce_requirements\".\"code\" ~ '^[0-9]{1,2}(\\.[0-9]{1,2}){0,3}$') or (\"ingenium\".\"ce_requirements\".\"kind\" = 'techfile' and \"ingenium\".\"ce_requirements\".\"code\" ~ '^[a-z][a-z0-9_]{0,39}$')"
-        },
-        "ce_requirements_title_check": {
-          "name": "ce_requirements_title_check",
-          "value": "btrim(\"ingenium\".\"ce_requirements\".\"title\") <> ''"
-        },
-        "ce_requirements_position_check": {
-          "name": "ce_requirements_position_check",
-          "value": "\"ingenium\".\"ce_requirements\".\"position\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "ingenium.design_reviews": {
-      "name": "design_reviews",
-      "schema": "ingenium",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "project_code": {
-          "name": "project_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "planned_on": {
-          "name": "planned_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "held_on": {
-          "name": "held_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "chair_name": {
-          "name": "chair_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "chair_email": {
-          "name": "chair_email",
+        "note": {
+          "name": "note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "equipment_ref": {
-          "name": "equipment_ref",
+        "by_name": {
+          "name": "by_name",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
-        },
-        "deliverables": {
-          "name": "deliverables",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "conclusion": {
-          "name": "conclusion",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_by_name": {
-          "name": "closed_by_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "row_version": {
           "name": "row_version",
@@ -4639,147 +4157,12 @@
           "default": "now()"
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "design_reviews_unique": {
-          "name": "design_reviews_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "project_code",
-            "number"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "design_reviews_project_check": {
-          "name": "design_reviews_project_check",
-          "value": "\"ingenium\".\"design_reviews\".\"project_code\" ~ '^[A-Z]{3}-[0-9]{3}$'"
-        },
-        "design_reviews_number_check": {
-          "name": "design_reviews_number_check",
-          "value": "\"ingenium\".\"design_reviews\".\"number\" ~ '^REV-[0-9]{2,3}$'"
-        },
-        "design_reviews_kind_check": {
-          "name": "design_reviews_kind_check",
-          "value": "\"ingenium\".\"design_reviews\".\"kind\" in ('preliminary', 'detailed', 'pid')"
-        },
-        "design_reviews_title_check": {
-          "name": "design_reviews_title_check",
-          "value": "btrim(\"ingenium\".\"design_reviews\".\"title\") <> ''"
-        },
-        "design_reviews_status_check": {
-          "name": "design_reviews_status_check",
-          "value": "\"ingenium\".\"design_reviews\".\"status\" in ('planned', 'held', 'closed', 'cancelled')"
-        },
-        "design_reviews_held_check": {
-          "name": "design_reviews_held_check",
-          "value": "\"ingenium\".\"design_reviews\".\"status\" not in ('held', 'closed') or \"ingenium\".\"design_reviews\".\"held_on\" is not null"
-        },
-        "design_reviews_closed_check": {
-          "name": "design_reviews_closed_check",
-          "value": "(\"ingenium\".\"design_reviews\".\"status\" = 'closed') = (\"ingenium\".\"design_reviews\".\"closed_at\" is not null) and (\"ingenium\".\"design_reviews\".\"closed_at\" is null or (\"ingenium\".\"design_reviews\".\"conclusion\" is not null and \"ingenium\".\"design_reviews\".\"closed_by_name\" is not null))"
-        },
-        "design_reviews_reason_check": {
-          "name": "design_reviews_reason_check",
-          "value": "(\"ingenium\".\"design_reviews\".\"status\" <> 'cancelled' or \"ingenium\".\"design_reviews\".\"reason\" is not null) and \"ingenium\".\"design_reviews\".\"reason\" is null or btrim(\"ingenium\".\"design_reviews\".\"reason\") <> ''"
-        },
-        "design_reviews_chair_check": {
-          "name": "design_reviews_chair_check",
-          "value": "btrim(\"ingenium\".\"design_reviews\".\"chair_name\") <> ''"
-        },
-        "design_reviews_email_check": {
-          "name": "design_reviews_email_check",
-          "value": "\"ingenium\".\"design_reviews\".\"chair_email\" is null or \"ingenium\".\"design_reviews\".\"chair_email\" ~ '^[^@\\s]+@[^@\\s]+$'"
-        },
-        "design_reviews_equipment_check": {
-          "name": "design_reviews_equipment_check",
-          "value": "\"ingenium\".\"design_reviews\".\"equipment_ref\" is null or btrim(\"ingenium\".\"design_reviews\".\"equipment_ref\") <> ''"
-        },
-        "design_reviews_deliverables_check": {
-          "name": "design_reviews_deliverables_check",
-          "value": "array_to_string(\"ingenium\".\"design_reviews\".\"deliverables\", ',') ~ '^([A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3}(,[A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3})*)?$'"
-        },
-        "design_reviews_conclusion_check": {
-          "name": "design_reviews_conclusion_check",
-          "value": "\"ingenium\".\"design_reviews\".\"conclusion\" is null or btrim(\"ingenium\".\"design_reviews\".\"conclusion\") <> ''"
-        },
-        "design_reviews_version_check": {
-          "name": "design_reviews_version_check",
-          "value": "\"ingenium\".\"design_reviews\".\"row_version\" >= 1"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "ingenium.interface_points": {
-      "name": "interface_points",
-      "schema": "ingenium",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "interface_id": {
-          "name": "interface_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "raised_on": {
-          "name": "raised_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "raised_by_name": {
-          "name": "raised_by_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "answer": {
-          "name": "answer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_on": {
-          "name": "closed_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_by_name": {
-          "name": "closed_by_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
       "indexes": {
-        "interface_points_interface_idx": {
-          "name": "interface_points_interface_idx",
+        "assembly_links_child_idx": {
+          "name": "assembly_links_child_idx",
           "columns": [
             {
-              "expression": "interface_id",
+              "expression": "child_ref",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4792,340 +4175,294 @@
         }
       },
       "foreignKeys": {
-        "interface_points_interface_id_interfaces_id_fk": {
-          "name": "interface_points_interface_id_interfaces_id_fk",
-          "tableFrom": "interface_points",
-          "tableTo": "interfaces",
+        "assembly_links_parent_ref_parts_ref_fk": {
+          "name": "assembly_links_parent_ref_parts_ref_fk",
+          "tableFrom": "assembly_links",
+          "tableTo": "parts",
           "schemaTo": "ingenium",
           "columnsFrom": [
-            "interface_id"
+            "parent_ref"
           ],
           "columnsTo": [
-            "id"
+            "ref"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "assembly_links_child_ref_parts_ref_fk": {
+          "name": "assembly_links_child_ref_parts_ref_fk",
+          "tableFrom": "assembly_links",
+          "tableTo": "parts",
+          "schemaTo": "ingenium",
+          "columnsFrom": [
+            "child_ref"
+          ],
+          "columnsTo": [
+            "ref"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "assembly_links_parent_ref_child_ref_pk": {
+          "name": "assembly_links_parent_ref_child_ref_pk",
+          "columns": [
+            "parent_ref",
+            "child_ref"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "assembly_links_self_check": {
+          "name": "assembly_links_self_check",
+          "value": "\"ingenium\".\"assembly_links\".\"parent_ref\" <> \"ingenium\".\"assembly_links\".\"child_ref\""
+        },
+        "assembly_links_quantity_check": {
+          "name": "assembly_links_quantity_check",
+          "value": "\"ingenium\".\"assembly_links\".\"quantity\" > 0"
+        },
+        "assembly_links_position_check": {
+          "name": "assembly_links_position_check",
+          "value": "\"ingenium\".\"assembly_links\".\"position\" between 1 and 9999"
+        },
+        "assembly_links_note_check": {
+          "name": "assembly_links_note_check",
+          "value": "\"ingenium\".\"assembly_links\".\"note\" is null or btrim(\"ingenium\".\"assembly_links\".\"note\") <> ''"
+        },
+        "assembly_links_by_check": {
+          "name": "assembly_links_by_check",
+          "value": "btrim(\"ingenium\".\"assembly_links\".\"by_name\") <> ''"
+        },
+        "assembly_links_version_check": {
+          "name": "assembly_links_version_check",
+          "value": "\"ingenium\".\"assembly_links\".\"row_version\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "ingenium.ecr_requests": {
+      "name": "ecr_requests",
+      "schema": "ingenium",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "external_id": {
+          "name": "external_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "part_ref": {
+          "name": "part_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_code": {
+          "name": "project_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "requested_by_name": {
+          "name": "requested_by_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requested_by_user_id": {
+          "name": "requested_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ecr_number": {
+          "name": "ecr_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "last_error": {
+          "name": "last_error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ecr_requests_part_idx": {
+          "name": "ecr_requests_part_idx",
+          "columns": [
+            {
+              "expression": "part_ref",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ecr_requests_part_ref_parts_ref_fk": {
+          "name": "ecr_requests_part_ref_parts_ref_fk",
+          "tableFrom": "ecr_requests",
+          "tableTo": "parts",
+          "schemaTo": "ingenium",
+          "columnsFrom": [
+            "part_ref"
+          ],
+          "columnsTo": [
+            "ref"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "interface_points_text_check": {
-          "name": "interface_points_text_check",
-          "value": "btrim(\"ingenium\".\"interface_points\".\"text\") <> ''"
-        },
-        "interface_points_by_check": {
-          "name": "interface_points_by_check",
-          "value": "btrim(\"ingenium\".\"interface_points\".\"raised_by_name\") <> ''"
-        },
-        "interface_points_closed_check": {
-          "name": "interface_points_closed_check",
-          "value": "(\"ingenium\".\"interface_points\".\"closed_on\" is null) = (\"ingenium\".\"interface_points\".\"answer\" is null) and \"ingenium\".\"interface_points\".\"answer\" is null or btrim(\"ingenium\".\"interface_points\".\"answer\") <> '' and \"ingenium\".\"interface_points\".\"closed_by_name\" is null or btrim(\"ingenium\".\"interface_points\".\"closed_by_name\") <> ''"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "ingenium.interfaces": {
-      "name": "interfaces",
-      "schema": "ingenium",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "project_code": {
-          "name": "project_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "side": {
-          "name": "side",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "other_party": {
-          "name": "other_party",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "data_expected": {
-          "name": "data_expected",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "needed_by": {
-          "name": "needed_by",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "received_on": {
-          "name": "received_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owner_name": {
-          "name": "owner_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owner_email": {
-          "name": "owner_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "equipment_ref": {
-          "name": "equipment_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deliverables": {
-          "name": "deliverables",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "keystone_id": {
-          "name": "keystone_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "imported_at": {
-          "name": "imported_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "row_version": {
-          "name": "row_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "interfaces_unique": {
-          "name": "interfaces_unique",
+        "ecr_requests_external_id_unique": {
+          "name": "ecr_requests_external_id_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "project_code",
-            "number"
+            "external_id"
           ]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "interfaces_project_check": {
-          "name": "interfaces_project_check",
-          "value": "\"ingenium\".\"interfaces\".\"project_code\" ~ '^[A-Z]{3}-[0-9]{3}$'"
+        "ecr_requests_external_check": {
+          "name": "ecr_requests_external_check",
+          "value": "\"ingenium\".\"ecr_requests\".\"external_id\" ~ '^[A-Za-z0-9._-]{1,100}$'"
         },
-        "interfaces_number_check": {
-          "name": "interfaces_number_check",
-          "value": "\"ingenium\".\"interfaces\".\"number\" ~ '^IF-[0-9]{2,3}$'"
+        "ecr_requests_project_check": {
+          "name": "ecr_requests_project_check",
+          "value": "\"ingenium\".\"ecr_requests\".\"project_code\" is null or \"ingenium\".\"ecr_requests\".\"project_code\" ~ '^[A-Z]{3}-[0-9]{3}$'"
         },
-        "interfaces_title_check": {
-          "name": "interfaces_title_check",
-          "value": "btrim(\"ingenium\".\"interfaces\".\"title\") <> ''"
+        "ecr_requests_reason_check": {
+          "name": "ecr_requests_reason_check",
+          "value": "btrim(\"ingenium\".\"ecr_requests\".\"reason\") <> '' and length(\"ingenium\".\"ecr_requests\".\"reason\") <= 2000"
         },
-        "interfaces_side_check": {
-          "name": "interfaces_side_check",
-          "value": "\"ingenium\".\"interfaces\".\"side\" in ('process', 'mechanical', 'electrical', 'automation', 'site')"
+        "ecr_requests_description_check": {
+          "name": "ecr_requests_description_check",
+          "value": "\"ingenium\".\"ecr_requests\".\"description\" is null or (btrim(\"ingenium\".\"ecr_requests\".\"description\") <> '' and length(\"ingenium\".\"ecr_requests\".\"description\") <= 4000)"
         },
-        "interfaces_party_check": {
-          "name": "interfaces_party_check",
-          "value": "btrim(\"ingenium\".\"interfaces\".\"other_party\") <> ''"
+        "ecr_requests_by_check": {
+          "name": "ecr_requests_by_check",
+          "value": "btrim(\"ingenium\".\"ecr_requests\".\"requested_by_name\") <> ''"
         },
-        "interfaces_data_check": {
-          "name": "interfaces_data_check",
-          "value": "btrim(\"ingenium\".\"interfaces\".\"data_expected\") <> ''"
+        "ecr_requests_state_check": {
+          "name": "ecr_requests_state_check",
+          "value": "\"ingenium\".\"ecr_requests\".\"state\" in ('queued', 'sent', 'simulated')"
         },
-        "interfaces_status_check": {
-          "name": "interfaces_status_check",
-          "value": "\"ingenium\".\"interfaces\".\"status\" in ('open', 'frozen', 'received', 'cancelled')"
+        "ecr_requests_number_check": {
+          "name": "ecr_requests_number_check",
+          "value": "(\"ingenium\".\"ecr_requests\".\"ecr_number\" is null) = (\"ingenium\".\"ecr_requests\".\"state\" = 'queued') and (\"ingenium\".\"ecr_requests\".\"ecr_number\" is null or \"ingenium\".\"ecr_requests\".\"ecr_number\" ~ '^ECR-[0-9]{4}-[0-9]{3,5}$')"
         },
-        "interfaces_received_check": {
-          "name": "interfaces_received_check",
-          "value": "(\"ingenium\".\"interfaces\".\"status\" = 'received') = (\"ingenium\".\"interfaces\".\"received_on\" is not null)"
+        "ecr_requests_attempts_check": {
+          "name": "ecr_requests_attempts_check",
+          "value": "\"ingenium\".\"ecr_requests\".\"attempts\" >= 0"
         },
-        "interfaces_reason_check": {
-          "name": "interfaces_reason_check",
-          "value": "(\"ingenium\".\"interfaces\".\"status\" <> 'cancelled' or (\"ingenium\".\"interfaces\".\"reason\" is not null)) and \"ingenium\".\"interfaces\".\"reason\" is null or btrim(\"ingenium\".\"interfaces\".\"reason\") <> ''"
+        "ecr_requests_error_check": {
+          "name": "ecr_requests_error_check",
+          "value": "\"ingenium\".\"ecr_requests\".\"last_error\" is null or btrim(\"ingenium\".\"ecr_requests\".\"last_error\") <> ''"
         },
-        "interfaces_owner_check": {
-          "name": "interfaces_owner_check",
-          "value": "btrim(\"ingenium\".\"interfaces\".\"owner_name\") <> ''"
-        },
-        "interfaces_email_check": {
-          "name": "interfaces_email_check",
-          "value": "\"ingenium\".\"interfaces\".\"owner_email\" is null or \"ingenium\".\"interfaces\".\"owner_email\" ~ '^[^@\\s]+@[^@\\s]+$'"
-        },
-        "interfaces_equipment_check": {
-          "name": "interfaces_equipment_check",
-          "value": "\"ingenium\".\"interfaces\".\"equipment_ref\" is null or btrim(\"ingenium\".\"interfaces\".\"equipment_ref\") <> ''"
-        },
-        "interfaces_deliverables_check": {
-          "name": "interfaces_deliverables_check",
-          "value": "array_to_string(\"ingenium\".\"interfaces\".\"deliverables\", ',') ~ '^([A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3}(,[A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3})*)?$'"
-        },
-        "interfaces_source_check": {
-          "name": "interfaces_source_check",
-          "value": "\"ingenium\".\"interfaces\".\"source\" in ('keystone', 'simulation', 'ingenium')"
-        },
-        "interfaces_version_check": {
-          "name": "interfaces_version_check",
-          "value": "\"ingenium\".\"interfaces\".\"row_version\" >= 1"
+        "ecr_requests_sent_check": {
+          "name": "ecr_requests_sent_check",
+          "value": "(\"ingenium\".\"ecr_requests\".\"sent_at\" is null) = (\"ingenium\".\"ecr_requests\".\"state\" = 'queued')"
         }
       },
       "isRLSEnabled": false
     },
-    "ingenium.pack_document_types": {
-      "name": "pack_document_types",
+    "ingenium.equipment_mirror": {
+      "name": "equipment_mirror",
       "schema": "ingenium",
       "columns": {
-        "codex_type": {
-          "name": "codex_type",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "family": {
-          "name": "family",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "pack_document_types_type_check": {
-          "name": "pack_document_types_type_check",
-          "value": "\"ingenium\".\"pack_document_types\".\"codex_type\" ~ '^[A-Z][A-Z0-9]{1,5}$'"
-        },
-        "pack_document_types_family_check": {
-          "name": "pack_document_types_family_check",
-          "value": "\"ingenium\".\"pack_document_types\".\"family\" in ('pid', 'bom', 'layout', 'electrique', 'analyse_fonctionnelle')"
-        },
-        "pack_document_types_source_check": {
-          "name": "pack_document_types_source_check",
-          "value": "\"ingenium\".\"pack_document_types\".\"source\" in ('keystone', 'simulation', 'ingenium')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "ingenium.pack_equipments": {
-      "name": "pack_equipments",
-      "schema": "ingenium",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
         "project_code": {
           "name": "project_code",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "equipment_ref": {
-          "name": "equipment_ref",
+        "ref": {
+          "name": "ref",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "machine_type": {
-          "name": "machine_type",
+        "machine_type_code": {
+          "name": "machine_type_code",
           "type": "text",
           "primaryKey": false,
+          "notNull": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
           "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "position": {
           "name": "position",
@@ -5133,129 +4470,122 @@
           "primaryKey": false,
           "notNull": true
         },
+        "catalogue_code": {
+          "name": "catalogue_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "source": {
           "name": "source",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "keystone_id": {
-          "name": "keystone_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "imported_at": {
-          "name": "imported_at",
+        "synced_at": {
+          "name": "synced_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": true
         }
       },
       "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "pack_equipments_unique": {
-          "name": "pack_equipments_unique",
-          "nullsNotDistinct": false,
+      "foreignKeys": {
+        "equipment_mirror_project_code_project_mirror_code_fk": {
+          "name": "equipment_mirror_project_code_project_mirror_code_fk",
+          "tableFrom": "equipment_mirror",
+          "tableTo": "project_mirror",
+          "schemaTo": "ingenium",
+          "columnsFrom": [
+            "project_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "equipment_mirror_project_code_ref_pk": {
+          "name": "equipment_mirror_project_code_ref_pk",
           "columns": [
             "project_code",
-            "equipment_ref"
+            "ref"
           ]
         }
       },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "pack_equipments_project_check": {
-          "name": "pack_equipments_project_check",
-          "value": "\"ingenium\".\"pack_equipments\".\"project_code\" ~ '^[A-Z]{3}-[0-9]{3}$'"
+        "equipment_mirror_project_check": {
+          "name": "equipment_mirror_project_check",
+          "value": "\"ingenium\".\"equipment_mirror\".\"project_code\" ~ '^[A-Z]{3}-[0-9]{3}$'"
         },
-        "pack_equipments_ref_check": {
-          "name": "pack_equipments_ref_check",
-          "value": "\"ingenium\".\"pack_equipments\".\"equipment_ref\" ~ '^[A-Za-z0-9][A-Za-z0-9 ._/#-]{0,59}$'"
+        "equipment_mirror_ref_check": {
+          "name": "equipment_mirror_ref_check",
+          "value": "\"ingenium\".\"equipment_mirror\".\"ref\" ~ '^EQ-[0-9]{2,3}$'"
         },
-        "pack_equipments_type_check": {
-          "name": "pack_equipments_type_check",
-          "value": "\"ingenium\".\"pack_equipments\".\"machine_type\" ~ '^[A-Z][A-Z0-9]{1,7}$'"
+        "equipment_mirror_type_check": {
+          "name": "equipment_mirror_type_check",
+          "value": "\"ingenium\".\"equipment_mirror\".\"machine_type_code\" is null or btrim(\"ingenium\".\"equipment_mirror\".\"machine_type_code\") <> ''"
         },
-        "pack_equipments_position_check": {
-          "name": "pack_equipments_position_check",
-          "value": "\"ingenium\".\"pack_equipments\".\"position\" >= 0"
+        "equipment_mirror_quantity_check": {
+          "name": "equipment_mirror_quantity_check",
+          "value": "\"ingenium\".\"equipment_mirror\".\"quantity\" between 1 and 999"
         },
-        "pack_equipments_source_check": {
-          "name": "pack_equipments_source_check",
-          "value": "\"ingenium\".\"pack_equipments\".\"source\" in ('keystone', 'simulation', 'ingenium')"
+        "equipment_mirror_label_check": {
+          "name": "equipment_mirror_label_check",
+          "value": "\"ingenium\".\"equipment_mirror\".\"label\" is null or btrim(\"ingenium\".\"equipment_mirror\".\"label\") <> ''"
+        },
+        "equipment_mirror_position_check": {
+          "name": "equipment_mirror_position_check",
+          "value": "\"ingenium\".\"equipment_mirror\".\"position\" between 0 and 999"
+        },
+        "equipment_mirror_catalogue_check": {
+          "name": "equipment_mirror_catalogue_check",
+          "value": "\"ingenium\".\"equipment_mirror\".\"catalogue_code\" is null or \"ingenium\".\"equipment_mirror\".\"catalogue_code\" ~ '^[A-Z][A-Z0-9]{0,7}(-[A-Z0-9]{1,8}){0,3}$'"
+        },
+        "equipment_mirror_source_check": {
+          "name": "equipment_mirror_source_check",
+          "value": "\"ingenium\".\"equipment_mirror\".\"source\" in ('keystone', 'simulation')"
         }
       },
       "isRLSEnabled": false
     },
-    "ingenium.pack_templates": {
-      "name": "pack_templates",
+    "ingenium.part_equivalents": {
+      "name": "part_equivalents",
       "schema": "ingenium",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "machine_type": {
-          "name": "machine_type",
+        "part_ref": {
+          "name": "part_ref",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "family": {
-          "name": "family",
+        "equivalent_ref": {
+          "name": "equivalent_ref",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "weight": {
-          "name": "weight",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "min_expected": {
-          "name": "min_expected",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
+        "kind": {
+          "name": "kind",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "keystone_id": {
-          "name": "keystone_id",
+        "note": {
+          "name": "note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "imported_at": {
-          "name": "imported_at",
-          "type": "timestamp with time zone",
+        "by_name": {
+          "name": "by_name",
+          "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -5263,55 +4593,72 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
       "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "pack_templates_unique": {
-          "name": "pack_templates_unique",
-          "nullsNotDistinct": false,
+      "foreignKeys": {
+        "part_equivalents_part_ref_parts_ref_fk": {
+          "name": "part_equivalents_part_ref_parts_ref_fk",
+          "tableFrom": "part_equivalents",
+          "tableTo": "parts",
+          "schemaTo": "ingenium",
+          "columnsFrom": [
+            "part_ref"
+          ],
+          "columnsTo": [
+            "ref"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "part_equivalents_equivalent_ref_parts_ref_fk": {
+          "name": "part_equivalents_equivalent_ref_parts_ref_fk",
+          "tableFrom": "part_equivalents",
+          "tableTo": "parts",
+          "schemaTo": "ingenium",
+          "columnsFrom": [
+            "equivalent_ref"
+          ],
+          "columnsTo": [
+            "ref"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "part_equivalents_part_ref_equivalent_ref_pk": {
+          "name": "part_equivalents_part_ref_equivalent_ref_pk",
           "columns": [
-            "machine_type",
-            "family"
+            "part_ref",
+            "equivalent_ref"
           ]
         }
       },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "pack_templates_type_check": {
-          "name": "pack_templates_type_check",
-          "value": "\"ingenium\".\"pack_templates\".\"machine_type\" ~ '^[A-Z][A-Z0-9]{1,7}$'"
+        "part_equivalents_kind_check": {
+          "name": "part_equivalents_kind_check",
+          "value": "\"ingenium\".\"part_equivalents\".\"kind\" in ('equivalent', 'replacement')"
         },
-        "pack_templates_family_check": {
-          "name": "pack_templates_family_check",
-          "value": "\"ingenium\".\"pack_templates\".\"family\" in ('pid', 'bom', 'layout', 'electrique', 'analyse_fonctionnelle')"
+        "part_equivalents_self_check": {
+          "name": "part_equivalents_self_check",
+          "value": "\"ingenium\".\"part_equivalents\".\"part_ref\" <> \"ingenium\".\"part_equivalents\".\"equivalent_ref\""
         },
-        "pack_templates_weight_check": {
-          "name": "pack_templates_weight_check",
-          "value": "\"ingenium\".\"pack_templates\".\"weight\" between 0 and 100"
+        "part_equivalents_note_check": {
+          "name": "part_equivalents_note_check",
+          "value": "\"ingenium\".\"part_equivalents\".\"note\" is null or btrim(\"ingenium\".\"part_equivalents\".\"note\") <> ''"
         },
-        "pack_templates_min_check": {
-          "name": "pack_templates_min_check",
-          "value": "\"ingenium\".\"pack_templates\".\"min_expected\" between 0 and 99"
-        },
-        "pack_templates_source_check": {
-          "name": "pack_templates_source_check",
-          "value": "\"ingenium\".\"pack_templates\".\"source\" in ('keystone', 'simulation', 'ingenium')"
+        "part_equivalents_by_check": {
+          "name": "part_equivalents_by_check",
+          "value": "btrim(\"ingenium\".\"part_equivalents\".\"by_name\") <> ''"
         }
       },
       "isRLSEnabled": false
     },
-    "ingenium.review_findings": {
-      "name": "review_findings",
+    "ingenium.part_revisions": {
+      "name": "part_revisions",
       "schema": "ingenium",
       "columns": {
         "id": {
@@ -5321,56 +4668,14 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "review_id": {
-          "name": "review_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
+        "part_ref": {
+          "name": "part_ref",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "severity": {
-          "name": "severity",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "discipline": {
-          "name": "discipline",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "owner_name": {
-          "name": "owner_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owner_email": {
-          "name": "owner_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "due_on": {
-          "name": "due_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deliverable": {
-          "name": "deliverable",
+        "revision": {
+          "name": "revision",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -5381,20 +4686,258 @@
           "primaryKey": false,
           "notNull": true
         },
-        "closing_note": {
-          "name": "closing_note",
+        "change": {
+          "name": "change",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "by_name": {
+          "name": "by_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "part_revisions_part_idx": {
+          "name": "part_revisions_part_idx",
+          "columns": [
+            {
+              "expression": "part_ref",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "part_revisions_part_ref_parts_ref_fk": {
+          "name": "part_revisions_part_ref_parts_ref_fk",
+          "tableFrom": "part_revisions",
+          "tableTo": "parts",
+          "schemaTo": "ingenium",
+          "columnsFrom": [
+            "part_ref"
+          ],
+          "columnsTo": [
+            "ref"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "part_revisions_revision_check": {
+          "name": "part_revisions_revision_check",
+          "value": "\"ingenium\".\"part_revisions\".\"revision\" is null or \"ingenium\".\"part_revisions\".\"revision\" ~ '^[A-Z0-9]{1,3}$'"
+        },
+        "part_revisions_status_check": {
+          "name": "part_revisions_status_check",
+          "value": "\"ingenium\".\"part_revisions\".\"status\" in ('validated', 'not_validated', 'outdated', 'obsolete')"
+        },
+        "part_revisions_change_check": {
+          "name": "part_revisions_change_check",
+          "value": "btrim(\"ingenium\".\"part_revisions\".\"change\") <> ''"
+        },
+        "part_revisions_by_check": {
+          "name": "part_revisions_by_check",
+          "value": "btrim(\"ingenium\".\"part_revisions\".\"by_name\") <> ''"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "ingenium.parts": {
+      "name": "parts",
+      "schema": "ingenium",
+      "columns": {
+        "ref": {
+          "name": "ref",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "closed_by_name": {
-          "name": "closed_by_name",
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "part_type": {
+          "name": "part_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "make_buy": {
+          "name": "make_buy",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit": {
+          "name": "unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pc'"
+        },
+        "family": {
+          "name": "family",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "closed_at": {
-          "name": "closed_at",
+        "hs_code": {
+          "name": "hs_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hs_not_applicable": {
+          "name": "hs_not_applicable",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "export_restriction": {
+          "name": "export_restriction",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "export_reviewed": {
+          "name": "export_reviewed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "manufacturer_name": {
+          "name": "manufacturer_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "manufacturer_ref": {
+          "name": "manufacturer_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lead_weeks": {
+          "name": "lead_weeks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wear_spare": {
+          "name": "wear_spare",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "material": {
+          "name": "material",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mass_kg": {
+          "name": "mass_kg",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "technical_note": {
+          "name": "technical_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "validated_at": {
+          "name": "validated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "validated_by_name": {
+          "name": "validated_by_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retired_by_eco": {
+          "name": "retired_by_eco",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_name": {
+          "name": "created_by_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_email": {
+          "name": "created_by_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "keystone_id": {
+          "name": "keystone_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "imported_at": {
+          "name": "imported_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "synced_at": {
+          "name": "synced_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -5421,81 +4964,125 @@
           "default": "now()"
         }
       },
-      "indexes": {},
-      "foreignKeys": {
-        "review_findings_review_id_design_reviews_id_fk": {
-          "name": "review_findings_review_id_design_reviews_id_fk",
-          "tableFrom": "review_findings",
-          "tableTo": "design_reviews",
-          "schemaTo": "ingenium",
-          "columnsFrom": [
-            "review_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "review_findings_unique": {
-          "name": "review_findings_unique",
-          "nullsNotDistinct": false,
+      "indexes": {
+        "parts_status_idx": {
+          "name": "parts_status_idx",
           "columns": [
-            "review_id",
-            "number"
-          ]
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "review_findings_number_check": {
-          "name": "review_findings_number_check",
-          "value": "\"ingenium\".\"review_findings\".\"number\" ~ '^F-[0-9]{2,3}$'"
+        "parts_ref_check": {
+          "name": "parts_ref_check",
+          "value": "\"ingenium\".\"parts\".\"ref\" ~ '^[A-Z][A-Z0-9]{0,5}(-[A-Z0-9]{1,8}){1,4}$'"
         },
-        "review_findings_text_check": {
-          "name": "review_findings_text_check",
-          "value": "btrim(\"ingenium\".\"review_findings\".\"text\") <> ''"
+        "parts_name_check": {
+          "name": "parts_name_check",
+          "value": "btrim(\"ingenium\".\"parts\".\"name\") <> ''"
         },
-        "review_findings_severity_check": {
-          "name": "review_findings_severity_check",
-          "value": "\"ingenium\".\"review_findings\".\"severity\" in ('major', 'minor', 'observation')"
+        "parts_revision_check": {
+          "name": "parts_revision_check",
+          "value": "\"ingenium\".\"parts\".\"revision\" is null or \"ingenium\".\"parts\".\"revision\" ~ '^[A-Z0-9]{1,3}$'"
         },
-        "review_findings_discipline_check": {
-          "name": "review_findings_discipline_check",
-          "value": "\"ingenium\".\"review_findings\".\"discipline\" is null or \"ingenium\".\"review_findings\".\"discipline\" in ('process', 'mechanical', 'electrical', 'automation')"
+        "parts_status_check": {
+          "name": "parts_status_check",
+          "value": "\"ingenium\".\"parts\".\"status\" in ('validated', 'not_validated', 'outdated', 'obsolete')"
         },
-        "review_findings_owner_check": {
-          "name": "review_findings_owner_check",
-          "value": "btrim(\"ingenium\".\"review_findings\".\"owner_name\") <> ''"
+        "parts_type_check": {
+          "name": "parts_type_check",
+          "value": "\"ingenium\".\"parts\".\"part_type\" in ('structural', 'heavy_equipment', 'electrical', 'hvac', 'fire_safety', 'architectural', 'medical', 'mechanical', 'electronics', 'it_hardware', 'assembly', 'consumable', 'software')"
         },
-        "review_findings_email_check": {
-          "name": "review_findings_email_check",
-          "value": "\"ingenium\".\"review_findings\".\"owner_email\" is null or \"ingenium\".\"review_findings\".\"owner_email\" ~ '^[^@\\s]+@[^@\\s]+$'"
+        "parts_make_buy_check": {
+          "name": "parts_make_buy_check",
+          "value": "\"ingenium\".\"parts\".\"make_buy\" in ('manufactured', 'purchased')"
         },
-        "review_findings_deliverable_check": {
-          "name": "review_findings_deliverable_check",
-          "value": "\"ingenium\".\"review_findings\".\"deliverable\" is null or \"ingenium\".\"review_findings\".\"deliverable\" ~ '^[A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{2,8}){1,3}$'"
+        "parts_unit_check": {
+          "name": "parts_unit_check",
+          "value": "\"ingenium\".\"parts\".\"unit\" in ('pc', 'm', 'kg', 'set')"
         },
-        "review_findings_status_check": {
-          "name": "review_findings_status_check",
-          "value": "\"ingenium\".\"review_findings\".\"status\" in ('open', 'done', 'cancelled')"
+        "parts_family_check": {
+          "name": "parts_family_check",
+          "value": "\"ingenium\".\"parts\".\"family\" is null or \"ingenium\".\"parts\".\"family\" ~ '^[a-z][a-z0-9_-]{1,29}$'"
         },
-        "review_findings_closed_check": {
-          "name": "review_findings_closed_check",
-          "value": "(\"ingenium\".\"review_findings\".\"status\" = 'open') = (\"ingenium\".\"review_findings\".\"closed_at\" is null) and (\"ingenium\".\"review_findings\".\"closed_at\" is null or (\"ingenium\".\"review_findings\".\"closing_note\" is not null and btrim(\"ingenium\".\"review_findings\".\"closing_note\") <> '' and \"ingenium\".\"review_findings\".\"closed_by_name\" is not null))"
+        "parts_hs_check": {
+          "name": "parts_hs_check",
+          "value": "\"ingenium\".\"parts\".\"hs_code\" is null or \"ingenium\".\"parts\".\"hs_code\" ~ '^[0-9]{4}(\\.?[0-9]{2}){0,3}$'"
         },
-        "review_findings_version_check": {
-          "name": "review_findings_version_check",
-          "value": "\"ingenium\".\"review_findings\".\"row_version\" >= 1"
+        "parts_hs_na_check": {
+          "name": "parts_hs_na_check",
+          "value": "not (\"ingenium\".\"parts\".\"hs_not_applicable\" and \"ingenium\".\"parts\".\"hs_code\" is not null)"
+        },
+        "parts_export_check": {
+          "name": "parts_export_check",
+          "value": "\"ingenium\".\"parts\".\"export_restriction\" is null or btrim(\"ingenium\".\"parts\".\"export_restriction\") <> ''"
+        },
+        "parts_manufacturer_check": {
+          "name": "parts_manufacturer_check",
+          "value": "(\"ingenium\".\"parts\".\"manufacturer_name\" is null or btrim(\"ingenium\".\"parts\".\"manufacturer_name\") <> '') and (\"ingenium\".\"parts\".\"manufacturer_ref\" is null or btrim(\"ingenium\".\"parts\".\"manufacturer_ref\") <> '')"
+        },
+        "parts_lead_check": {
+          "name": "parts_lead_check",
+          "value": "\"ingenium\".\"parts\".\"lead_weeks\" is null or \"ingenium\".\"parts\".\"lead_weeks\" between 0 and 520"
+        },
+        "parts_wear_spare_check": {
+          "name": "parts_wear_spare_check",
+          "value": "\"ingenium\".\"parts\".\"wear_spare\" is null or \"ingenium\".\"parts\".\"wear_spare\" in ('PU', 'PR')"
+        },
+        "parts_material_check": {
+          "name": "parts_material_check",
+          "value": "\"ingenium\".\"parts\".\"material\" is null or btrim(\"ingenium\".\"parts\".\"material\") <> ''"
+        },
+        "parts_mass_check": {
+          "name": "parts_mass_check",
+          "value": "\"ingenium\".\"parts\".\"mass_kg\" is null or \"ingenium\".\"parts\".\"mass_kg\" >= 0"
+        },
+        "parts_note_check": {
+          "name": "parts_note_check",
+          "value": "\"ingenium\".\"parts\".\"technical_note\" is null or btrim(\"ingenium\".\"parts\".\"technical_note\") <> ''"
+        },
+        "parts_validated_check": {
+          "name": "parts_validated_check",
+          "value": "(\"ingenium\".\"parts\".\"validated_at\" is null) = (\"ingenium\".\"parts\".\"validated_by_name\" is null) and (\"ingenium\".\"parts\".\"validated_at\" is null or \"ingenium\".\"parts\".\"status\" <> 'not_validated')"
+        },
+        "parts_eco_check": {
+          "name": "parts_eco_check",
+          "value": "\"ingenium\".\"parts\".\"retired_by_eco\" is null or (\"ingenium\".\"parts\".\"retired_by_eco\" ~ '^ECO-[0-9]{4}-[0-9]{3,5}$' and \"ingenium\".\"parts\".\"status\" in ('outdated', 'obsolete'))"
+        },
+        "parts_by_check": {
+          "name": "parts_by_check",
+          "value": "\"ingenium\".\"parts\".\"created_by_name\" is null or btrim(\"ingenium\".\"parts\".\"created_by_name\") <> ''"
+        },
+        "parts_by_email_check": {
+          "name": "parts_by_email_check",
+          "value": "\"ingenium\".\"parts\".\"created_by_email\" is null or (\"ingenium\".\"parts\".\"created_by_email\" ~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' and \"ingenium\".\"parts\".\"created_by_email\" = lower(\"ingenium\".\"parts\".\"created_by_email\"))"
+        },
+        "parts_source_check": {
+          "name": "parts_source_check",
+          "value": "\"ingenium\".\"parts\".\"source\" in ('keystone', 'simulation', 'ingenium')"
+        },
+        "parts_version_check": {
+          "name": "parts_version_check",
+          "value": "\"ingenium\".\"parts\".\"row_version\" >= 1"
         }
       },
       "isRLSEnabled": false
     },
-    "ingenium.review_participants": {
-      "name": "review_participants",
+    "ingenium.bom_lines": {
+      "name": "bom_lines",
       "schema": "ingenium",
       "columns": {
         "id": {
@@ -5505,41 +5092,72 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "review_id": {
-          "name": "review_id",
+        "revision_id": {
+          "name": "revision_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "person_name": {
-          "name": "person_name",
+        "part_ref": {
+          "name": "part_ref",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "email": {
-          "name": "email",
+        "parent_ref": {
+          "name": "parent_ref",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "discipline": {
-          "name": "discipline",
+        "quantity": {
+          "name": "quantity",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activity_code": {
+          "name": "activity_code",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "role_label": {
-          "name": "role_label",
+        "note": {
+          "name": "note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "attended": {
-          "name": "attended",
-          "type": "boolean",
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origin": {
+          "name": "origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "keystone_id": {
+          "name": "keystone_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "row_version": {
+          "name": "row_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         },
         "created_at": {
           "name": "created_at",
@@ -5547,17 +5165,82 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "bom_lines_revision_idx": {
+          "name": "bom_lines_revision_idx",
+          "columns": [
+            {
+              "expression": "revision_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "bom_lines_part_idx": {
+          "name": "bom_lines_part_idx",
+          "columns": [
+            {
+              "expression": "part_ref",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "bom_lines_key": {
+          "name": "bom_lines_key",
+          "columns": [
+            {
+              "expression": "revision_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "part_ref",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"parent_ref\", '')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "review_participants_review_id_design_reviews_id_fk": {
-          "name": "review_participants_review_id_design_reviews_id_fk",
-          "tableFrom": "review_participants",
-          "tableTo": "design_reviews",
+        "bom_lines_revision_id_bom_revisions_id_fk": {
+          "name": "bom_lines_revision_id_bom_revisions_id_fk",
+          "tableFrom": "bom_lines",
+          "tableTo": "bom_revisions",
           "schemaTo": "ingenium",
           "columnsFrom": [
-            "review_id"
+            "revision_id"
           ],
           "columnsTo": [
             "id"
@@ -5567,33 +5250,265 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "review_participants_unique": {
-          "name": "review_participants_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "review_id",
-            "person_name"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "review_participants_name_check": {
-          "name": "review_participants_name_check",
-          "value": "btrim(\"ingenium\".\"review_participants\".\"person_name\") <> ''"
+        "bom_lines_part_check": {
+          "name": "bom_lines_part_check",
+          "value": "\"ingenium\".\"bom_lines\".\"part_ref\" ~ '^[A-Z][A-Z0-9]{0,5}(-[A-Z0-9]{1,8}){1,4}$'"
         },
-        "review_participants_email_check": {
-          "name": "review_participants_email_check",
-          "value": "\"ingenium\".\"review_participants\".\"email\" is null or \"ingenium\".\"review_participants\".\"email\" ~ '^[^@\\s]+@[^@\\s]+$'"
+        "bom_lines_parent_check": {
+          "name": "bom_lines_parent_check",
+          "value": "\"ingenium\".\"bom_lines\".\"parent_ref\" is null or (\"ingenium\".\"bom_lines\".\"parent_ref\" ~ '^[A-Z][A-Z0-9]{0,5}(-[A-Z0-9]{1,8}){1,4}$' and \"ingenium\".\"bom_lines\".\"parent_ref\" <> \"ingenium\".\"bom_lines\".\"part_ref\")"
         },
-        "review_participants_discipline_check": {
-          "name": "review_participants_discipline_check",
-          "value": "\"ingenium\".\"review_participants\".\"discipline\" is null or \"ingenium\".\"review_participants\".\"discipline\" in ('process', 'mechanical', 'electrical', 'automation')"
+        "bom_lines_quantity_check": {
+          "name": "bom_lines_quantity_check",
+          "value": "\"ingenium\".\"bom_lines\".\"quantity\" > 0 and \"ingenium\".\"bom_lines\".\"quantity\" <= 1000000"
         },
-        "review_participants_role_check": {
-          "name": "review_participants_role_check",
-          "value": "\"ingenium\".\"review_participants\".\"role_label\" is null or btrim(\"ingenium\".\"review_participants\".\"role_label\") <> ''"
+        "bom_lines_scope_check": {
+          "name": "bom_lines_scope_check",
+          "value": "\"ingenium\".\"bom_lines\".\"scope\" in ('engineering', 'overlay', 'client')"
+        },
+        "bom_lines_activity_check": {
+          "name": "bom_lines_activity_check",
+          "value": "\"ingenium\".\"bom_lines\".\"activity_code\" is null or \"ingenium\".\"bom_lines\".\"activity_code\" ~ '^[A-Z0-9][A-Z0-9._-]{0,19}$'"
+        },
+        "bom_lines_note_check": {
+          "name": "bom_lines_note_check",
+          "value": "\"ingenium\".\"bom_lines\".\"note\" is null or btrim(\"ingenium\".\"bom_lines\".\"note\") <> ''"
+        },
+        "bom_lines_position_check": {
+          "name": "bom_lines_position_check",
+          "value": "\"ingenium\".\"bom_lines\".\"position\" between 1 and 99999"
+        },
+        "bom_lines_origin_check": {
+          "name": "bom_lines_origin_check",
+          "value": "\"ingenium\".\"bom_lines\".\"origin\" in ('sold', 'engineering', 'keystone')"
+        },
+        "bom_lines_version_check": {
+          "name": "bom_lines_version_check",
+          "value": "\"ingenium\".\"bom_lines\".\"row_version\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "ingenium.bom_revisions": {
+      "name": "bom_revisions",
+      "schema": "ingenium",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "project_code": {
+          "name": "project_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "equipment_ref": {
+          "name": "equipment_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seeded_from": {
+          "name": "seeded_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seeded_version": {
+          "name": "seeded_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "released_at": {
+          "name": "released_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "released_by_name": {
+          "name": "released_by_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "keystone_id": {
+          "name": "keystone_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "imported_at": {
+          "name": "imported_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "row_version": {
+          "name": "row_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "bom_revisions_project_idx": {
+          "name": "bom_revisions_project_idx",
+          "columns": [
+            {
+              "expression": "project_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "equipment_ref",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "bom_revisions_key": {
+          "name": "bom_revisions_key",
+          "columns": [
+            {
+              "expression": "project_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"equipment_ref\", '')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "revision",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "bom_revisions_one_working": {
+          "name": "bom_revisions_one_working",
+          "columns": [
+            {
+              "expression": "project_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"equipment_ref\", '')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"ingenium\".\"bom_revisions\".\"state\" = 'working'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "bom_revisions_project_check": {
+          "name": "bom_revisions_project_check",
+          "value": "\"ingenium\".\"bom_revisions\".\"project_code\" ~ '^[A-Z]{3}-[0-9]{3}$'"
+        },
+        "bom_revisions_equipment_check": {
+          "name": "bom_revisions_equipment_check",
+          "value": "\"ingenium\".\"bom_revisions\".\"equipment_ref\" is null or \"ingenium\".\"bom_revisions\".\"equipment_ref\" ~ '^EQ-[0-9]{2,3}$'"
+        },
+        "bom_revisions_revision_check": {
+          "name": "bom_revisions_revision_check",
+          "value": "\"ingenium\".\"bom_revisions\".\"revision\" ~ '^[A-Z0-9]{1,3}$'"
+        },
+        "bom_revisions_state_check": {
+          "name": "bom_revisions_state_check",
+          "value": "\"ingenium\".\"bom_revisions\".\"state\" in ('working', 'released', 'superseded')"
+        },
+        "bom_revisions_seeded_check": {
+          "name": "bom_revisions_seeded_check",
+          "value": "(\"ingenium\".\"bom_revisions\".\"seeded_from\" is null) = (\"ingenium\".\"bom_revisions\".\"seeded_version\" is null) and (\"ingenium\".\"bom_revisions\".\"seeded_from\" is null or (btrim(\"ingenium\".\"bom_revisions\".\"seeded_from\") <> '' and \"ingenium\".\"bom_revisions\".\"seeded_version\" >= 1))"
+        },
+        "bom_revisions_released_check": {
+          "name": "bom_revisions_released_check",
+          "value": "(\"ingenium\".\"bom_revisions\".\"released_at\" is null) = (\"ingenium\".\"bom_revisions\".\"released_by_name\" is null) and ((\"ingenium\".\"bom_revisions\".\"released_at\" is null) = (\"ingenium\".\"bom_revisions\".\"state\" = 'working'))"
+        },
+        "bom_revisions_note_check": {
+          "name": "bom_revisions_note_check",
+          "value": "\"ingenium\".\"bom_revisions\".\"note\" is null or btrim(\"ingenium\".\"bom_revisions\".\"note\") <> ''"
+        },
+        "bom_revisions_source_check": {
+          "name": "bom_revisions_source_check",
+          "value": "\"ingenium\".\"bom_revisions\".\"source\" in ('keystone', 'simulation', 'ingenium')"
+        },
+        "bom_revisions_version_check": {
+          "name": "bom_revisions_version_check",
+          "value": "\"ingenium\".\"bom_revisions\".\"row_version\" >= 1"
         }
       },
       "isRLSEnabled": false

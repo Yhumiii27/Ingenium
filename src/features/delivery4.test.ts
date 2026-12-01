@@ -40,14 +40,14 @@ afterAll(() => t.close());
 describe('engineering pack', () => {
   it('the lead sets the machine type of an equipment; an engineer may not; an unknown type is refused', async () => {
     await as('claire.renaud@demo.example', 'engineer');
-    expect(await setEquipmentTypeAction(null, form({ project: 'HLT-026', equipment: 'UPR-026-02', machineType: 'UPR', position: '2' }))).toEqual(FORBIDDEN);
+    expect(await setEquipmentTypeAction(null, form({ project: 'HLT-026', equipment: 'EQ-03', machineType: 'UPR', position: '2' }))).toEqual(FORBIDDEN);
     await as('marc.lenoir@demo.example', 'engineering_lead');
-    expect(await setEquipmentTypeAction(null, form({ project: 'HLT-026', equipment: 'UPR-026-02', machineType: 'ZZZ', position: '2' }))).toMatchObject({ ok: false, error: expect.stringContaining('No standard list') });
-    expect(await setEquipmentTypeAction(null, form({ project: 'HLT-026', equipment: 'UPR-026-02', machineType: 'UPR', position: '2' }))).toEqual({ ok: true });
+    expect(await setEquipmentTypeAction(null, form({ project: 'HLT-026', equipment: 'EQ-03', machineType: 'ZZZ', position: '2' }))).toMatchObject({ ok: false, error: expect.stringContaining('No standard list') });
+    expect(await setEquipmentTypeAction(null, form({ project: 'HLT-026', equipment: 'EQ-03', machineType: 'UPR', position: '2' }))).toEqual({ ok: true });
     const rows = await t.db.select().from(packEquipments).where(eq(packEquipments.projectCode, 'HLT-026'));
-    expect(rows.map((r) => r.equipmentRef).sort()).toEqual(['LEV-026-01', 'UPR-026-01', 'UPR-026-02']);
+    expect(rows.map((r) => r.equipmentRef).sort()).toEqual(['EQ-01', 'EQ-02', 'EQ-03']);
     // Held by Ingenium: never deleted.
-    await expect(t.db.delete(packEquipments).where(eq(packEquipments.equipmentRef, 'UPR-026-02'))).rejects.toThrow();
+    await expect(t.db.delete(packEquipments).where(eq(packEquipments.equipmentRef, 'EQ-03'))).rejects.toThrow();
   });
   it('a standard list totals 100 %', async () => {
     await as('paul.vasseur@demo.example', 'admin');
@@ -88,11 +88,11 @@ describe('interfaces', () => {
 describe('CE technical file', () => {
   it('the lead opens a file; an engineer assesses; a heading done needs its Codex reference; the declaration date needs its reference', async () => {
     await as('julien.faure@demo.example', 'engineer');
-    expect(await openCeFileAction(null, form({ project: 'HLT-026', equipment: 'UPR-026-02' }))).toEqual(FORBIDDEN);
+    expect(await openCeFileAction(null, form({ project: 'HLT-026', equipment: 'EQ-03' }))).toEqual(FORBIDDEN);
     await as('marc.lenoir@demo.example', 'engineering_lead');
-    expect(await openCeFileAction(null, form({ project: 'HLT-026', equipment: 'UPR-026-01' }))).toEqual({ ok: false, error: 'This equipment already has a CE file' });
-    expect(await openCeFileAction(null, form({ project: 'HLT-026', equipment: 'UPR-026-02', regime: 'machinery', placedOn: '2027-03-01' }))).toEqual({ ok: true });
-    const [f] = await t.db.select().from(ceFiles).where(and(eq(ceFiles.projectCode, 'HLT-026'), eq(ceFiles.equipmentRef, 'UPR-026-02')));
+    expect(await openCeFileAction(null, form({ project: 'HLT-026', equipment: 'EQ-01' }))).toEqual({ ok: false, error: 'This equipment already has a CE file' });
+    expect(await openCeFileAction(null, form({ project: 'HLT-026', equipment: 'EQ-03', regime: 'machinery', placedOn: '2027-03-01' }))).toEqual({ ok: true });
+    const [f] = await t.db.select().from(ceFiles).where(and(eq(ceFiles.projectCode, 'HLT-026'), eq(ceFiles.equipmentRef, 'EQ-03')));
     await as('julien.faure@demo.example', 'engineer');
     expect(await assessCeItemAction(null, form({ project: 'HLT-026', id: f.id, kind: 'techfile', code: 'tests', status: 'done' }))).toMatchObject({ ok: false });
     expect(await assessCeItemAction(null, form({ project: 'HLT-026', id: f.id, kind: 'techfile', code: 'tests', status: 'done', codexRef: 'rpt-hlt-060' }))).toEqual({ ok: true });

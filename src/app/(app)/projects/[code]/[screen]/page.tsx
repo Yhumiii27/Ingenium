@@ -25,6 +25,14 @@ import { disciplineImports, importToolsOf } from '@/server/dal/imports';
 import { StageListImportForm } from '@/features/imports/forms';
 import { ListImports } from '@/features/imports/views';
 import { getI18n, getViewer } from '@/server/session';
+import { writesBom } from '@/domain/bom';
+import { AddBomLineForm } from '@/features/bom/forms';
+import { BomScreen } from '@/features/bom/views';
+import { projectBom } from '@/server/dal/bom';
+import { partsCatalogue } from '@/server/dal/parts';
+import { WorkloadView } from '@/features/bom/workload';
+import { workloadOf } from '@/server/integrations/keystone/workload';
+import { businessToday } from '@/server/clock';
 
 export default async function ProjectScreenPage({ params }: { params: Promise<{ code: string; screen: string }> }) {
   const { code, screen } = await params;
@@ -32,6 +40,8 @@ export default async function ProjectScreenPage({ params }: { params: Promise<{ 
   if (!def) notFound();
   const p = await projectOrNotFound(code);
   if (def.id === 'pid') return <PidPage code={p.code} project={p} path={`/${screen}`} />;
+  if (def.id === 'bom') return <BomPage code={p.code} project={p} path={`/${screen}`} />;
+  if (def.id === 'workload') return <WorkloadPage code={p.code} project={p} path={`/${screen}`} />;
   // Delivery 4: engineering pack, interfaces, CE technical file, design reviews.
   if (def.id === 'pack') return <PackPage project={p} path={`/${screen}`} />;
   if (def.id === 'interfaces') return <InterfacesPage project={p} path={`/${screen}`} />;
@@ -97,6 +107,39 @@ async function PidPage({ code, project, path }: { code: string; project: Project
         ) : undefined}
       />
       <PidScreen t={t} lang={lang} pid={pid} code={code} actor={actor} />
+    </>
+  );
+}
+
+/** The engineering BOM of the project, one per equipment (delivery 3). */
+async function BomPage({ code, project, path }: { code: string; project: ProjectRow; path: string }) {
+  const [{ t, lang }, viewer, bom, catalogue] = await Promise.all([getI18n(), getViewer(), projectBom(code), partsCatalogue()]);
+  const actor = { roles: viewer.roles, disciplines: project.myDisciplines };
+  const writes = bom.held && writesBom(actor);
+  return (
+    <>
+      <ProjectHeader
+        project={project} screen="bom" path={path}
+        primary={writes ? (
+          <AddBomLineForm
+            t={t} project={code} variant="primary" equipments={bom.equipments.some((e) => e.ref === null) ? bom.equipments : [...bom.equipments, { ref: null, label: null }]}
+            parts={catalogue.parts.filter((x) => x.status !== 'obsolete').map((x) => ({ ref: x.ref, name: x.name }))}
+          />
+        ) : undefined}
+      />
+      <BomScreen t={t} lang={lang} bom={bom} code={code} actor={actor} />
+    </>
+  );
+}
+
+/** The workload of the project by discipline, read in Keystone (delivery 3, ING-17: read only). */
+async function WorkloadPage({ code, project, path }: { code: string; project: ProjectRow; path: string }) {
+  const [{ t, lang }, today] = await Promise.all([getI18n(), businessToday()]);
+  const w = await workloadOf(await getDb(), code, getConfig().connectors.keystone, today);
+  return (
+    <>
+      <ProjectHeader project={project} screen="workload" path={path} />
+      <WorkloadView t={t} lang={lang} rows={w.rows} source={w.source} />
     </>
   );
 }

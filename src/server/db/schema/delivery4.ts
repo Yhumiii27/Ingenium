@@ -3,7 +3,7 @@
 // Every column has its constraint (Norma § 4). The rows of the pack, the interfaces and the CE files follow the rule « one source
 // per object » (docs/spec/06): Keystone's mirror (source keystone | simulation, rewritten by the connector) until the object's
 // switch-over, then held by Ingenium (source ingenium, or imported_at set); a held row is never deleted (triggers of the
-// migration 0010). The reviews are Ingenium's only. Completeness, lateness and readiness are computed on read, never stored.
+// migration 0012). The reviews are Ingenium's only. Completeness, lateness and readiness are computed on read, never stored.
 import { sql } from 'drizzle-orm';
 import { boolean, check, date, index, integer, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { CE_CATEGORIES, CE_FORMATS, CE_KINDS, CE_REGIMES, CE_ROUTES, EHSR_STATUSES, TECH_STATUSES } from '@/domain/ce';

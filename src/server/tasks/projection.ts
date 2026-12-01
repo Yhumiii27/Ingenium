@@ -4,7 +4,9 @@ import 'server-only';
 // `tasks-projection` every 15 minutes. A row keeps its creation instant; its `maj_le` moves only when its content changes. The
 // person id is the recipient's Clavis `oid` once they have signed in to Ingenium (the publication keeps only those rows).
 import { and, eq, isNotNull } from 'drizzle-orm';
-import { computeOwnTasks, type OwnTask, type TaskFree, type TaskProject } from '@/domain/own-tasks';
+import { computeOwnTasks, type OwnTask, type TaskFree, type TaskProject, type TaskReference } from '@/domain/own-tasks';
+import { isLeadActivity } from '@/domain/register';
+import { allParts } from '@/server/dal/parts';
 import type { DisciplineCode, } from '@/domain/vocab';
 import { projectLabel } from '@/domain/vocab';
 import { getConfig } from '@/server/config';
@@ -20,8 +22,8 @@ type Q = DB | Tx;
 
 /** Every own task, computed now (not stored). */
 export async function computeTasks(q: Q, now: Date): Promise<OwnTask[]> {
-  const [projects, team, free, held, pidHeld, ifHeld, ceHeld, today] = await Promise.all([
-    q.select().from(projectMirror), q.select().from(teamMirror), q.select().from(freeTasks), switchoverOf(q, 'register'), switchoverOf(q, 'pid'),
+  const [projects, team, free, held, pidHeld, partsHeld, ifHeld, ceHeld, today] = await Promise.all([
+    q.select().from(projectMirror), q.select().from(teamMirror), q.select().from(freeTasks), switchoverOf(q, 'register'), switchoverOf(q, 'pid'), switchoverOf(q, 'parts'),
     switchoverOf(q, 'interfaces'), switchoverOf(q, 'ce'), businessToday(q),
   ]);
   const codes = projects.map((p) => p.code);
@@ -47,7 +49,14 @@ export async function computeTasks(q: Q, now: Date): Promise<OwnTask[]> {
     id: f.id, title: f.title, projectCode: f.projectCode, assigneeEmail: f.assigneeEmail, dueOn: f.dueOn, priority: f.priority as TaskFree['priority'],
     state: f.state as TaskFree['state'], doneAt: f.doneAt, updatedAt: f.updatedAt, rowVersion: f.rowVersion, projectConfidential: !!f.projectCode && confidential.has(f.projectCode),
   }));
-  return computeOwnTasks(taskProjects, freeRows, now, today);
+  // Delivery 3: the parts to validate or complete, once Ingenium holds the technical reference.
+  const reference: TaskReference | undefined = partsHeld
+    ? {
+        parts: (await allParts(q)).parts.filter((p) => p.status === 'not_validated').map((p) => ({ ref: p.ref, revision: p.revision, status: p.status, gaps: p.gaps.length, createdByEmail: p.createdByEmail })),
+        leads: [...new Set(team.filter((m) => m.email && isLeadActivity(m.activity)).map((m) => m.email!))],
+      }
+    : undefined;
+  return computeOwnTasks(taskProjects, freeRows, now, reference, today);
 }
 
 const same = (a: typeof publishedTasks.$inferSelect, b: OwnTask, link: string, personId: string | null) =>

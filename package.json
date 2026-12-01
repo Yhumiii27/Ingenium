@@ -31,9 +31,9 @@
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
-    "@types/node": "^24.19.1",
+    "@types/node": "24.19.4",
     "@types/pg": "8.23.1",
-    "@types/react": "^19",
+    "@types/react": "19.3.3",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",

@@ -11,6 +11,8 @@ export interface MirrorProject {
   open: boolean;
   /** Keystone's `confidentialite` = 'confidentiel' (false when the column is not published). */
   confidential: boolean;
+  /** Keystone's stage code (`phase_code`), null when not published. */
+  stage: string | null;
 }
 
 export interface MirrorMember {
@@ -65,6 +67,7 @@ export function projectFromKeystone(r: Record<string, unknown>): MirrorProject |
     phase: text(r.phase),
     open: r.imputable !== false,
     confidential: confidentialOf(r.confidentialite),
+    stage: (() => { const s = text(r.phase_code); return s && /^[a-z][a-z_]{1,39}$/.test(s) ? s : null; })(),
   };
 }
 

@@ -33,15 +33,15 @@ export async function seedDelivery4(tx: Tx, now: Date, today: string): Promise<v
       reviewId, number, text, severity, discipline: P[owner][2], ownerName: P[owner][0], ownerEmail: P[owner][1], dueOn, status: 'open', createdAt: now, updatedAt: now, ...v,
     });
   const r1 = await review('HLT-026', 'REV-01', 'preliminary', 'Revue de conception préliminaire de l’unité de transfert', d(-60),
-    { status: 'closed', heldOn: d(-60), conclusion: 'Concept validé ; passage en études détaillées.', closedAt: now, closedByName: P.lead[0], deliverables: ['PFD-HLT-026', 'GA-HLT-026'], equipmentRef: 'UPR-026-01' },
+    { status: 'closed', heldOn: d(-60), conclusion: 'Concept validé ; passage en études détaillées.', closedAt: now, closedByName: P.lead[0], deliverables: ['PFD-HLT-026', 'GA-HLT-026'], equipmentRef: 'EQ-01' },
     ['lead', 'process', 'mechanical', 'electrical'], [['Anne Duval', 'Chef de projet']]);
   await finding(r1, 'F-01', 'Prévoir l’accès de maintenance à la pompe P-110 côté quai.', 'minor', 'mechanical', d(-40), { status: 'done', closingNote: 'Accès ajouté au plan d’ensemble rév. C.', closedAt: now, closedByName: P.mechanical[0] });
   const r2 = await review('HLT-026', 'REV-02', 'pid', 'Revue du P&ID rév. C avec le client', d(-6),
-    { status: 'held', heldOn: d(-6), deliverables: ['PID-HLT-026', 'LST-INS-026'], equipmentRef: 'UPR-026-01' },
+    { status: 'held', heldOn: d(-6), deliverables: ['PID-HLT-026', 'LST-INS-026'], equipmentRef: 'EQ-01' },
     ['lead', 'process', 'automation'], [['Exploitant du terminal', 'Client']]);
   await finding(r2, 'F-01', 'La boucle de régulation de niveau LT-201 n’a pas de sécurité haute indépendante.', 'major', 'process', d(5), { deliverable: 'PID-HLT-026' });
   await finding(r2, 'F-02', 'Repérer les vannes manuelles de vidange sur le folio 2.', 'minor', 'process', d(10), { deliverable: 'PID-HLT-026' });
   await finding(r2, 'F-03', 'Confirmer le protocole d’échange avec la supervision du terminal (IF-03).', 'observation', 'automation', d(9));
-  await review('HLT-026', 'REV-03', 'detailed', 'Revue de conception détaillée du treuil 25 t', d(14), { equipmentRef: 'LEV-026-01', deliverables: ['GA-HLT-026', 'BOM-MEC-026'] }, ['lead', 'mechanical', 'electrical']);
-  await review('RDP-072', 'REV-01', 'pid', 'Revue du P&ID du banc d’essai', d(-2), { deliverables: ['PID-RDP-072'], equipmentRef: 'UPR-072-01', chairName: P.process[0], chairEmail: P.process[1] }, ['process', 'automation'], [['Anne Duval', 'Chef de projet']]);
+  await review('HLT-026', 'REV-03', 'detailed', 'Revue de conception détaillée du treuil 25 t', d(14), { equipmentRef: 'EQ-02', deliverables: ['GA-HLT-026', 'BOM-MEC-026'] }, ['lead', 'mechanical', 'electrical']);
+  await review('RDP-072', 'REV-01', 'pid', 'Revue du P&ID du banc d’essai', d(-2), { deliverables: ['PID-RDP-072'], equipmentRef: 'EQ-01', chairName: P.process[0], chairEmail: P.process[1] }, ['process', 'automation'], [['Anne Duval', 'Chef de projet']]);
 }

@@ -7,7 +7,10 @@ import { writeAudit } from '@/server/db/helpers';
 import { testDatabase, type TestDatabase } from '@/test/db';
 import { PUB_TACHES_COLUMNS, rowProblems } from '@norma/charte/ds/task-rules';
 import { rebuildPublishedTasks } from '@/server/tasks/projection';
-import { AVANCEMENT_COLUMNS, COUVERTURE_PID_COLUMNS, D18_COLUMNS, DOSSIERS_CE_COLUMNS, PACK_COLUMNS, PLANS_COLUMNS, PUBLICATIONS } from './definitions';
+import {
+  ARTICLES_COLUMNS, AVANCEMENT_COLUMNS, COUVERTURE_PID_COLUMNS, D12_ARTICLES_COLUMNS, D12_NOMENCLATURES_COLUMNS, D18_COLUMNS, NOMENCLATURES_COLUMNS, DOSSIERS_CE_COLUMNS, PACK_COLUMNS, PLANS_COLUMNS, PUBLICATIONS,
+  STRUCTURES_COLUMNS,
+} from './definitions';
 
 let t: TestDatabase;
 beforeAll(async () => {
@@ -72,6 +75,35 @@ describe('publications', () => {
     expect(r.rows.find((x) => x.numero === 'PLA-STD-0001')).toMatchObject({ projet_code: null });
     expect(r.rows.some((x) => x.projet_code === 'RDP-072')).toBe(false);
   });
+  it('pub_articles takes keystone.pub_articles column for column, then the technical columns (delivery 3)', async () => {
+    const r = await t.handle.pool.query(PUBLICATIONS.pub_articles);
+    expect(r.fields.map((f) => f.name)).toEqual([...ARTICLES_COLUMNS]);
+    expect(r.fields.map((f) => f.name).slice(0, D12_ARTICLES_COLUMNS.length)).toEqual([...D12_ARTICLES_COLUMNS]);
+    // Keystone's codes: status, part_type and make_buy as keystone.pub_articles publishes them.
+    expect(r.rows.find((x) => x.ref === 'ART-100214')).toMatchObject({ name: 'Pompe centrifuge 40 m³/h · inox', revision: 'B', status: 'validated', part_type: 'mechanical', make_buy: 'purchased', hs_code: '8413.70', unit: 'pc' });
+    expect(r.rows.find((x) => x.ref === 'ART-100230')).toMatchObject({ make_buy: 'manufactured' });
+    expect(r.rows.find((x) => x.ref === 'FD-DET-OPT')).toMatchObject({ part_type: 'fire_safety', wear_spare: 'PR' });
+    expect(r.rows.some((x) => x.ref === 'ART-100321' && x.status === 'not_validated')).toBe(true);
+  });
+  it('pub_structures_articles lists the assemblies’ components', async () => {
+    const r = await t.handle.pool.query(PUBLICATIONS.pub_structures_articles);
+    expect(r.fields.map((f) => f.name)).toEqual([...STRUCTURES_COLUMNS]);
+    expect(r.rows.filter((x) => x.parent === 'ART-100302').map((x) => x.enfant)).toEqual(expect.arrayContaining(['ART-100303', 'ART-100304', 'HST-MOT-160']));
+    expect(Number(r.rows.find((x) => x.parent === 'ART-100302' && x.enfant === 'HST-BRK-DSC').quantite)).toBe(2);
+  });
+  it('pub_nomenclatures takes keystone.pub_nomenclatures column for column; per equipment, current revision, never a confidential project', async () => {
+    const r = await t.handle.pool.query(PUBLICATIONS.pub_nomenclatures);
+    expect(r.fields.map((f) => f.name)).toEqual([...NOMENCLATURES_COLUMNS]);
+    expect(r.fields.map((f) => f.name).slice(0, D12_NOMENCLATURES_COLUMNS.length)).toEqual([...D12_NOMENCLATURES_COLUMNS]);
+    const hlt = r.rows.filter((x) => x.project_code === 'HLT-026');
+    // Two winches: rev B (working) of EQ-02 — 3 guard-rail modules per winch, 6 for the project; the variators per equipment.
+    expect(hlt.find((x) => x.equipment_ref === 'EQ-02' && x.part_ref === 'ART-100318')).toMatchObject({ stage: 'etudes', revision: 'B', scope: 'engineering' });
+    expect(Number(hlt.find((x) => x.equipment_ref === 'EQ-02' && x.part_ref === 'ART-100318').quantity)).toBe(6);
+    expect(Number(hlt.find((x) => x.equipment_ref === 'EQ-02' && x.part_ref === 'EL-VFD-200').quantity)).toBe(2);
+    expect(Number(hlt.find((x) => x.equipment_ref === 'EQ-01' && x.part_ref === 'EL-VFD-200').quantity)).toBe(1);
+    expect(hlt.find((x) => x.equipment_ref === null && x.part_ref === 'EL-SWG-11KV')).toMatchObject({ scope: 'client', revision: 'A' });
+    expect(r.rows.some((x) => x.project_code === 'RDP-072')).toBe(false);
+  });
   it('pub_pack_ingenierie keeps exactly the columns of Keystone’s K-08 view and measures the pack, without a confidential project', async () => {
     const r = await t.handle.pool.query(PUBLICATIONS.pub_pack_ingenierie);
     expect(r.fields.map((f) => f.name)).toEqual(['projet_code', 'famille', 'attendues', 'validees', 'poids', 'pct_pondere', 'maj_le']);
@@ -88,7 +120,7 @@ describe('publications', () => {
   it('pub_dossiers_ce counts each CE file against the active lists, without a confidential project', async () => {
     const r = await t.handle.pool.query(PUBLICATIONS.pub_dossiers_ce);
     expect(r.fields.map((f) => f.name)).toEqual([...DOSSIERS_CE_COLUMNS]);
-    const upr = r.rows.find((x) => x.projet_code === 'HLT-026' && x.equipement === 'UPR-026-01');
+    const upr = r.rows.find((x) => x.projet_code === 'HLT-026' && x.equipement === 'EQ-01');
     expect(upr).toMatchObject({ regime: 'machinery', procedure: 'module_a', exigences: 12, exigences_a_evaluer: 2, exigences_a_demontrer: 2, rubriques: 11, rubriques_a_faire: 5, dossier_complet: false, declaration_ref: null });
     expect(r.rows.some((x) => x.projet_code === 'RDP-072')).toBe(false);
   });

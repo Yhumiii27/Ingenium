@@ -21,6 +21,13 @@ import {
 import { CODEX_GAP_LABEL, CODEX_STATUS_LABEL, CODEX_TYPE_LABEL, DEPOSIT_OUTCOME_LABEL } from '@/domain/codex';
 import { EXPORT_FORMAT_LABEL, LIST_FIELD_LABEL, LIST_IMPORT_REFUSALS, LIST_IMPORT_STATUS_LABEL, LIST_KIND_LABEL, LIST_REASONS } from '@/domain/list-import';
 import { DRAWING_REFUSALS, DRAWING_STATE_LABEL, DRAWING_TRANSFER_REASONS } from '@/domain/drawings';
+import {
+  EQUIVALENT_KIND_LABEL, MAKE_BUY_LABEL, PART_HISTORY_CHANGES, PART_MOVE_LABEL, PART_REFUSALS, PART_TYPE_LABEL, PART_UNIT_LABEL, PARTS_TRANSFER_REASONS, VALIDATION_GAP,
+  WEAR_SPARE_LABEL,
+} from '@/domain/parts';
+import {
+  BOM_LINE_ORIGIN_LABEL, BOM_REFUSALS, BOM_REVISION_STATE_LABEL, BOM_SCOPE_LABEL, BOM_TRANSFER_REASONS, DIFF_KIND_LABEL, GAP_KIND_LABEL,
+} from '@/domain/bom';
 import { PACK_FAMILY_LABEL, PACK_INVALID_ERROR, PACK_REFUSALS, PACK_WEIGHTS_ERROR } from '@/domain/pack';
 import { INTERFACE_DUE_LABEL, INTERFACE_SIDE_LABEL, INTERFACE_STATUS_LABEL, INTERFACE_STEP, INTERFACE_TRANSFER_REASONS } from '@/domain/interfaces';
 import { CE_CATEGORY_LABEL, CE_DEFAULTS, CE_ITEM_STATUS_LABEL, CE_KIND_LABEL, CE_REFUSALS, CE_REGIME_LABEL, CE_ROUTE_LABEL } from '@/domain/ce';
@@ -84,6 +91,25 @@ describe('French of the registries', () => {
       ...DRAWING_TRANSFER_REASONS, 'The drawings are already held by Ingenium', 'Transfer view of Keystone not readable (keystone.pub_reprise_plans: requests DI-K2, DI-M2)',
       'PDM vault unavailable', 'Simulated PDM vault (until the IT department validates the connector)', 'Synchronise the vault', 'Vault synchronised',
       'Dry run of the drawings', 'Switch the drawings over', 'Drawings held by Ingenium', 'Tool recorded', 'Import a list', 'Apply the import', 'Edit', 'Record',
+    ])).toEqual([]);
+  });
+  it('the technical reference and the engineering BOM (delivery 3): labels, refusals, forms and messages', () => {
+    expect(untranslated([
+      ...Object.values(PART_TYPE_LABEL), ...Object.values(MAKE_BUY_LABEL), ...Object.values(PART_UNIT_LABEL), ...Object.values(WEAR_SPARE_LABEL),
+      ...Object.values(EQUIVALENT_KIND_LABEL), ...Object.values(VALIDATION_GAP), ...Object.values(PART_MOVE_LABEL), ...Object.values(PART_REFUSALS),
+      ...PARTS_TRANSFER_REASONS, ...PART_HISTORY_CHANGES, ...Object.values(BOM_REVISION_STATE_LABEL), ...Object.values(BOM_LINE_ORIGIN_LABEL), ...Object.values(BOM_SCOPE_LABEL),
+      ...Object.values(GAP_KIND_LABEL), ...Object.values(DIFF_KIND_LABEL), ...Object.values(BOM_REFUSALS), ...BOM_TRANSFER_REASONS,
+      'Waiting to be sent to Vigie', 'Received by Vigie', 'Simulated (demonstration)', 'Read in Modulus', 'Simulated Modulus (demonstration data set)', 'Modulus connector off',
+      'Modulus unavailable', 'Read in Keystone (keystone.pub_affectations)', 'New part', 'Create', 'Part created', 'Edit the technical data', 'Technical data recorded', 'New revision', 'Start the revision',
+      'New revision started', 'Part validated', 'Status recorded', 'Add an equivalent', 'Equivalent added', 'Remove', 'Equivalent removed', 'Add a component',
+      'Component added', 'Component removed', 'Request a change', 'Send to Vigie', 'Change request sent to Vigie', 'Add a line', 'Line added', 'Line recorded',
+      'Line removed', 'Start from the sold BOM', 'BOM started from the sold BOM', 'Release', 'Revision released', 'Release the revision', 'Edit',
+      'Remove the lines under this assembly first', 'Vigie refused or could not be reached (request DI-V1 pending)', 'The parts are already held by Ingenium',
+      'The bills of materials are already held by Ingenium', 'Switch the parts over first: the BOM refers to them',
+      'Transfer view of Keystone not readable (keystone.pub_reprise_articles: requests DI-K2, DI-M2)',
+      'Transfer view of Keystone not readable (keystone.pub_reprise_nomenclatures: requests DI-K2, DI-M2)', 'Dry run of the parts', 'Switch the parts over',
+      'Parts held by Ingenium', 'Dry run of the BOMs', 'Switch the BOMs over', 'BOMs held by Ingenium', 'Technical reference', 'Engineering BOM',
+      'The Vigie connector is off (INGENIUM_VIGIE=off): open the request in Vigie', 'Nothing changed', 'Some fields are missing or invalid', 'A reason is required',
     ])).toEqual([]);
   });
   it('delivery 4: pack, interfaces, CE file, design reviews, Vigie studies and the refusals of their Server Functions', () => {
