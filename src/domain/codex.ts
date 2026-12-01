@@ -76,16 +76,34 @@ export interface DepositMeta {
   title: string;
   typeCode: CodexType;
   department: string;
-  /** Employee number of the owner (EMP-…), common to the tools of the suite. */
-  ownerMatricule: string;
+  /** Owner of the document in Codex: the employee number (EMP-…, common to the tools of the suite), else the professional e-mail. */
+  owner: DepositOwner;
   projectCode: string;
   comment: string;
+}
+
+/**
+ * Who owns a deposited document in Codex. Codex takes `ownerMatricule` (the employee number common to the suite, docs/api.md of
+ * Codex); a person without a known employee number is sent by professional e-mail (`ownerEmail`, request DI-X2 to Codex, draft).
+ */
+export type DepositOwner = { matricule: string } | { email: string };
+
+/**
+ * The owner of a deposit, from the sources in their order of authority: the directory of the suite (clavis.pub_personnes), then
+ * the project's team published by Keystone, then the person's professional e-mail. Null when nothing identifies the person.
+ */
+export function depositOwnerOf(s: { clavisMatricule: string | null; teamMatricule: string | null; email: string | null }): DepositOwner | null {
+  const matricule = [s.clavisMatricule, s.teamMatricule].map((x) => x?.trim()).find((x) => !!x);
+  if (matricule) return { matricule };
+  const email = s.email?.trim().toLowerCase();
+  return email && /^[^\s@]+@[^\s@]+$/.test(email) ? { email } : null;
 }
 
 /** The `meta` part sent to Codex (a project document of Ingenium; `sha256` added from the file). */
 export function depositMetaOf(m: DepositMeta, sha256: string): Record<string, unknown> {
   return {
-    sourceRef: m.sourceRef, title: m.title, typeCode: m.typeCode, department: m.department, ownerMatricule: m.ownerMatricule,
+    sourceRef: m.sourceRef, title: m.title, typeCode: m.typeCode, department: m.department,
+    ...('matricule' in m.owner ? { ownerMatricule: m.owner.matricule } : { ownerEmail: m.owner.email }),
     attachment: 'project', projectCode: m.projectCode, origin: 'interne', comment: m.comment, sha256,
   };
 }

@@ -172,5 +172,5 @@
   "Validation step": "Étape de validation",
   "What the import does": "Ce que fait l’import",
   "Work in progress": "En cours d’études",
-  "Your employee number is not on the project’s team published by Keystone: Codex needs the document’s owner": "Votre matricule n’est pas dans l’équipe du projet publiée par Keystone : Codex demande le propriétaire du document"
+  "Neither your employee number nor your professional e-mail is known: Codex needs the document’s owner": "Ni votre matricule ni votre adresse professionnelle ne sont connus : Codex demande le propriétaire du document"
 }

@@ -76,7 +76,7 @@ describe('French of the registries', () => {
       'Nothing changed', 'A tag of the project already has this name', 'An import of this sheet is already waiting: apply or discard it first', 'Import not found',
       'This import is already closed', 'The P&ID validation is already held by Ingenium', 'Transfer view of Keystone not readable (keystone.pub_reprise_pid: requests DI-K2, DI-M2)',
       'Choose the file to deposit', 'The file is too large for Codex (50 MB at most)', 'The Codex connector is off (INGENIUM_CODEX=off): deposit the file in Codex by hand',
-      'Your employee number is not on the project’s team published by Keystone: Codex needs the document’s owner', 'Codex gave no number',
+      'Neither your employee number nor your professional e-mail is known: Codex needs the document’s owner', 'Codex gave no number',
       'This file was already deposited: the deliverable is in the register', 'The deposit in Codex is not configured: deposit the file in Codex by hand',
       'The Codex URL is invalid', 'Codex could not be reached', 'The deposit is not open in Codex', 'The file is too large for Codex',
       'P&ID sheet registered', 'Import prepared: check its plan, then apply it', 'Tag added', 'Mapping recorded', 'Import applied', 'Import discarded',

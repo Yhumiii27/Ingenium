@@ -261,5 +261,7 @@
   "weight %": "poids %",
   "Weight of each family (total 100 %) and minimum number of documents expected": "Poids de chaque famille (total 100 %) et nombre minimal de documents attendus",
   "Weighted completeness": "Complétude pondérée",
-  "« 1.1.9 » for Annex III, « lowercase_key » for Annex IV": "« 1.1.9 » pour l’annexe III, « cle_en_minuscules » pour l’annexe IV"
+  "« 1.1.9 » for Annex III, « lowercase_key » for Annex IV": "« 1.1.9 » pour l’annexe III, « cle_en_minuscules » pour l’annexe IV",
+  "Employee number of the person who deposits a deliverable in Codex (its owner there)": "Matricule de la personne qui dépose un livrable dans Codex (son propriétaire là-bas)",
+  "ECO a part is marked outdated or obsolete on: it must exist and be released in Vigie": "ECO sur lequel un article passe périmé ou obsolète : il doit exister et être libéré dans Vigie"
 }

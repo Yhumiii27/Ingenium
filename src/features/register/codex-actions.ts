@@ -5,11 +5,11 @@
 // (A.1); its owner submits it to the circuit of its type in Codex, which is authoritative for the release (ING-20). With
 // INGENIUM_CODEX=simulation the deposit is simulated (nothing sent, a number of Codex's shape, journalled as such). Every
 // attempt is journalled (codex_deposits, append-only); a refusal of Codex is shown as Codex gave it.
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/components/app/ActionForm';
-import { CODEX_TYPES, DEPOSIT_MAX_BYTES, depositSourceRef, simulatedCodexNumber, type DepositOutcome } from '@/domain/codex';
+import { CODEX_TYPES, DEPOSIT_MAX_BYTES, depositOwnerOf, depositSourceRef, simulatedCodexNumber, type DepositOutcome } from '@/domain/codex';
 import { PARTIES, writesDiscipline } from '@/domain/register';
 import { FORBIDDEN } from '@/domain/rights';
 import { DISCIPLINE_CODES } from '@/domain/vocab';
@@ -18,6 +18,7 @@ import { getConfig } from '@/server/config';
 import { getDb } from '@/server/db/client';
 import { writeAudit } from '@/server/db/helpers';
 import { codexDeposits, deliverableRevisions, registerDeliverables, teamMirror } from '@/server/db/schema';
+import { clavisMatriculeOf } from '@/server/integrations/clavis/people';
 import { depositToCodex, sha256Hex } from '@/server/integrations/codex/deposit';
 import { registerContext } from '@/server/register/guard';
 import { rebuildPublishedTasks } from '@/server/tasks/projection';
@@ -50,9 +51,6 @@ export async function depositDeliverableAction(_p: ActionResult | null, fd: Form
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sha = sha256Hex(bytes);
   const sourceRef = depositSourceRef(project, f.data.discipline, sha);
-  // The owner in Codex: the person's employee number, as Keystone publishes the project's team (common to the tools).
-  const [me] = await db.select({ matricule: teamMirror.employeeNumber }).from(teamMirror)
-    .where(and(eq(teamMirror.projectCode, project), eq(teamMirror.email, c.viewer.email.toLowerCase()))).limit(1);
   const now = new Date();
   let outcome: DepositOutcome;
   let number: string | null = null;
@@ -65,9 +63,15 @@ export async function depositDeliverableAction(_p: ActionResult | null, fd: Form
     outcome = 'simulated';
     number = simulatedCodexNumber(f.data.type, project, used);
   } else {
-    if (!me?.matricule) return { ok: false, error: 'Your employee number is not on the project’s team published by Keystone: Codex needs the document’s owner' };
+    // The owner in Codex: the employee number common to the suite, read in Clavis's directory (clavis.pub_personnes, by Clavis id
+    // then e-mail), else in the project's team published by Keystone; else the professional e-mail (request DI-X2 to Codex).
+    const clavis = await clavisMatriculeOf(db, { oid: c.viewer.oid, email: c.viewer.email });
+    const [me] = clavis.matricule ? [] : await db.select({ matricule: teamMirror.employeeNumber }).from(teamMirror)
+      .where(and(eq(teamMirror.projectCode, project), eq(teamMirror.email, c.viewer.email.toLowerCase()), isNotNull(teamMirror.employeeNumber))).limit(1);
+    const owner = depositOwnerOf({ clavisMatricule: clavis.matricule, teamMatricule: me?.matricule ?? null, email: c.viewer.email });
+    if (!owner) return { ok: false, error: 'Neither your employee number nor your professional e-mail is known: Codex needs the document’s owner' };
     const r = await depositToCodex({
-      meta: { sourceRef, title: f.data.title, typeCode: f.data.type, department: cfg.codex.department, ownerMatricule: me.matricule, projectCode: project, comment: `Déposé par Ingenium (${sourceRef})` },
+      meta: { sourceRef, title: f.data.title, typeCode: f.data.type, department: cfg.codex.department, owner, projectCode: project, comment: `Déposé par Ingenium (${sourceRef})` },
       file: { name: file.name || 'document', type: file.type, bytes }, settings: cfg.codex,
     });
     if (r.ok) { outcome = r.replayed ? 'replayed' : 'created'; number = r.number; }

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DepositMeta } from '@/domain/codex';
 import { DEPOSIT_ATTEMPTS, depositToCodex } from './deposit';
 
-const meta: DepositMeta = { sourceRef: 'ingenium:HLT-026/electrical/0123456789abcdef', title: 'Schémas électriques', typeCode: 'SCH', department: 'ING', ownerMatricule: 'EMP-9003', projectCode: 'HLT-026', comment: 'Déposé par Ingenium' };
+const meta: DepositMeta = { sourceRef: 'ingenium:HLT-026/electrical/0123456789abcdef', title: 'Schémas électriques', typeCode: 'SCH', department: 'ING', owner: { matricule: 'EMP-9003' }, projectCode: 'HLT-026', comment: 'Déposé par Ingenium' };
 const bytes = new TextEncoder().encode('%PDF-1.7 test');
 const file = { name: 'sch.pdf', type: 'application/pdf', bytes };
 const sha = createHash('sha256').update(bytes).digest('hex');
@@ -31,7 +31,10 @@ describe('deposit in Codex', () => {
     expect(String(url)).toBe('https://codex.example/api/documents');
     expect(init.headers.authorization).toBe('Bearer tok');
     const got = await received(init);
-    expect(got.meta).toEqual({ ...meta, attachment: 'project', origin: 'interne', sha256: sha });
+    expect(got.meta).toEqual({
+      sourceRef: meta.sourceRef, title: meta.title, typeCode: meta.typeCode, department: meta.department, ownerMatricule: 'EMP-9003', attachment: 'project',
+      projectCode: meta.projectCode, origin: 'interne', comment: meta.comment, sha256: sha,
+    });
     expect(got.file).toEqual({ name: 'sch.pdf', bytes });
   });
   it('signs the exact body with the secret and sends URL credentials as Basic', async () => {
