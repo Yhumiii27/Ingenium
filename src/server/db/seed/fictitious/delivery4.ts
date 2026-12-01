@@ -1,6 +1,6 @@
 // Delivery 4 in the demonstration (fictitious company Orvane Industries): the pack, the interfaces and the CE files of Keystone's
 // simulation switched over to Ingenium (applied transfers, as ING-32 / ING-41 / ING-46 for the earlier objects; ING-63), and the
-// design reviews of HLT-026 and of the confidential RDP-072 (an object of Ingenium only). A production database starts with the
+// design reviews of HLT-026, NDC-031 and of the confidential RDP-072 (an object of Ingenium only). A production database starts with the
 // pack, the interfaces and the CE files held in Keystone. Entirely fictitious; dates counted from the business day.
 import { addDays } from '@norma/charte/ds/task-rules';
 import { designReviews, reviewFindings, reviewParticipants } from '../../schema';
@@ -43,5 +43,10 @@ export async function seedDelivery4(tx: Tx, now: Date, today: string): Promise<v
   await finding(r2, 'F-02', 'Repérer les vannes manuelles de vidange sur le folio 2.', 'minor', 'process', d(10), { deliverable: 'PID-HLT-026' });
   await finding(r2, 'F-03', 'Confirmer le protocole d’échange avec la supervision du terminal (IF-03).', 'observation', 'automation', d(9));
   await review('HLT-026', 'REV-03', 'detailed', 'Revue de conception détaillée du treuil 25 t', d(14), { equipmentRef: 'EQ-02', deliverables: ['GA-HLT-026', 'BOM-MEC-026'] }, ['lead', 'mechanical', 'electrical']);
+  const r4 = await review('NDC-031', 'REV-01', 'detailed', 'Revue de conception détaillée du local TGBT et de la boucle d’eau glacée', d(-3),
+    { status: 'held', heldOn: d(-3), deliverables: ['GA-NDC-031', 'SCH-ELE-031', 'PID-NDC-031'], equipmentRef: 'EQ-01' },
+    ['lead', 'process', 'mechanical', 'electrical', 'automation'], [['Services généraux du client', 'Client']]);
+  await finding(r4, 'F-01', 'Aligner la longueur du TGBT entre le plan d’implantation et les schémas (dégagement de la porte).', 'major', 'mechanical', d(4), { deliverable: 'GA-NDC-031' });
+  await finding(r4, 'F-02', 'Prévoir la permutation automatique des pompes P-401 / P-402 dans l’analyse fonctionnelle.', 'minor', 'automation', d(8));
   await review('RDP-072', 'REV-01', 'pid', 'Revue du P&ID du banc d’essai', d(-2), { deliverables: ['PID-RDP-072'], equipmentRef: 'EQ-01', chairName: P.process[0], chairEmail: P.process[1] }, ['process', 'automation'], [['Anne Duval', 'Chef de projet']]);
 }

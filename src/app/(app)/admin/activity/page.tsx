@@ -75,7 +75,7 @@ export default async function ActivityPage() {
             {CONNECTORS.map((c) => (
               <tr key={`${c.tool}-${c.object}`}>
                 <Td nowrap>{c.tool}</Td>
-                <Td><code>{c.object}</code></Td>
+                <Td>{/[./]/.test(c.object) ? <code>{c.object}</code> : t(c.object)}</Td>
                 <Td nowrap>{c.nature === 'read' ? t('Reading') : t('Writing')}</Td>
                 <Td>{t(c.how)}</Td>
                 <Td nowrap><Tag tone={c.variable ? 'outline' : 'neutral'} size="xs">{modeOf(c.variable)}</Tag></Td>

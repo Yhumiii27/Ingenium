@@ -1,9 +1,9 @@
 // Keystone's P&ID and parts as simulated in the demonstration (INGENIUM_KEYSTONE=simulation): rows shaped like the transfer view
 // keystone.pub_reprise_pid asked in DI-K2 (`nature` feuille | repere | etape, `projet_code`, `keystone_id`, `donnees`) and like
 // keystone.pub_articles (ref, name, revision, status, part_type, make_buy). Built on Keystone's own demonstration P&ID of
-// HLT-026 (sheet PID-HLT-026 rev C under review while the register holds rev D: the revision gap, R-109; 24 tags, 5 steps) and a
-// few tags of the confidential R&D project RDP-072. Entirely fictitious; the people are the demonstration people of Ingenium
-// (demo.example). Dates are counted back from the business day. Never served on the shared server.
+// HLT-026 (sheet PID-HLT-026 rev C under review while the register holds rev D: the revision gap, R-109; 24 tags, 5 steps), the
+// chilled-water loop of NDC-031 and a few tags of the confidential R&D project RDP-072. Entirely fictitious; the people are the
+// demonstration people of Ingenium (demo.example). Dates are counted back from the business day. Never served on the shared server.
 import { addDays } from '@norma/charte/ds/task-rules';
 import { FICTITIOUS_PARTS } from '@/server/db/seed/fictitious/company';
 
@@ -53,6 +53,27 @@ export function simulatedKeystonePid(today: string): Row[] {
       ['extracted', 'done', d(79), 'Claire Renaud'], ['mapping', 'doing', null, 'Marc Lenoir'], ['overlay', 'todo', null, 'Marc Lenoir · Anne Duval'],
       ['review', 'todo', null, 'Qualité · Ingénierie'], ['release', 'todo', null, 'Marc Lenoir'],
     ] as const).map(([etape, etat, date, qui]) => row('etape', H, { feuille: 'PID-HLT-026', etape, etat, date, qui })),
+    // NDC-031: the chilled-water loop of the IT rooms (sheet released for review, tags mapped to parts in progress).
+    row('feuille', 'NDC-031', { numero: 'PID-NDC-031', titre: 'P&ID — boucle d’eau glacée des salles IT', revision: 'B', date: d(21), folios: 2, auteur: 'Claire Renaud', verificateur: 'Marc Lenoir', etat: 'Under review' }),
+    ...([
+      ['P-401', 'Pompe d’eau glacée — boucle A', 'Equipment', 'Keystone', 'CR-MOT-15K', 'P', 'Variateur · état marche', 'actuator', 1],
+      ['P-402', 'Pompe d’eau glacée — boucle B (secours)', 'Equipment', 'Keystone', 'CR-MOT-15K', 'P', 'Variateur · état marche', 'actuator', 1],
+      ['TT-401', 'Transmetteur de température — départ eau glacée', 'Instrument', 'Keystone', '', 'P', '', 'sensor', 1],
+      ['TT-402', 'Transmetteur de température — retour eau glacée', 'Instrument', 'Keystone', '', 'P', '', 'sensor', 1],
+      ['PDT-403', 'Transmetteur de pression différentielle — boucle A', 'Instrument', 'Keystone', '', 'P', '', 'sensor', 1],
+      ['FT-404', 'Débitmètre — départ eau glacée', 'Instrument', 'Keystone', '', 'P', '', 'sensor', 2],
+      ['XV-405', 'Vanne d’isolement motorisée — salle IT 2', 'Instrument', 'Keystone', '', 'P', '', 'actuator', 2],
+      ['LSL-406', 'Détecteur de niveau bas — vase d’expansion', 'Instrument', 'Keystone', '', 'S', '', 'sensor', 2],
+      ['UPS-410', 'Onduleur 500 kVA — alimentation des pompes', 'Equipment', 'Client', 'EL-UPS-500', '', 'Défaut onduleur (contact sec)', 'passive', 2],
+    ] as const).map(([repere, description, type, perimetre, article, automate, retour_etat, role, folio]) =>
+      row('repere', 'NDC-031', {
+        feuille: 'PID-NDC-031', repere, description, type, perimetre, article, automate, retour_etat, role, folio,
+        ...(article ? { rattache_par: 'Marc Lenoir', rattache_le: `${d(15)}T09:00:00Z` } : {}),
+      })),
+    ...([
+      ['extracted', 'done', d(21), 'Claire Renaud'], ['mapping', 'done', d(15), 'Marc Lenoir'], ['overlay', 'doing', null, 'Marc Lenoir'],
+      ['review', 'todo', null, 'Qualité · Ingénierie'], ['release', 'todo', null, 'Marc Lenoir'],
+    ] as const).map(([etape, etat, date, qui]) => row('etape', 'NDC-031', { feuille: 'PID-NDC-031', etape, etat, date, qui })),
     // The confidential R&D project (ING-29): seen by its team only.
     row('feuille', 'RDP-072', { numero: 'PID-RDP-072', titre: 'P&ID — banc d’essai du séparateur', revision: 'A', date: d(30), folios: 1, auteur: 'Claire Renaud', etat: 'wip' }),
     ...([

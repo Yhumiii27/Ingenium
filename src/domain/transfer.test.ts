@@ -8,7 +8,7 @@ describe('transfer of the engineering register from Keystone', () => {
   it('the demonstration register is kept whole (Keystone’s short codes mapped)', () => {
     const p = planRegisterTransfer(simulatedKeystoneRegister('2026-11-24'), projects);
     expect(p.refusals).toEqual([]);
-    expect(p.counts).toMatchObject({ rules: 6, deliverables: 16, inputs: 14, checks: 11, outputs: 6, changes: 4, refused: 0 });
+    expect(p.counts).toMatchObject({ rules: 6, deliverables: 23, inputs: 20, checks: 14, outputs: 8, changes: 6, refused: 0 });
     expect(p.records.deliverables.find((d) => d.number === 'BOM-MEC-026')).toMatchObject({ discipline: 'mechanical', status: 'frozen', recipients: ['purchasing'] });
     expect(p.records.inputs.find((i) => i.documentNumber === 'BOD-CLI-026')).toMatchObject({ externalParty: 'client', externalTitle: 'Basis of design du client' });
     expect(p.records.checks.find((c) => c.number === 'C-10')).toMatchObject({ status: 'resolved', closedByName: 'Marc Lenoir' });

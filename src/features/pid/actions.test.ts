@@ -139,14 +139,14 @@ describe('switch-over of the P&ID (production database, Keystone simulated)', ()
     const { switchoverOf } = await import('@/server/integrations/keystone/register');
     await syncKeystone(p.db, { mode: 'simulation' });
     const mirrored = await p.db.select().from(pidTags);
-    expect(mirrored.length).toBe(27);
+    expect(mirrored.length).toBe(36);
     expect(mirrored.every((x) => x.source === 'simulation' && x.importedAt === null)).toBe(true);
     expect((await p.handle.pool.query(`select count(*)::int as n from ingenium.part_mirror`)).rows[0].n).toBe(27);
     state.viewer = { userId: '00000000-0000-4000-8000-000000000000', name: 'Lead', email: 'lead@demo.example', oid: null, initials: 'L', role: 'engineering_lead', roles: ['engineering_lead'], demo: true };
     const s = (await p.db.select().from(pidSheets).where(eq(pidSheets.projectCode, 'HLT-026')))[0];
     expect(await pidStepAction(null, form({ project: 'HLT-026', sheet: s.id, version: '1', step: 'mapping', action: 'complete' }))).toEqual({ ok: false, error: 'Held in Keystone until its switch-over to Ingenium: open it in Keystone' });
     const actor = { userId: null, name: 'Admin', role: 'admin' };
-    expect(await transferPid(p.db, { mode: 'simulation', apply: false, today: '2026-11-30', actor })).toMatchObject({ ok: true, plan: { counts: { refused: 0, sheets: 2, tags: 27, steps: 6 } } });
+    expect(await transferPid(p.db, { mode: 'simulation', apply: false, today: '2026-11-30', actor })).toMatchObject({ ok: true, plan: { counts: { refused: 0, sheets: 3, tags: 36, steps: 11 } } });
     expect(await switchoverOf(p.db, 'pid')).toBeNull();
     expect((await transferPid(p.db, { mode: 'simulation', apply: true, today: '2026-11-30', actor })).ok).toBe(true);
     expect((await p.db.select().from(pidTags)).every((x) => x.importedAt !== null)).toBe(true);

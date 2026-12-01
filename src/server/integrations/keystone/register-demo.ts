@@ -1,8 +1,8 @@
 // Keystone's engineering register as simulated in the demonstration (INGENIUM_KEYSTONE=simulation): rows shaped like the
 // transfer view keystone.pub_reprise_registre_ingenierie asked in DI-K2 (`nature`, `projet_code`, `keystone_id`, `donnees`),
 // with Keystone's own short discipline codes (meca, elec, auto, achats). Built on Keystone's demonstration register of HLT-026
-// (12 inputs, 13 deliverables, 6 rules, 10 checks, 6 lists, 4 changes), a few rows of NDC-031 and of the confidential R&D
-// project RDP-072. Entirely fictitious; the authors are the demonstration people of Ingenium (demo.example). Dates are counted
+// (12 inputs, 13 deliverables, 6 rules, 10 checks, 6 lists, 4 changes), the register of NDC-031 and a few rows of the
+// confidential R&D project RDP-072. Entirely fictitious; the authors are the demonstration people of Ingenium (demo.example). Dates are counted
 // back from the business day, so the data set never goes stale. Never served on the shared server.
 import { addDays } from '@norma/charte/ds/task-rules';
 
@@ -86,11 +86,33 @@ export function simulatedKeystoneRegister(today: string): Row[] {
     [62, 'Liste des moteurs rév. B · M-310 confirmé à 160 kW', ['elec']],
   ] as const).map(([ago, texte, destinataires]) => row('changement', H, { date: d(ago), texte, destinataires: [...destinataires] }));
 
-  // A few rows of NDC-031 and of the confidential R&D project RDP-072 (seen by its team only).
+  // NDC-031 (data centre retrofit: the chilled-water loop and the low-voltage switchboard room, one equipment EQ-01), every
+  // discipline at work, and the confidential R&D project RDP-072 (seen by its team only).
+  const N = 'NDC-031';
   const others: Row[] = [
-    row('livrable', 'NDC-031', { numero: 'SCH-ELE-031', discipline: 'elec', titre: 'Schémas du tableau TGBT', revision: 'A', etat: 'frozen', date: d(9), auteur: AUTHOR.elec, destinataires: ['auto', 'site'] }),
-    row('livrable', 'NDC-031', { numero: 'VAR-PLC-031', discipline: 'auto', titre: 'Table des variables de l’automate', revision: 'A', etat: 'draft', date: d(6), auteur: AUTHOR.auto, destinataires: ['elec'] }),
-    row('entree', 'NDC-031', { consommateur: 'auto', document: 'SCH-ELE-031', revision: 'A', confirmee: false }),
+    row('livrable', N, { numero: 'PID-NDC-031', discipline: 'process', titre: 'P&ID de la boucle d’eau glacée des salles IT', revision: 'B', etat: 'released', date: d(21), auteur: AUTHOR.process, destinataires: ['meca', 'elec', 'auto', 'client'] }),
+    row('livrable', N, { numero: 'LST-INS-031', discipline: 'process', titre: 'Liste des instruments de la boucle d’eau glacée', revision: 'A', etat: 'frozen', date: d(16), auteur: AUTHOR.process, destinataires: ['elec', 'auto'] }),
+    row('livrable', N, { numero: 'GA-NDC-031', discipline: 'meca', titre: 'Plan d’implantation du local TGBT et des pompes', revision: 'B', etat: 'released', date: d(18), auteur: AUTHOR.meca, destinataires: ['process', 'elec', 'site'] }),
+    row('livrable', N, { numero: 'LST-SUP-031', discipline: 'meca', titre: 'Liste des supportages et des chemins de câbles', revision: 'A', etat: 'draft', date: d(4), auteur: AUTHOR.meca, destinataires: ['elec', 'site'] }),
+    row('livrable', N, { numero: 'BIL-PUI-031', discipline: 'elec', titre: 'Bilan de puissance du TGBT', revision: 'B', etat: 'released', date: d(14), auteur: AUTHOR.elec, destinataires: ['process', 'client'] }),
+    row('livrable', N, { numero: 'SCH-ELE-031', discipline: 'elec', titre: 'Schémas du tableau TGBT', revision: 'A', etat: 'frozen', date: d(9), auteur: AUTHOR.elec, destinataires: ['auto', 'site'] }),
+    row('livrable', N, { numero: 'VAR-PLC-031', discipline: 'auto', titre: 'Table des variables de l’automate', revision: 'A', etat: 'draft', date: d(6), auteur: AUTHOR.auto, destinataires: ['elec'] }),
+    row('livrable', N, { numero: 'FDS-NDC-031', discipline: 'auto', titre: 'Analyse fonctionnelle de la régulation d’eau glacée', revision: 'A', etat: 'draft', date: d(5), auteur: AUTHOR.auto, destinataires: ['client', 'process'] }),
+    row('entree', N, { consommateur: 'process', document: 'CDC-CLI-031', revision: '1', confirmee: true, fournisseur: 'client', titre: 'Cahier des charges du client · salles IT' }),
+    row('entree', N, { consommateur: 'meca', document: 'PID-NDC-031', revision: 'B', confirmee: true }),
+    row('entree', N, { consommateur: 'elec', document: 'GA-NDC-031', revision: 'A', confirmee: true }),
+    row('entree', N, { consommateur: 'elec', document: 'LST-INS-031', revision: 'A', confirmee: true }),
+    row('entree', N, { consommateur: 'auto', document: 'SCH-ELE-031', revision: 'A', confirmee: false }),
+    row('entree', N, { consommateur: 'auto', document: 'PID-NDC-031', revision: 'B', confirmee: true }),
+    row('controle', N, { numero: 'C-01', regle: 'mechanical-electrical', gravite: 'blocking', titre: 'Longueur du TGBT : 4,8 m au plan d’implantation, 5,2 m aux schémas', detail: 'GA-NDC-031 rév. B / SCH-ELE-031 rév. A · dégagement de la porte du local à vérifier', discipline: 'meca', etat: 'open' }),
+    row('controle', N, { numero: 'C-02', regle: 'revision', gravite: 'warning', titre: 'Schémas électriques faits sur le plan d’implantation rév. A — rév. B diffusée', detail: 'Confirmer l’entrée GA-NDC-031 rév. B', discipline: 'elec', etat: 'open' }),
+    row('controle', N, { numero: 'C-03', regle: 'process-automation', gravite: 'info', titre: 'Consigne de température de départ à confirmer dans l’analyse fonctionnelle', discipline: 'auto', etat: 'in_progress' }),
+    row('liste', N, { numero: 'O-01', discipline: 'process', nom: 'Liste des instruments', destinataires: ['elec', 'auto'], source: 'Repères du P&ID', document_source: 'PID-NDC-031', genere_le: `${d(16)}T10:00:00Z`, genere_par: AUTHOR.process, revision_source: 'B' }),
+    row('liste', N, { numero: 'O-02', discipline: 'elec', nom: 'Liste des départs du TGBT', destinataires: ['auto', 'site'], source: 'Schémas · départs et protections', document_source: 'SCH-ELE-031' }),
+    row('changement', N, { date: d(18), texte: 'Plan d’implantation rév. B diffusé · pompes déplacées côté est du local', destinataires: ['process', 'elec'] }),
+    row('changement', N, { date: d(14), texte: 'Bilan de puissance rév. B · 1 250 kVA après ajout de la seconde boucle', destinataires: ['process'] }),
+    row('livrable', 'RDP-072', { numero: 'FDS-RDP-072', discipline: 'auto', titre: 'Analyse fonctionnelle du banc d’essai', revision: 'A', etat: 'draft', date: d(4), auteur: AUTHOR.auto, destinataires: ['process'] }),
+    row('entree', 'RDP-072', { consommateur: 'process', document: 'SPE-RD-072', revision: '1', confirmee: true, fournisseur: 'client', titre: 'Spécification d’essai du laboratoire R&D' }),
     row('livrable', 'RDP-072', { numero: 'PID-RDP-072', discipline: 'process', titre: 'P&ID du banc d’essai', revision: 'A', etat: 'frozen', date: d(12), auteur: AUTHOR.process, destinataires: ['auto'] }),
     row('entree', 'RDP-072', { consommateur: 'auto', document: 'PID-RDP-072', revision: 'A', confirmee: false }),
     row('controle', 'RDP-072', { numero: 'C-01', regle: 'process-automation', gravite: 'warning', titre: 'Séquence de purge absente de l’analyse fonctionnelle', discipline: 'auto', etat: 'open' }),

@@ -78,12 +78,12 @@ describe('inputs, lists and checks', () => {
     expect(await confirmInputAction(null, form({ project: 'HLT-026', id: i.id }))).toMatchObject({ ok: false });
   });
   it('a list blocked by an open blocking check cannot be generated; the lead closes the check, then it can', async () => {
-    const [k] = await t.db.select().from(registerChecks).where(and(eq(registerChecks.projectCode, 'NDC-031')));
-    expect(k).toBeUndefined();
+    // The demonstration register of NDC-031 holds C-01 to C-03: the next check raised is C-04.
+    expect((await t.db.select().from(registerChecks).where(eq(registerChecks.projectCode, 'NDC-031'))).map((x) => x.number).sort()).toEqual(['C-01', 'C-02', 'C-03']);
     await as('hugo.lemaire@demo.example', 'engineer');
     expect(await raiseCheckAction(null, form({ project: 'NDC-031', rule: 'electrical-automation', severity: 'blocking', owner: 'automation', title: 'Variable sans E/S' }))).toEqual({ ok: true });
-    const [c] = await t.db.select().from(registerChecks).where(eq(registerChecks.projectCode, 'NDC-031'));
-    expect(c.number).toBe('C-01');
+    const [c] = await t.db.select().from(registerChecks).where(and(eq(registerChecks.projectCode, 'NDC-031'), eq(registerChecks.number, 'C-04')));
+    expect(c.title).toBe('Variable sans E/S');
     expect(await checkStepAction(null, form({ project: 'NDC-031', id: c.id, step: 'resolve', version: '1', note: 'ok' }))).toMatchObject({ ok: false });
     expect(await checkStepAction(null, form({ project: 'NDC-031', id: c.id, step: 'send_back', version: '1' }))).toEqual({ ok: false, error: 'A note is required' });
     await as('marc.lenoir@demo.example', 'engineering_lead');
@@ -118,7 +118,7 @@ describe('switch-over of the register (production database, Keystone simulated)'
     const { transferRegister, switchoverOf } = await import('@/server/integrations/keystone/register');
     await syncKeystone(p.db, { mode: 'simulation' });
     const mirrored = await p.db.select().from(registerDeliverables);
-    expect(mirrored.length).toBe(16);
+    expect(mirrored.length).toBe(23);
     expect(mirrored.every((d) => d.source === 'simulation' && d.importedAt === null)).toBe(true);
     state.viewer = { userId: '00000000-0000-4000-8000-000000000000', name: 'Lead', email: 'lead@demo.example', oid: null, initials: 'L', role: 'engineering_lead', roles: ['engineering_lead'], demo: true };
     expect(await raiseCheckAction(null, form({ project: 'HLT-026', rule: 'revision', severity: 'info', owner: 'process', title: 'x' }))).toEqual({ ok: false, error: 'Held in Keystone until its switch-over to Ingenium: open it in Keystone' });
