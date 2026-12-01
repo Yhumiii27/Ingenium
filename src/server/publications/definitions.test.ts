@@ -8,7 +8,7 @@ import { testDatabase, type TestDatabase } from '@/test/db';
 import { PUB_TACHES_COLUMNS, rowProblems } from '@norma/charte/ds/task-rules';
 import { rebuildPublishedTasks } from '@/server/tasks/projection';
 import {
-  ARTICLES_COLUMNS, AVANCEMENT_COLUMNS, COUVERTURE_PID_COLUMNS, D12_ARTICLES_COLUMNS, D12_NOMENCLATURES_COLUMNS, D18_COLUMNS, NOMENCLATURES_COLUMNS, PLANS_COLUMNS, PUBLICATIONS,
+  ARTICLES_COLUMNS, AVANCEMENT_COLUMNS, COUVERTURE_PID_COLUMNS, D12_ARTICLES_COLUMNS, D12_NOMENCLATURES_COLUMNS, D18_COLUMNS, NOMENCLATURES_COLUMNS, DOSSIERS_CE_COLUMNS, PACK_COLUMNS, PLANS_COLUMNS, PUBLICATIONS,
   STRUCTURES_COLUMNS,
 } from './definitions';
 
@@ -103,6 +103,26 @@ describe('publications', () => {
     expect(Number(hlt.find((x) => x.equipment_ref === 'EQ-01' && x.part_ref === 'EL-VFD-200').quantity)).toBe(1);
     expect(hlt.find((x) => x.equipment_ref === null && x.part_ref === 'EL-SWG-11KV')).toMatchObject({ scope: 'client', revision: 'A' });
     expect(r.rows.some((x) => x.project_code === 'RDP-072')).toBe(false);
+  });
+  it('pub_pack_ingenierie keeps exactly the columns of Keystone’s K-08 view and measures the pack, without a confidential project', async () => {
+    const r = await t.handle.pool.query(PUBLICATIONS.pub_pack_ingenierie);
+    expect(r.fields.map((f) => f.name)).toEqual(['projet_code', 'famille', 'attendues', 'validees', 'poids', 'pct_pondere', 'maj_le']);
+    expect(r.fields.map((f) => f.name)).toEqual([...PACK_COLUMNS]);
+    const hlt = r.rows.filter((x) => x.projet_code === 'HLT-026');
+    expect(hlt).toHaveLength(5);
+    // UPR (the main equipment, ING-D4 fictitious) gives the weights; LEV adds nothing new. P&ID 1/1, BOM 0/2, layout 1/1,
+    // electrical 0/2 (minimum 2), functional analysis 0/1 → (25 + 20) / 100 = 45 %.
+    expect(hlt.find((x) => x.famille === 'electrique')).toMatchObject({ attendues: 2, validees: 0, poids: '20' });
+    expect(hlt.find((x) => x.famille === 'bom')).toMatchObject({ attendues: 2, validees: 0, poids: '25' });
+    expect(hlt.every((x) => x.pct_pondere === '45.0')).toBe(true);
+    expect(r.rows.some((x) => x.projet_code === 'RDP-072')).toBe(false);
+  });
+  it('pub_dossiers_ce counts each CE file against the active lists, without a confidential project', async () => {
+    const r = await t.handle.pool.query(PUBLICATIONS.pub_dossiers_ce);
+    expect(r.fields.map((f) => f.name)).toEqual([...DOSSIERS_CE_COLUMNS]);
+    const upr = r.rows.find((x) => x.projet_code === 'HLT-026' && x.equipement === 'EQ-01');
+    expect(upr).toMatchObject({ regime: 'machinery', procedure: 'module_a', exigences: 12, exigences_a_evaluer: 2, exigences_a_demontrer: 2, rubriques: 11, rubriques_a_faire: 5, dossier_complet: false, declaration_ref: null });
+    expect(r.rows.some((x) => x.projet_code === 'RDP-072')).toBe(false);
   });
   it('no migration touches a pub_ view', () => {
     const dir = path.join(process.cwd(), 'drizzle');

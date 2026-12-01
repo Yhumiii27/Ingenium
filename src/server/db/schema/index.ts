@@ -10,3 +10,4 @@ export * from './imports';
 export * from './drawings';
 export * from './parts';
 export * from './bom';
+export * from './delivery4';

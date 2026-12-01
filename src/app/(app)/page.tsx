@@ -2,7 +2,7 @@
 // then one card per project of their engineering team, then the « To handle » box (first tasks and approvals of the whole
 // suite, linking to My tasks). The register's blocks (outdated inputs, deliverables to release, open checks) are computed from
 // lot 2a, the P&ID tags not tied to a part and the P&ID coverage from lot 2b, the parts to validate from delivery 3; ECO keys come
-// with a later delivery and say so
+// with a later delivery and say so. Delivery 4 adds the interfaces late or due soon and the pack on each project card
 // instead of showing an invented figure.
 import Link from 'next/link';
 import { ArrowRight } from '@phosphor-icons/react/dist/ssr';
@@ -19,6 +19,8 @@ import { DISCIPLINE_LABEL, projectLabel, type DisciplineCode } from '@/domain/vo
 import { isOpenCheck } from '@/domain/register';
 import { derivedRegisters } from '@/server/dal/register';
 import { derivedPids } from '@/server/dal/pid';
+import { interfacesOf, packsOf } from '@/server/dal/delivery4';
+import { interfaceDue } from '@/domain/interfaces';
 import { pidCoverage, tagsToMap } from '@/domain/pid';
 import { getDb } from '@/server/db/client';
 import s from '@/features/pages/pages.module.css';
@@ -46,13 +48,20 @@ export default async function HomePage() {
   // « Ma discipline » (lot 2a): computed on the registers of the viewer's projects, in their disciplines (every discipline for
   // a person without one on the project, e.g. the engineering lead).
   const db = await getDb();
-  const [registers, pids, catalogue] = await Promise.all([derivedRegisters(db, shown.map((p) => p.code)), derivedPids(db, shown.map((p) => p.code)), partsCatalogue()]);
+  const [registers, pids, catalogue, packs, ifaces] = await Promise.all([
+    derivedRegisters(db, shown.map((p) => p.code)), derivedPids(db, shown.map((p) => p.code)), partsCatalogue(), packsOf(db, shown.map((p) => p.code)), interfacesOf(db, shown.map((p) => p.code)),
+  ]);
   // Delivery 3: parts of the reference waiting for their validation (ready, or with data missing).
   const toValidate = catalogue.parts.filter((x) => x.status === 'not_validated');
+  const inMine = (p: (typeof shown)[number], d: DisciplineCode) => !p.myDisciplines.length || p.myDisciplines.includes(d);
+  // Delivery 4: interfaces late or due soon on the projects shown, in my sides (every side for the engineering lead).
+  const dueInterfaces = shown.reduce((n, p) => n + (ifaces.get(p.code) ?? []).filter((i) => {
+    const d = interfaceDue(i, today);
+    return (d === 'late' || d === 'due_soon') && (i.side === 'site' || inMine(p, i.side));
+  }).length, 0);
   // Lot 2b: tags of our scope not tied to a validated part, on the projects shown.
   const unmappedTags = shown.reduce((n, p) => n + tagsToMap(pids.get(p.code) ?? []).length, 0);
   const coverageOf = (code: string) => pidCoverage((pids.get(code) ?? []).filter((x) => x.status !== 'obsolete').flatMap((x) => x.tags.map((g) => g.status)));
-  const inMine = (p: (typeof shown)[number], d: DisciplineCode) => !p.myDisciplines.length || p.myDisciplines.includes(d);
   let waitingInputs = 0, toRelease = 0, openChecks = 0, blocking = 0;
   for (const p of shown) {
     const r = registers.get(p.code)!;
@@ -78,6 +87,7 @@ export default async function HomePage() {
             <li>{t('Deliverables frozen, to release')} · <strong>{toRelease}</strong></li>
             <li>{t('Open consistency checks')} · <strong>{openChecks}</strong>{blocking ? <span className={s.muted}> · {blocking} {t('blocking')}</span> : null}</li>
             <li>{t('P&ID tags not tied to a part')} · <strong>{unmappedTags}</strong></li>
+            <li>{t('Interfaces late or due within 14 days')} · <strong>{dueInterfaces}</strong></li>
             <li>
               <Link className={s.link} href="/reference/parts?status=not_validated">{t('Parts to validate')}</Link> · <strong>{toValidate.length}</strong>
               {toValidate.some((x) => x.gaps.length) ? <span className={s.muted}> · {toValidate.filter((x) => x.gaps.length).length} {t('with data missing')}</span> : null}
@@ -108,7 +118,7 @@ export default async function HomePage() {
           {tasks.simulated && <Callout variant="compact">{t('Tasks of the other tools simulated (demonstration data set)')}</Callout>}
         </SectionCard>
       </div>
-      <SectionCard title={mine.length ? t('Projects of my team') : t('Open projects')} hint={t('Deliverables released by discipline, P&ID coverage; engineering pack: delivery 4')}>
+      <SectionCard title={mine.length ? t('Projects of my team') : t('Open projects')} hint={t('Deliverables released by discipline, P&ID coverage, engineering pack')}>
         {shown.length ? (
           <div className={s.grid3}>
             {shown.map((p) => (
@@ -124,6 +134,7 @@ export default async function HomePage() {
                 <span className={s.muted}>
                   {`${registers.get(p.code)!.checks.filter((c) => isOpenCheck(c.status)).length} ${t('open checks')}`}
                   {coverageOf(p.code).share != null ? ` · ${t('P&ID coverage')} ${coverageOf(p.code).share} %` : ''}
+                  {packs.get(p.code)?.completeness.measured ? ` · ${t('Engineering pack')} ${packs.get(p.code)!.completeness.pct} %` : ''}
                 </span>
               </SectionCard>
             ))}

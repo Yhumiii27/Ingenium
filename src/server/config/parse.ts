@@ -76,7 +76,10 @@ export interface IngeniumConfig {
     pdm: PdmMode;
     /** modulus.pub_bom_configurations_vendues: the BOM frozen at the sale, start of an equipment's BOM (INGENIUM_MODULUS, ING-08). */
     modulus: ConnectorMode;
-    /** vigie.pub_creer_demande_modification: change requests (ECR) asked from a part (INGENIUM_VIGIE, ING-13). */
+    /**
+     * Vigie (INGENIUM_VIGIE): vigie.pub_creer_demande_modification, change requests (ECR) asked from a part (ING-13), and
+     * vigie.pub_etudes_securite, process safety studies shown on the project and its CE file (delivery 4, ING-14).
+     */
     vigie: ConnectorMode;
   };
   /** The XML numbering file of the parts (INGENIUM_NUMBERING_FILE, absolute path), null = none set. */

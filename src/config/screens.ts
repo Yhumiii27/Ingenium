@@ -8,7 +8,7 @@ export type ScreenId =
   // Common block (Norma 3.1, § 2 bis)
   | 'home' | 'tasks' | 'approvals' | 'myProjects' | 'reference'
   // Project section (a project chosen with the project switcher)
-  | 'projectSummary' | 'process' | 'mechanical' | 'electrical' | 'automation' | 'pid' | 'bom' | 'interfaces' | 'pack' | 'ceFile' | 'workload'
+  | 'projectSummary' | 'process' | 'mechanical' | 'electrical' | 'automation' | 'pid' | 'bom' | 'interfaces' | 'pack' | 'ceFile' | 'reviews' | 'workload'
   // Technical reference section
   | 'parts' | 'structures' | 'spares' | 'drawings' | 'changes'
   // Administration
@@ -47,6 +47,7 @@ export const SCREENS: readonly ScreenDef[] = [
   { id: 'interfaces', path: '/projects/[code]/interfaces', title: 'Interfaces', section: 'project', roles: 'all', delivery: 4 },
   { id: 'pack', path: '/projects/[code]/pack', title: 'Engineering pack', section: 'project', roles: 'all', delivery: 4 },
   { id: 'ceFile', path: '/projects/[code]/ce-file', title: 'CE technical file', section: 'project', roles: 'all', delivery: 4 },
+  { id: 'reviews', path: '/projects/[code]/reviews', title: 'Design reviews', section: 'project', roles: 'all', delivery: 4 },
   { id: 'workload', path: '/projects/[code]/workload', title: 'Workload', section: 'project', roles: 'all', delivery: 3 },
 
   { id: 'parts', path: '/reference/parts', title: 'Parts', section: 'reference', roles: 'all', delivery: 3 },

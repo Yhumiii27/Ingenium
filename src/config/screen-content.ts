@@ -4,13 +4,8 @@ import type { ScreenId } from './screens';
 
 export const SCREEN_CONTENT: Partial<Record<ScreenId, readonly string[]>> = {
   bom: ['Flat list, assembly tree, where-used, comparison of revisions', 'Each line tied to an equipment of the project', 'Gap with the sold BOM of Modulus (without prices: they stay in Keystone)'],
-  interfaces: ['IF-nn: side, other party, expected data, need date, received on, state, owner'],
-  pack: ['Completeness by family (weight, minimum)', 'Expected items', 'Publication for Arche (G2 criterion)'],
-  ceFile: ['Essential requirements and sections of the technical file', 'One file per equipment', 'Safety studies of Vigie linked'],
   parts: ['Part sheet: technical data, revision, status, equivalents, structure, linked drawings, ECO', 'Request a change (ECR in Vigie)', 'Validation by the engineering lead'],
   structures: ['Assemblies: parent, child, quantity, position'],
   spares: ['Wear and spare parts of each part'],
   changes: ['Change orders and requests of Vigie on the parts (read, deep link)'],
-  packTemplates: ['Template of the engineering pack per machine type (families, weights, minimum)'],
-  ceLists: ['Lists of the CE technical file (essential requirements, sections)'],
 };

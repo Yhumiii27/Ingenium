@@ -112,6 +112,10 @@ export async function syncKeystone(db: DB, opts: { mode: ConnectorMode; requeste
     await refreshEquipments(db, { mode: opts.mode, now: startedAt });
     await refreshPartsMirror(db, { mode: opts.mode, now: startedAt });
     await refreshBomMirror(db, { mode: opts.mode, now: startedAt });
+    // Delivery 4: the engineering pack, the interfaces and the CE files while Keystone holds them (keystone.pub_reprise_pack,
+    // pub_reprise_interfaces, pub_reprise_ce).
+    const { refreshDelivery4Mirrors } = await import('./delivery4');
+    await refreshDelivery4Mirrors(db, { mode: opts.mode, today, now: startedAt });
   } catch (e) {
     log.warn('Keystone not read', { component: 'keystone', error: e instanceof Error ? e.message : String(e) });
     result = { outcome: 'unavailable', projects: 0, members: 0, message: 'Keystone views not readable (grant of Matrix missing or view absent)' };

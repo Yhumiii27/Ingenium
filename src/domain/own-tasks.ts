@@ -7,6 +7,8 @@ import type { TaskAction, TaskState } from '@norma/charte/ds/task-rules';
 import { isLeadActivity, type CheckSeverity, type CheckStatus, type DeliverableStatus, type InputState, type OutputState } from './register';
 import { PID_STEP, PID_STEP_KINDS, pidStepRefusal, type DerivedPidSheet } from './pid';
 import type { DisciplineCode } from './vocab';
+import { interfaceDue, type InterfaceSide, type InterfaceStatus } from './interfaces';
+import type { FindingSeverity, FindingStatus, ReviewStatus } from './reviews';
 
 export const FREE_TASK_STATES = ['todo', 'in_progress', 'waiting', 'done', 'cancelled'] as const;
 export type FreeTaskState = (typeof FREE_TASK_STATES)[number];
@@ -44,7 +46,19 @@ export interface TaskProject {
   outputs: readonly { number: string; discipline: DisciplineCode; name: string; state: OutputState }[];
   /** The P&ID sheets, once Ingenium holds the P&ID (lot 2b); empty otherwise. */
   pidSheets?: readonly DerivedPidSheet[];
+  /** Delivery 4: the interfaces, once Ingenium holds them. */
+  interfaces?: readonly { number: string; side: InterfaceSide; status: InterfaceStatus; neededBy: string; ownerEmail: string | null; title: string }[];
+  /** Delivery 4: the design reviews (Ingenium's only). */
+  reviews?: readonly {
+    number: string; status: ReviewStatus; plannedOn: string; chairEmail: string | null;
+    findings: readonly { number: string; severity: FindingSeverity; status: FindingStatus; ownerEmail: string | null; dueOn: string | null }[];
+  }[];
+  /** Delivery 4: the CE files, once Ingenium holds them, with their readiness and the day the machine is placed on the market. */
+  ceFiles?: readonly { equipmentRef: string; ready: boolean; placedOnMarketOn: string | null }[];
 }
+
+/** Days before a machine is placed on the market its CE file, not ready, becomes an approval of the leads (ING-61). */
+export const CE_NOTICE_DAYS = 90;
 
 const STEP_FR: Record<(typeof PID_STEP_KINDS)[number], string> = {
   extracted: 'repères extraits', mapping: 'rattachement des repères', overlay: 'surcouche convenue avec le client', review: 'revue de validation du process',
@@ -104,7 +118,7 @@ const emailsOf = (team: readonly TaskMember[], pick: (m: TaskMember) => boolean)
  * lists to generate or stale to those of their discipline; a frozen deliverable is an approval of the project's engineering
  * leads (propose the release, ING-20); a free task to its assignee.
  */
-export function computeOwnTasks(projects: readonly TaskProject[], free: readonly TaskFree[], now: Date, reference?: TaskReference): OwnTask[] {
+export function computeOwnTasks(projects: readonly TaskProject[], free: readonly TaskFree[], now: Date, reference?: TaskReference, today: string = now.toISOString().slice(0, 10)): OwnTask[] {
   const out: OwnTask[] = [];
   for (const p of projects) {
     const base = { sensitive: p.confidential, projectCode: p.code };
@@ -203,6 +217,60 @@ export function computeOwnTasks(projects: readonly TaskProject[], free: readonly
         ...base, taskId: `article-completer:${part.ref}`, recipientEmail: part.createdByEmail, nature: 'tache', type: 'part_to_complete', typeLabel: 'Article à compléter',
         typeLabelEn: 'Part to complete', title: `${part.ref} : ${part.gaps} donnée${part.gaps > 1 ? 's' : ''} à compléter avant validation`, state: 'a_faire', version: String(part.gaps),
       });
+  }
+  // Delivery 4: an interface not received within INTERFACE_NOTICE_DAYS of its need date (its owner, else the engineers of its
+  // side), an open finding of a design review (its owner), a held review whose major findings are handled (an approval of the
+  // leads: close it), a review planned in the past and not held (its chair), a CE file not ready close to the market (the leads).
+  for (const p of projects) {
+    const base = { sensitive: p.confidential, projectCode: p.code };
+    const leads = emailsOf(p.team, (m) => isLeadActivity(m.activity));
+    for (const i of p.interfaces ?? []) {
+      const due = interfaceDue(i, today);
+      if (due !== 'late' && due !== 'due_soon') continue;
+      const to = i.ownerEmail ? [i.ownerEmail] : i.side === 'site' ? leads : emailsOf(p.team, (m) => m.discipline === i.side);
+      for (const email of to)
+        out.push({
+          ...base, taskId: `interface:${p.code}:${i.number}`, recipientEmail: email, nature: 'tache', type: 'interface_expected', typeLabel: 'Interface attendue',
+          typeLabelEn: 'Interface expected', objectRef: `${p.code} ${i.number}`, title: `${i.number} à recevoir : ${i.title} (${p.label})`,
+          state: i.status === 'frozen' ? 'en_cours' : 'a_faire', dueOn: i.neededBy, priority: due === 'late' ? 'haute' : 'normale', actions: ['ouvrir'],
+          path: `/projects/${p.code}/interfaces`, version: `${i.status}:${due}`,
+        });
+    }
+    for (const r of p.reviews ?? []) {
+      const path = `/projects/${p.code}/reviews`;
+      for (const f of r.findings) {
+        if (f.status !== 'open' || !f.ownerEmail) continue;
+        out.push({
+          ...base, taskId: `constat:${p.code}:${r.number}:${f.number}`, recipientEmail: f.ownerEmail, nature: 'tache', type: 'review_finding', typeLabel: 'Constat de revue',
+          typeLabelEn: 'Review finding', objectRef: `${p.code} ${r.number} ${f.number}`, title: `Constat ${f.number} de la revue ${r.number} à traiter (${p.label})`,
+          state: 'a_faire', dueOn: f.dueOn, priority: f.severity === 'major' ? 'haute' : 'normale', actions: ['ouvrir'], path, version: f.status,
+        });
+      }
+      if (r.status === 'held' && !r.findings.some((f) => f.severity === 'major' && f.status === 'open'))
+        for (const email of leads)
+          out.push({
+            ...base, taskId: `revue:${p.code}:${r.number}`, recipientEmail: email, nature: 'approbation', type: 'review_to_close', typeLabel: 'Revue de conception à clore',
+            typeLabelEn: 'Design review to close', objectRef: `${p.code} ${r.number}`, title: `Revue ${r.number} à clore (${p.label})`, state: 'a_faire', dueOn: null,
+            priority: 'normale', actions: ['ouvrir'], path, version: `${r.status}:${r.findings.filter((f) => f.status === 'open').length}`,
+          });
+      if (r.status === 'planned' && r.plannedOn < today && r.chairEmail)
+        out.push({
+          ...base, taskId: `revue-tenue:${p.code}:${r.number}`, recipientEmail: r.chairEmail, nature: 'tache', type: 'review_to_hold', typeLabel: 'Revue de conception à tenir',
+          typeLabelEn: 'Design review to hold', objectRef: `${p.code} ${r.number}`, title: `Revue ${r.number} prévue le ${r.plannedOn} : enregistrer sa tenue (${p.label})`,
+          state: 'a_faire', dueOn: r.plannedOn, priority: 'normale', actions: ['ouvrir'], path, version: r.plannedOn,
+        });
+    }
+    for (const f of p.ceFiles ?? []) {
+      if (f.ready || !f.placedOnMarketOn) continue;
+      const days = Math.round((Date.parse(`${f.placedOnMarketOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+      if (days > CE_NOTICE_DAYS) continue;
+      for (const email of leads)
+        out.push({
+          ...base, taskId: `ce:${p.code}:${f.equipmentRef}`, recipientEmail: email, nature: 'approbation', type: 'ce_file_to_complete', typeLabel: 'Dossier technique CE à compléter',
+          typeLabelEn: 'CE technical file to complete', objectRef: `${p.code} ${f.equipmentRef}`, title: `Dossier CE de ${f.equipmentRef} à compléter avant la mise sur le marché (${p.label})`,
+          state: 'a_faire', dueOn: f.placedOnMarketOn, priority: days < 0 ? 'haute' : 'normale', actions: ['ouvrir'], path: `/projects/${p.code}/ce-file`, version: f.placedOnMarketOn,
+        });
+    }
   }
   const keepSince = now.getTime() - CLOSED_KEPT_DAYS * 86_400_000;
   for (const f of free) {
