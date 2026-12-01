@@ -17,6 +17,7 @@ import {
 import type { DB, Tx } from '@/server/db/types';
 import { log } from '@/server/log';
 import { simulatedKeystoneCe, simulatedKeystoneInterfaces, simulatedKeystonePack } from './delivery4-demo';
+import { projectEquipments } from './equipments';
 import { switchoverOf } from './register';
 
 export type D4Object = 'pack' | 'interfaces' | 'ce';
@@ -41,10 +42,10 @@ async function readRows(q: Q, object: D4Object, mode: Exclude<ConnectorMode, 'of
   return r.rows as Record<string, unknown>[];
 }
 
-type AnyPlan = { counts: Record<string, number>; refusals: Refusal[] };
+type AnyPlan = { counts: Record<string, number>; refusals: Refusal[]; gaps: Refusal[] };
 async function planOf(q: Q, object: D4Object, rows: Record<string, unknown>[]): Promise<PackPlan | InterfacesPlan | CePlan> {
   const projects = new Set((await q.select({ code: projectMirror.code }).from(projectMirror)).map((p) => p.code));
-  return object === 'pack' ? planPackTransfer(rows, projects) : object === 'interfaces' ? planInterfacesTransfer(rows, projects) : planCeTransfer(rows, projects);
+  return object === 'pack' ? planPackTransfer(rows, projects) : object === 'interfaces' ? planInterfacesTransfer(rows, projects, await projectEquipments(q)) : planCeTransfer(rows, projects);
 }
 
 /** Replaces the mirror rows of the pack with `plan.records` (caller's transaction). */
@@ -109,7 +110,7 @@ async function writeCe(tx: Tx, plan: CePlan, source: Source, at: Date, importedA
     }).onConflictDoNothing().returning({ id: ceFiles.id });
     if (!row) continue;
     for (const i of f.items)
-      await tx.insert(ceFileItems).values({ fileId: row.id, kind: i.kind, code: i.code, status: i.status, codexRef: i.codexRef, deliverable: i.deliverable, updatedByName: 'Keystone', createdAt: at, updatedAt: at });
+      await tx.insert(ceFileItems).values({ fileId: row.id, kind: i.kind, code: i.code, status: i.status, codexRef: i.codexRef, deliverable: i.deliverable, keystoneDeliverable: i.keystoneDeliverable, updatedByName: 'Keystone', createdAt: at, updatedAt: at });
   }
 }
 
@@ -160,7 +161,7 @@ export async function runDelivery4TransferTx(tx: Tx, object: D4Object, opts: {
   const plan = await planOf(tx, object, opts.rows);
   const [run] = await tx.insert(transferRuns).values({
     object, mode: opts.apply ? 'applied' : 'dry_run', source, occurredAt: at, byName: opts.actor.name, byUserId: opts.actor.userId,
-    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals,
+    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals, gaps: plan.gaps,
   }).returning({ id: transferRuns.id });
   if (opts.apply) {
     await writeMirror(tx, object, plan, source, at, at);
@@ -169,7 +170,7 @@ export async function runDelivery4TransferTx(tx: Tx, object: D4Object, opts: {
   }
   await writeAudit(tx, {
     occurredAt: at, actorName: opts.actor.name, actorUserId: opts.actor.userId, actorRole: opts.actor.role, objectRef: LABEL[object], area: 'Transfer',
-    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused)`,
+    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused, ${plan.gaps.length} gaps)`,
     entityType: 'transfer_run', entityId: run.id, after: plan.counts,
   });
   return { ok: true, plan, runId: run.id };

@@ -15,6 +15,7 @@ import {
 } from '@/server/db/schema';
 import type { DB, Tx } from '@/server/db/types';
 import { log } from '@/server/log';
+import { projectEquipments } from './equipments';
 import { simulatedKeystoneRegister } from './register-demo';
 
 export const REGISTER_VIEW = 'keystone.pub_reprise_registre_ingenierie';
@@ -38,7 +39,7 @@ export async function readRegisterRows(q: Q, mode: Exclude<ConnectorMode, 'off'>
 async function planOf(q: Q, rows: Record<string, unknown>[]): Promise<RegisterPlan> {
   const projects = new Set((await q.select({ code: projectMirror.code }).from(projectMirror)).map((p) => p.code));
   const rules = new Set((await q.select({ code: consistencyRules.code }).from(consistencyRules)).map((r) => r.code));
-  return planRegisterTransfer(rows, projects, rules);
+  return planRegisterTransfer(rows, projects, rules, await projectEquipments(q));
 }
 
 /** Replaces the mirror rows of the register with `records` (in the caller's transaction). `importedAt`: the applied transfer. */
@@ -51,7 +52,7 @@ export async function writeRegisterMirror(tx: Tx, records: RegisterRecords, sour
   for (const i of records.inputs)
     await tx.insert(registerInputs).values({
       ...common, keystoneId: i.keystoneId, projectCode: i.projectCode, consumer: i.consumer, documentNumber: i.documentNumber, externalParty: i.externalParty,
-      externalTitle: i.externalTitle, revisionInUse: i.revisionInUse, acknowledgedAt: i.acknowledged ? at : null, acknowledgedByName: i.acknowledged ? 'Keystone' : null,
+      externalTitle: i.externalTitle, revisionInUse: i.revisionInUse, acknowledgedAt: i.acknowledged ? (i.acknowledgedAt ? new Date(i.acknowledgedAt) : at) : null, acknowledgedByName: i.acknowledged ? 'Keystone' : null,
     });
   for (const d of records.deliverables) {
     const [row] = await tx.insert(registerDeliverables).values({
@@ -138,7 +139,7 @@ export async function runRegisterTransferTx(tx: Tx, opts: {
   const plan = await planOf(tx, opts.rows);
   const [run] = await tx.insert(transferRuns).values({
     object: 'register', mode: opts.apply ? 'applied' : 'dry_run', source, occurredAt: at, byName: opts.actor.name, byUserId: opts.actor.userId,
-    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals,
+    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals, gaps: plan.gaps,
   }).returning({ id: transferRuns.id });
   if (opts.apply) {
     await writeRegisterMirror(tx, plan.records, source, at, at);
@@ -147,7 +148,7 @@ export async function runRegisterTransferTx(tx: Tx, opts: {
   }
   await writeAudit(tx, {
     occurredAt: at, actorName: opts.actor.name, actorUserId: opts.actor.userId, actorRole: opts.actor.role, objectRef: 'Engineering register', area: 'Transfer',
-    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused)`,
+    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused, ${plan.gaps.length} gaps)`,
     entityType: 'transfer_run', entityId: run.id, after: plan.counts,
   });
   return { ok: true, plan, runId: run.id };

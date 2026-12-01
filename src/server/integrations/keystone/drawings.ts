@@ -94,7 +94,7 @@ export async function runDrawingsTransferTx(tx: Tx, opts: {
   const plan = await planOf(tx, opts.rows);
   const [run] = await tx.insert(transferRuns).values({
     object: 'drawings', mode: opts.apply ? 'applied' : 'dry_run', source, occurredAt: at, byName: opts.actor.name, byUserId: opts.actor.userId,
-    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals,
+    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals, gaps: plan.gaps,
   }).returning({ id: transferRuns.id });
   if (opts.apply) {
     await writeDrawingsMirror(tx, plan.records, source, at, at);
@@ -102,7 +102,7 @@ export async function runDrawingsTransferTx(tx: Tx, opts: {
   }
   await writeAudit(tx, {
     occurredAt: at, actorName: opts.actor.name, actorUserId: opts.actor.userId, actorRole: opts.actor.role, objectRef: 'Drawings', area: 'Transfer',
-    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused)`,
+    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused, ${plan.gaps.length} gaps)`,
     entityType: 'transfer_run', entityId: run.id, after: plan.counts,
   });
   return { ok: true, plan, runId: run.id };

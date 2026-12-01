@@ -85,7 +85,7 @@ Une ligne hors format, d'un projet non publié ou d'une interface inconnue est r
 ING-60 (échéance d'une interface, 14 jours), ING-61 (dossier CE à 90 jours de la mise sur le marché), ING-62 (bascule CE pas
 avant le 21 janvier 2027), ING-63 (démonstration basculée), ING-64 (pièces du pack = livrables du registre), ING-65 (pack d'un
 projet confidentiel non publié), ING-66 (publication `pub_dossiers_ce`), ING-67 (qui écrit une interface), ING-68 (constats et
-clôture d'une revue), ING-69 (type de machine d'un équipement). Libellés, défauts et autres choix : `docs/DECISIONS.md`,
+clôture d'une revue), ING-69 (type de machine d'un équipement) ; puis ING-70 (listes de rechange) et ING-71 (ligne sans équipement), § 7. Libellés, défauts et autres choix : `docs/DECISIONS.md`,
 « Livraison 4 ». Numérotées à partir d'ING-60 (la livraison 3 a pris ING-48 à ING-53).
 
 ## 6. Reste
@@ -95,3 +95,35 @@ clôture d'une revue), ING-69 (type de machine d'un équipement). Libellés, dé
 - Équipements lus dans `keystone.pub_equipements_projet` (DI-K3) ou dans la configuration vendue de Modulus (DI-O1).
 - Liste des exigences et rubriques CE à valider par la QHSE contre le Journal officiel.
 - Lien profond des études de Vigie : `NEXT_PUBLIC_VIGIE_URL` en service.
+
+## 7. Reprise des vues telles que Keystone les publie (1er décembre 2026, Keystone#97)
+
+Keystone a écrit les requêtes de référence des vues `keystone.pub_reprise_*` et de `keystone.pub_equipements_projet` (DI-K2,
+DI-K3 ; note `docs/delivery-9/notes-di-k2-k3.md` de Keystone, § 3 « Écarts »). Les plans de reprise d'Ingenium les lisent
+désormais **sans perdre de ligne** : ce qui a un équivalent est gardé, ce qui n'en a pas est **relevé comme écart** dans
+l'exécution de reprise, jamais ignoré.
+
+- **Écarts d'une exécution** : chaque plan rend `gaps` (nature, clé — avec le contenu de la ligne quand Ingenium ne la garde pas —,
+  motif) à côté des refus ; enregistrés dans `transfer_runs.gaps` (migration `0013_keystone_reprise_fit`) et montrés dans
+  « Activité et intégrations » (colonnes « Écarts », « Écarts relevés », liste complète dépliable). Le journal d'audit donne le
+  nombre d'écarts.
+- **Numéros de plan** : `DWG-MC-0031-2` (dernier segment d'un caractère) est admis : format propre aux plans
+  `DRAWING_FORMATS.number` (jusqu'à quatre segments, d'un à huit caractères), contrainte `drawings_number_check` remplacée par la
+  migration 0013. Le numéro n'est pas changé. Le format des numéros de documents du registre est inchangé.
+- **Plans sans projet** : admis comme avant (plans standard du coffre) ; comptés `without_project`.
+- **Articles, nature `rechange`** : lue ; chaque ligne relevée en écart avec son contenu, et un désaccord avec l'indicateur usure /
+  rechange de l'article signalé (ING-70). Ligne hors format ou vers un article inconnu : refus motivé.
+- **Nomenclature, nature `racine`** : une racine qui est une ligne sans parent du projet est gardée par cette ligne (comptée) ;
+  sinon relevée en écart avec sa quantité. **Nature `comparaison`** : Ingenium calcule ses comparaisons de révisions, il ne les
+  stocke pas ; chacune est relevée en écart avec ses lignes (chemin, quantités, type).
+- **Dossier CE, `livrable_keystone`** : le livrable contractuel de Keystone d'une rubrique (« D-021 », pas un numéro Codex) est
+  gardé dans `ce_file_items.keystone_deliverable` (format `KEYSTONE_DELIVERABLE_FORMAT`) et montré à côté de la rubrique ;
+  `deliverable` reste réservé à un numéro du registre.
+- **Équipement nul** (livrables, repères, interfaces, lignes de nomenclature) : règle `equipmentOf` (`src/domain/transfer.ts`),
+  ING-71 — l'équipement unique du projet (miroir de `keystone.pub_equipements_projet`) quand il n'y en a qu'un (compté
+  `equipment_attached`), sinon aucun et un écart « à rattacher » (`equipment_to_attach`). Pour la nomenclature, le rattachement
+  n'a lieu que si la quantité du projet se divise en unités entières et sans doublonner une ligne que Keystone rattache déjà à cet
+  équipement (lues en premier) ; sinon la ligne reste commune au projet, « à rattacher ».
+- **Registre, entrée** : la date de confirmation `confirmee_le` de Keystone est reprise (avant : l'heure de la lecture).
+- Essais : `src/domain/keystone-reprise.test.ts` (lignes au format exact des requêtes de Keystone),
+  `src/server/integrations/keystone/reprise-fit.test.ts` (écarts enregistrés, numéro de plan accepté par la base).

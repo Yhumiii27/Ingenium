@@ -28,7 +28,7 @@ export const REGISTER_NATURES = ['regle', 'entree', 'livrable', 'liste', 'contro
 export type RegisterNature = (typeof REGISTER_NATURES)[number];
 
 export interface RuleRec { code: string; label: string }
-export interface InputRec { projectCode: string; keystoneId: string | null; consumer: DisciplineCode; documentNumber: string; externalParty: Party | null; externalTitle: string | null; revisionInUse: string; acknowledged: boolean }
+export interface InputRec { projectCode: string; keystoneId: string | null; consumer: DisciplineCode; documentNumber: string; externalParty: Party | null; externalTitle: string | null; revisionInUse: string; acknowledged: boolean; acknowledgedAt: string | null }
 export interface DeliverableRec { projectCode: string; keystoneId: string | null; number: string; title: string; discipline: DisciplineCode; equipmentRef: string | null; revision: string; status: DeliverableStatus; issuedOn: string; authorName: string; recipients: Party[] }
 export interface OutputRec { projectCode: string; keystoneId: string | null; number: string; discipline: DisciplineCode; name: string; recipients: Party[]; sourceDeliverable: string | null; sourceText: string | null; generatedAt: string | null; generatedByName: string | null; generatedFromRevision: string | null }
 export interface CheckRec { projectCode: string; keystoneId: string | null; number: string; ruleCode: string; severity: CheckSeverity; title: string; detail: string | null; owner: DisciplineCode; status: CheckStatus; note: string | null; closedAt: string | null; closedByName: string | null }
@@ -36,7 +36,45 @@ export interface ChangeRec { projectCode: string; occurredOn: string; text: stri
 
 export interface RegisterRecords { rules: RuleRec[]; inputs: InputRec[]; deliverables: DeliverableRec[]; outputs: OutputRec[]; checks: CheckRec[]; changes: ChangeRec[] }
 export interface Refusal { nature: string; key: string; reason: string }
-export interface RegisterPlan { records: RegisterRecords; counts: Record<string, number>; refusals: Refusal[] }
+/**
+ * A gap of a transfer run: a row read and kept (or, when Ingenium has no equivalent, noted in the run's journal with its content
+ * in `key`), whose data does not fit Ingenium exactly. Never a row dropped silently: a gap is shown with the run (« Activity and
+ * integrations ») and kept in `transfer_runs.gaps`.
+ */
+export type Gap = Refusal;
+export interface RegisterPlan { records: RegisterRecords; counts: Record<string, number>; refusals: Refusal[]; gaps: Gap[] }
+
+/** Gap reasons common to the transfers (EN source strings, translated on display). */
+export const TRANSFER_GAPS = {
+  toAttach: 'Equipment to attach: Keystone gives none and the project has not exactly one equipment',
+} as const;
+
+/** The equipments of each project (keystone.pub_equipements_projet, Ingenium's mirror): project code → equipment refs. */
+export type ProjectEquipments = ReadonlyMap<string, readonly string[]>;
+
+/**
+ * The equipment of a line Keystone gives without one (deliverable, P&ID tag, interface, BOM line; Keystone ties only its BOM lines
+ * and CE files to an equipment): the project's only equipment when it has exactly one (counted `equipment_attached`), else none —
+ * the line is kept « to attach » and a gap is noted (counted `equipment_to_attach`). An equipment given by Keystone is kept as is.
+ */
+export function equipmentOf(given: string | null, projectCode: string, equipments: ProjectEquipments, note: { nature: string; key: string; gaps: Gap[]; counts: Record<string, number> }): string | null {
+  if (given) return given;
+  const refs = equipments.get(projectCode) ?? [];
+  if (refs.length === 1) {
+    note.counts.equipment_attached = (note.counts.equipment_attached ?? 0) + 1;
+    return refs[0];
+  }
+  note.counts.equipment_to_attach = (note.counts.equipment_to_attach ?? 0) + 1;
+  note.gaps.push({ nature: note.nature, key: note.key, reason: TRANSFER_GAPS.toAttach });
+  return null;
+}
+
+/** Project → equipment refs, from rows { projectCode, ref } (in their order). */
+export function projectEquipmentsOf(rows: readonly { projectCode: string; ref: string }[]): ProjectEquipments {
+  const m = new Map<string, string[]>();
+  for (const r of rows) m.set(r.projectCode, [...(m.get(r.projectCode) ?? []), r.ref]);
+  return m;
+}
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const day = (v: unknown): string | null => {
@@ -71,9 +109,10 @@ function deliverableStatusOf(v: unknown): DeliverableStatus | null {
  * (unknown nature, project not published by Keystone, a value outside its format, a duplicate key, a check on an unknown
  * rule). `projects` are the codes of Keystone's mirror; `knownRules` the rules already held by Ingenium.
  */
-export function planRegisterTransfer(rows: readonly Record<string, unknown>[], projects: ReadonlySet<string>, knownRules: ReadonlySet<string> = new Set()): RegisterPlan {
+export function planRegisterTransfer(rows: readonly Record<string, unknown>[], projects: ReadonlySet<string>, knownRules: ReadonlySet<string> = new Set(), equipments: ProjectEquipments = new Map()): RegisterPlan {
   const records: RegisterRecords = { rules: [], inputs: [], deliverables: [], outputs: [], checks: [], changes: [] };
   const refusals: Refusal[] = [];
+  const gaps: Gap[] = [];
   const counts: Record<string, number> = { read: rows.length };
   const seen = new Set<string>();
   const refuse = (nature: string, key: string, reason: string) => refusals.push({ nature, key, reason });
@@ -106,7 +145,7 @@ export function planRegisterTransfer(rows: readonly Record<string, unknown>[], p
       if (!consumer || !documentNumber || !isDocumentNumber(documentNumber) || !revision || !isRevision(revision) || (d.fournisseur && !party) || (external && !str(d.titre))) { refuse(nature, key, 'A value is outside its format'); continue; }
       if (seen.has(`entree|${key}`)) { refuse(nature, key, 'Duplicate'); continue; }
       seen.add(`entree|${key}`);
-      records.inputs.push({ projectCode, keystoneId, consumer, documentNumber, externalParty: external, externalTitle: external ? str(d.titre) : null, revisionInUse: revision, acknowledged: d.confirmee === true });
+      records.inputs.push({ projectCode, keystoneId, consumer, documentNumber, externalParty: external, externalTitle: external ? str(d.titre) : null, revisionInUse: revision, acknowledged: d.confirmee === true, acknowledgedAt: d.confirmee === true ? instant(d.confirmee_le) : null });
     } else if (nature === 'livrable') {
       const number = str(d.numero);
       const discipline = disciplineOf(d.discipline);
@@ -118,7 +157,8 @@ export function planRegisterTransfer(rows: readonly Record<string, unknown>[], p
       if (!number || !isDocumentNumber(number) || !str(d.titre) || !discipline || !revision || !isRevision(revision) || !status || !issuedOn || !str(d.auteur) || !recipients) { refuse(nature, key, 'A value is outside its format'); continue; }
       if (seen.has(`livrable|${key}`)) { refuse(nature, key, 'Duplicate'); continue; }
       seen.add(`livrable|${key}`);
-      records.deliverables.push({ projectCode, keystoneId, number, title: str(d.titre)!, discipline, equipmentRef: str(d.equipement), revision, status, issuedOn, authorName: str(d.auteur)!, recipients });
+      const equipmentRef = equipmentOf(str(d.equipement), projectCode, equipments, { nature, key, gaps, counts });
+      records.deliverables.push({ projectCode, keystoneId, number, title: str(d.titre)!, discipline, equipmentRef, revision, status, issuedOn, authorName: str(d.auteur)!, recipients });
     } else if (nature === 'liste') {
       const number = str(d.numero);
       const discipline = disciplineOf(d.discipline);
@@ -168,7 +208,7 @@ export function planRegisterTransfer(rows: readonly Record<string, unknown>[], p
   counts.checks = records.checks.length;
   counts.changes = records.changes.length;
   counts.refused = refusals.length;
-  return { records, counts, refusals };
+  return { records, counts, refusals, gaps };
 }
 
 /** Refusal reasons (EN source strings, translated on display). */
@@ -187,7 +227,7 @@ export interface PidTagRec {
 }
 export interface PidStepRec { projectCode: string; sheet: string; kind: PidStepKind; state: PidStepState; doneOn: string | null; expectedBy: string | null }
 export interface PidRecords { sheets: PidSheetRec[]; tags: PidTagRec[]; steps: PidStepRec[] }
-export interface PidPlan { records: PidRecords; counts: Record<string, number>; refusals: Refusal[] }
+export interface PidPlan { records: PidRecords; counts: Record<string, number>; refusals: Refusal[]; gaps: Gap[] }
 
 const fold = (v: unknown) => (typeof v === 'string' ? v.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/[\s-]+/g, '_') : '');
 const sheetStatusOf = (v: unknown): PidSheetStatus | null =>
@@ -205,9 +245,11 @@ const stepKindOf = (code: unknown, position: unknown): PidStepKind | null => {
  * nature, project not published by Keystone, a value outside its format, a duplicate, a tag or a step of an unknown sheet.
  * Keystone's step code or `position` (0 to 4) is accepted; Keystone's scope `keystone` is the group engineering's.
  */
-export function planPidTransfer(rows: readonly Record<string, unknown>[], projects: ReadonlySet<string>): PidPlan {
+export function planPidTransfer(rows: readonly Record<string, unknown>[], projects: ReadonlySet<string>, equipments: ProjectEquipments = new Map()): PidPlan {
   const records: PidRecords = { sheets: [], tags: [], steps: [] };
   const refusals: Refusal[] = [];
+  const gaps: Gap[] = [];
+  const counts: Record<string, number> = { read: rows.length };
   const seen = new Set<string>();
   const refuse = (nature: string, key: string, reason: string) => refusals.push({ nature, key, reason });
   const order = (r: Record<string, unknown>) => ['feuille', 'repere', 'etape'].indexOf(String(r.nature));
@@ -250,7 +292,7 @@ export function planPidTransfer(rows: readonly Record<string, unknown>[], projec
       seen.add(`repere|${key}`);
       records.tags.push({
         projectCode, keystoneId, sheet, tag, description: str(d.description)!, kind, scope, partRef, note: str(d.note), activityCode: activity, plcType: (plc as PlcType | null),
-        stateFeedback: str(d.retour_etat), role, folio, equipmentRef: str(d.equipement), mappedByName: partRef ? str(d.rattache_par) ?? 'Keystone' : null, mappedAt,
+        stateFeedback: str(d.retour_etat), role, folio, equipmentRef: equipmentOf(str(d.equipement), projectCode, equipments, { nature, key, gaps, counts }), mappedByName: partRef ? str(d.rattache_par) ?? 'Keystone' : null, mappedAt,
       });
     } else {
       const kind = stepKindOf(d.etape, d.position);
@@ -263,8 +305,8 @@ export function planPidTransfer(rows: readonly Record<string, unknown>[], projec
       records.steps.push({ projectCode, sheet, kind, state, doneOn, expectedBy: str(d.qui) });
     }
   }
-  const counts: Record<string, number> = { read: rows.length, sheets: records.sheets.length, tags: records.tags.length, steps: records.steps.length, refused: refusals.length };
-  return { records, counts, refusals };
+  Object.assign(counts, { sheets: records.sheets.length, tags: records.tags.length, steps: records.steps.length, refused: refusals.length });
+  return { records, counts, refusals, gaps };
 }
 
 /** Refusal reasons of the P&ID transfer (EN source strings, translated on display), beside TRANSFER_REASONS. */

@@ -15,6 +15,7 @@ import { objectSwitchovers, partMirror, parts, pidSheets, pidTags, pidValidation
 import type { DB, Tx } from '@/server/db/types';
 import { log } from '@/server/log';
 import { KEYSTONE_DEMO_PARTS, simulatedKeystonePid } from './pid-demo';
+import { projectEquipments } from './equipments';
 import { switchoverOf } from './register';
 
 export const PID_VIEW = 'keystone.pub_reprise_pid';
@@ -32,7 +33,7 @@ export async function readPidRows(q: Q, mode: Exclude<ConnectorMode, 'off'>, tod
 
 async function planOf(q: Q, rows: Record<string, unknown>[]): Promise<PidPlan> {
   const projects = new Set((await q.select({ code: projectMirror.code }).from(projectMirror)).map((p) => p.code));
-  return planPidTransfer(rows, projects);
+  return planPidTransfer(rows, projects, await projectEquipments(q));
 }
 
 /** Replaces the mirror rows of the P&ID with `records` (in the caller's transaction). `importedAt`: the applied transfer. */
@@ -114,7 +115,7 @@ export async function runPidTransferTx(tx: Tx, opts: {
   const plan = await planOf(tx, opts.rows);
   const [run] = await tx.insert(transferRuns).values({
     object: 'pid', mode: opts.apply ? 'applied' : 'dry_run', source, occurredAt: at, byName: opts.actor.name, byUserId: opts.actor.userId,
-    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals,
+    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals, gaps: plan.gaps,
   }).returning({ id: transferRuns.id });
   if (opts.apply) {
     await writePidMirror(tx, plan.records, source, at, at);
@@ -123,7 +124,7 @@ export async function runPidTransferTx(tx: Tx, opts: {
   }
   await writeAudit(tx, {
     occurredAt: at, actorName: opts.actor.name, actorUserId: opts.actor.userId, actorRole: opts.actor.role, objectRef: 'P&ID validation', area: 'Transfer',
-    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused)`,
+    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused, ${plan.gaps.length} gaps)`,
     entityType: 'transfer_run', entityId: run.id, after: plan.counts,
   });
   return { ok: true, plan, runId: run.id };

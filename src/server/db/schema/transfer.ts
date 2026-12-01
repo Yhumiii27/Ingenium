@@ -21,6 +21,8 @@ export const transferRuns = ingenium.table('transfer_runs', {
   refused: integer('refused').notNull(),
   /** Refusals: key of the row and EN source reason (never a value of a person). */
   refusals: jsonb('refusals').$type<{ nature: string; key: string; reason: string }[]>().notNull(),
+  /** Gaps: rows kept (or noted here with their content in `key`) that do not fit Ingenium exactly; EN source reason. */
+  gaps: jsonb('gaps').$type<{ nature: string; key: string; reason: string }[]>().notNull().default([]),
 }, (t) => [
   index('transfer_runs_object_idx').on(t.object, t.occurredAt),
   check('transfer_runs_object_check', inList(t.object, TRANSFER_OBJECTS)),

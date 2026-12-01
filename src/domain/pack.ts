@@ -14,7 +14,7 @@
 //                  BOM-…) maps to a family (pack_document_types); obsolete ones excluded; validated = released.
 //   Formula        % = Σ weight × validated / expected ÷ Σ weight over the families with something expected, rounded to 0.1;
 //                  expected = max(minimum, documents); a project without equipment has no pack. Computed on read, never stored.
-import type { Refusal } from './transfer';
+import type { Gap, Refusal } from './transfer';
 import { isDocumentNumber, type DeliverableStatus } from './register';
 import { isProjectCode } from './vocab';
 
@@ -158,7 +158,7 @@ export function parsePackTemplateCsv(text: string): { rows: TemplateRow[]; refus
 export const PACK_NATURES = ['liste_type', 'equipement', 'type_document'] as const;
 export interface PackEquipmentRec { projectCode: string; keystoneId: string | null; equipmentRef: string; machineType: string; position: number }
 export interface PackRecords { templates: (TemplateRow & { keystoneId: string | null })[]; equipments: PackEquipmentRec[]; documentTypes: { codexType: string; family: PackFamily }[] }
-export interface PackPlan { records: PackRecords; counts: Record<string, number>; refusals: Refusal[] }
+export interface PackPlan { records: PackRecords; counts: Record<string, number>; refusals: Refusal[]; gaps: Gap[] }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : null);
 export const EQUIPMENT_REF = '^[A-Za-z0-9][A-Za-z0-9 ._/#-]{0,59}$';
@@ -208,7 +208,7 @@ export function planPackTransfer(rows: readonly Record<string, unknown>[], proje
   }
   // A type whose weights do not total 100 % is kept as Keystone gives it (Keystone's own rule); the administrator corrects it.
   counts.refused = refusals.length;
-  return { records, counts, refusals };
+  return { records, counts, refusals, gaps: [] };
 }
 
 /** Documents of the register checked against the formats (a number of the mapping must be a document number). */

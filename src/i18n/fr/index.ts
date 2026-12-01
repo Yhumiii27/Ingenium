@@ -11,8 +11,9 @@ import imports from './imports.json';
 import drawings from './drawings.json';
 import delivery4 from './delivery4.json';
 import reference from './reference.json';
+import reprise from './reprise.json';
 
-const FILES: Record<string, Record<string, string>> = { auth, shell, ingenium, register, pid, imports, drawings, reference, delivery4 };
+const FILES: Record<string, Record<string, string>> = { auth, shell, ingenium, register, pid, imports, drawings, reference, delivery4, reprise };
 
 export const FR_FILES = FILES;
 /** The charter's French entries that differ from their English (a word that reads the same is left to the identity). */

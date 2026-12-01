@@ -144,6 +144,13 @@ Chaque ligne : la question, la réponse par défaut appliquée (★), les autres
 | ING-68 | **Revues de conception : constats et clôture** | Un constat est clos par son responsable ou le responsable ingénierie (annulé : le responsable ingénierie seul) ; une revue se clôt une fois tenue, avec une conclusion, sans constat majeur ouvert. | Clôture permise avec des constats majeurs ouverts (reportés en tâches). | — |
 | ING-69 | **Type de machine d'un équipement** | Repris de Keystone puis tenu par le responsable ingénierie dans Ingenium (« Pack ingénierie ») tant que Keystone ne publie pas `pub_equipements_projet` (DI-K3) ; ensuite lu dans Keystone. | Lu dans la configuration vendue de Modulus (DI-O1). | DI-K3 |
 
+### Reprise des vues de Keystone telles que publiées (1er décembre 2026, `docs/DELIVERY-4.md` § 7)
+
+| Id | Question | Réponse par défaut ★ | Autres choix | Bloque |
+| --- | --- | --- | --- | --- |
+| ING-70 | **Listes de rechange par système** (`rechange` de `keystone.pub_reprise_articles`, table `spare_list_lines` de Keystone) | Pas de liste dans Ingenium (choix de la livraison 3) : chaque ligne (système, article, PU / PR, quantité par système, note) est **relevée comme écart** dans l'exécution de reprise des articles, avec son contenu ; une liste qui contredit l'indicateur usure / rechange de l'article est signalée ; l'article reste tel que Keystone le publie. Les commandes de rechange restent dans Keystone. | (1) Une table des listes de rechange par système dans Ingenium, reprise à la bascule des articles et publiée à Keystone. | phase 2 articles |
+| ING-71 | **Ligne publiée sans équipement** (livrable, repère P&ID, interface, ligne de nomenclature : Keystone ne rattache que ses lignes de nomenclature et ses dossiers CE) | Rattachée à l'**équipement unique** du projet quand il n'en a qu'un (nomenclature : seulement si la quantité du projet se répartit en unités entières et sans doublonner une ligne de Keystone) ; sinon gardée sans équipement (nomenclature : « commune au projet ») et relevée **« à rattacher »** dans l'exécution de reprise. | (1) Jamais de rattachement automatique : tout est « à rattacher ». ; (2) Rattachement au premier équipement du projet (position 0). | R-185 |
+
 ### Données à fournir
 
 Données à fournir : détail et forme dans `docs/DONNEES.md`. **Pendant la bêta, les données de l'entreprise fictive en tiennent lieu (P-10).**

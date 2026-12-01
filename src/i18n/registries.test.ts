@@ -13,7 +13,7 @@ import { CONNECTORS } from '@/server/integrations/connectors';
 import {
   CHANGE_KIND_LABEL, HELD_IN_KEYSTONE, NOT_FOUND, STALE, CHECK_SEVERITY_LABEL, CHECK_STATUS_LABEL, CHECK_STEP, DELIVERABLE_STATUS_LABEL, DELIVERABLE_STEP, INPUT_STATE_LABEL, OUTPUT_STATE_LABEL, PARTY_LABEL,
 } from '@/domain/register';
-import { PID_TRANSFER_REASONS, TRANSFER_OBJECT_LABEL, TRANSFER_REASONS } from '@/domain/transfer';
+import { PID_TRANSFER_REASONS, TRANSFER_GAPS, TRANSFER_OBJECT_LABEL, TRANSFER_REASONS } from '@/domain/transfer';
 import {
   IMPORT_REASONS, IMPORT_STATUS_LABEL, PART_STATUS_LABEL, PID_REFUSALS, PID_ROLE_LABEL, PID_SCOPE_LABEL, PID_SHEET_STATUS_LABEL, PID_STEP, PID_STEP_ACTION_LABEL,
   PID_STEP_STATE_LABEL, PID_TAG_KIND_LABEL, PID_TAG_STATUS_LABEL, TAG_FIELD_LABEL,
@@ -22,11 +22,11 @@ import { CODEX_GAP_LABEL, CODEX_STATUS_LABEL, CODEX_TYPE_LABEL, DEPOSIT_OUTCOME_
 import { EXPORT_FORMAT_LABEL, LIST_FIELD_LABEL, LIST_IMPORT_REFUSALS, LIST_IMPORT_STATUS_LABEL, LIST_KIND_LABEL, LIST_REASONS } from '@/domain/list-import';
 import { DRAWING_REFUSALS, DRAWING_STATE_LABEL, DRAWING_TRANSFER_REASONS } from '@/domain/drawings';
 import {
-  EQUIVALENT_KIND_LABEL, MAKE_BUY_LABEL, PART_HISTORY_CHANGES, PART_MOVE_LABEL, PART_REFUSALS, PART_TYPE_LABEL, PART_UNIT_LABEL, PARTS_TRANSFER_REASONS, VALIDATION_GAP,
+  EQUIVALENT_KIND_LABEL, MAKE_BUY_LABEL, PART_HISTORY_CHANGES, PART_MOVE_LABEL, PART_REFUSALS, PART_TYPE_LABEL, PART_UNIT_LABEL, PARTS_TRANSFER_GAPS, PARTS_TRANSFER_REASONS, VALIDATION_GAP,
   WEAR_SPARE_LABEL,
 } from '@/domain/parts';
 import {
-  BOM_LINE_ORIGIN_LABEL, BOM_REFUSALS, BOM_REVISION_STATE_LABEL, BOM_SCOPE_LABEL, BOM_TRANSFER_REASONS, DIFF_KIND_LABEL, GAP_KIND_LABEL,
+  BOM_LINE_ORIGIN_LABEL, BOM_REFUSALS, BOM_REVISION_STATE_LABEL, BOM_SCOPE_LABEL, BOM_TRANSFER_GAPS, BOM_TRANSFER_REASONS, DIFF_KIND_LABEL, GAP_KIND_LABEL,
 } from '@/domain/bom';
 import { PACK_FAMILY_LABEL, PACK_INVALID_ERROR, PACK_REFUSALS, PACK_WEIGHTS_ERROR } from '@/domain/pack';
 import { INTERFACE_DUE_LABEL, INTERFACE_SIDE_LABEL, INTERFACE_STATUS_LABEL, INTERFACE_STEP, INTERFACE_TRANSFER_REASONS } from '@/domain/interfaces';
@@ -121,6 +121,11 @@ describe('French of the registries', () => {
       ...Object.values(REVIEW_STATUS_LABEL), ...Object.values(FINDING_SEVERITY_LABEL), ...Object.values(FINDING_STATUS_LABEL), ...Object.values(REVIEW_REFUSALS),
       ...Object.values(STUDY_TYPE_LABEL), ...Object.values(STUDY_STATUS_LABEL), ...Object.values(D4_ALREADY), ...Object.values(D4_UNREADABLE),
       'A heading done gives the Codex reference of its document', 'A note is required', 'A number reads "1.1.9"', 'A key reads "lowercase_letters"', 'A reason is required', 'A review is held on a past day or today', 'Add', 'Add a machine type', 'Add an entry', 'Add an equipment to the pack', 'Add an interface', 'Answer', 'Assess', 'Assessment recorded', 'CE file opened', 'CE file recorded', 'CE files held by Ingenium', 'Cancel', 'Cancel the review', 'Change the machine type', 'Close', 'Close the finding', 'Close the point', 'Close the review', 'Drawings held by Ingenium', 'Dry run of the CE files', 'Dry run of the P&ID', 'Dry run of the drawings', 'Dry run of the interfaces', 'Dry run of the pack', 'Dry run of the register', 'Dry run recorded', 'Edit', 'Edit the CE file', 'Edit the entry', 'Edit the interface', 'Edit the standard list', 'Engineering pack held by Ingenium', 'Entry recorded', 'Finding closed', 'Finding recorded', 'ING-11: the CE file leaves Keystone once Ingenium’s is ready, without delaying anything before 20 Jan 2027.', 'Interface added', 'Interface recorded', 'Interfaces held by Ingenium', 'Keystone read', 'Machine type recorded', 'Map a Codex type', 'Mapping recorded', 'Open', 'Open a CE file', 'P&ID held by Ingenium', 'Plan', 'Plan a review', 'Point closed', 'Point raised', 'Raise', 'Raise a point', 'Read Keystone now', 'Record', 'Record a finding', 'Record the holding', 'Register held by Ingenium', 'Review cancelled', 'Review closed', 'Review held', 'Review planned', 'Standard list recorded', 'Step recorded', 'Switch the CE files over', 'Switch the P&ID over', 'Switch the drawings over', 'Switch the interfaces over', 'Switch the pack over', 'Switch the register over', 'The CE marking comes after the EU declaration', 'The administrator switches it over from « Activity and integrations » (dry run first).', 'The declaration’s date needs its Codex reference', 'This finding is already closed', 'This interface is cancelled', 'This interface is closed', 'This person is not on the project’s team', 'This point is already closed', 'This step is not open in the interface’s state', 'Title is required (160 characters at most)', 'Unknown list',
+    ])).toEqual([]);
+  });
+  it('the gaps of the transfer runs (Keystone\'s takeover views as published, DI-K2)', () => {
+    expect(untranslated([
+      ...Object.values(TRANSFER_GAPS), ...Object.values(PARTS_TRANSFER_GAPS), ...Object.values(BOM_TRANSFER_GAPS), 'Gaps', 'Gaps noted', 'All gaps', 'Keystone deliverable',
     ])).toEqual([]);
   });
   it('connectors and their messages', () => {

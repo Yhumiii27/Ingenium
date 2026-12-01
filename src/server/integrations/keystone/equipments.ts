@@ -4,8 +4,9 @@ import 'server-only';
 // code_catalogue, maj_le) in mode `views`, or in the demonstration's simulation. Written only here (equipment_mirror), rewritten on
 // each read of Keystone; a view that cannot be read is a state: the mirror keeps its rows (the BOM then shows « common to the
 // project » only for a project Keystone has not described). Never writes to Keystone.
-import { sql } from 'drizzle-orm';
+import { asc, sql } from 'drizzle-orm';
 import { BOM_FORMATS, isEquipmentRef } from '@/domain/bom';
+import { projectEquipmentsOf, type ProjectEquipments } from '@/domain/transfer';
 import type { ConnectorMode } from '@/domain/vocab';
 import { equipmentMirror, projectMirror } from '@/server/db/schema';
 import type { DB, Tx } from '@/server/db/types';
@@ -60,4 +61,10 @@ export async function refreshEquipments(db: DB, opts: { mode: Exclude<ConnectorM
     log.info('Keystone equipments not read (keystone.pub_equipements_projet absent or not granted, DI-K3)', { component: 'keystone', error: e instanceof Error ? e.message : String(e) });
     return null;
   }
+}
+
+/** The equipments of each project in the mirror (project code → refs, by position): to attach the lines Keystone gives without one. */
+export async function projectEquipments(q: DB | Tx): Promise<ProjectEquipments> {
+  const rows = await q.select({ projectCode: equipmentMirror.projectCode, ref: equipmentMirror.ref }).from(equipmentMirror).orderBy(asc(equipmentMirror.projectCode), asc(equipmentMirror.position), asc(equipmentMirror.ref));
+  return projectEquipmentsOf(rows);
 }
