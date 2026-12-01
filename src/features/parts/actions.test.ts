@@ -68,8 +68,11 @@ describe('technical reference', () => {
     expect(await newPartRevisionAction(null, form({ part: p.ref, version: '3', revision: 'B', reason: 'Perçage Ø10 au lieu de Ø8' }))).toEqual({ ok: true });
     expect(await part(p.ref)).toMatchObject({ revision: 'B', status: 'not_validated', validatedAt: null });
     expect(await movePartAction(null, form({ part: p.ref, version: '4', move: 'validate' }))).toEqual({ ok: true });
-    expect(await movePartAction(null, form({ part: p.ref, version: '5', move: 'outdate', eco: 'ECO-2026-031' }))).toEqual({ ok: true });
-    expect(await part(p.ref)).toMatchObject({ status: 'outdated', retiredByEco: 'ECO-2026-031' });
+    // The ECO is read in Vigie (simulated here): it must exist and be released.
+    expect(await movePartAction(null, form({ part: p.ref, version: '5', move: 'outdate', eco: 'ECO-2026-999' }))).toEqual({ ok: false, error: 'This ECO is not in Vigie' });
+    expect(await movePartAction(null, form({ part: p.ref, version: '5', move: 'outdate', eco: 'ECO-2026-031' }))).toEqual({ ok: false, error: 'This ECO is not released in Vigie yet' });
+    expect(await movePartAction(null, form({ part: p.ref, version: '5', move: 'outdate', eco: 'ECO-2026-014' }))).toEqual({ ok: true });
+    expect(await part(p.ref)).toMatchObject({ status: 'outdated', retiredByEco: 'ECO-2026-014' });
     const history = await t.db.select().from(partRevisions).where(eq(partRevisions.partRef, p.ref));
     expect(history.map((h) => h.change)).toEqual(['Part created', 'Validated', 'Perçage Ø10 au lieu de Ø8', 'Validated', 'Marked outdated']);
     await expect(t.handle.pool.query(`update ingenium.part_revisions set change = 'x'`)).rejects.toThrow(/append-only/);

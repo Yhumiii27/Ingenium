@@ -78,7 +78,8 @@ export interface IngeniumConfig {
     modulus: ConnectorMode;
     /**
      * Vigie (INGENIUM_VIGIE): vigie.pub_creer_demande_modification, change requests (ECR) asked from a part (ING-13), and
-     * vigie.pub_etudes_securite, process safety studies shown on the project and its CE file (delivery 4, ING-14).
+     * vigie.pub_etudes_securite, process safety studies shown on the project and its CE file (delivery 4, ING-14), and
+     * vigie.pub_ordres_modification, the ECO a part is marked outdated or obsolete on (`off`: its number's format only).
      */
     vigie: ConnectorMode;
   };

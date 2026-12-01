@@ -22,6 +22,7 @@
 | DI-K7 | Keystone | démonstration : activités d'ingénierie dans les équipes, référent d'ingénierie, équipements de FTU-052 et EWA-051 | 1 | IN-S07 |
 | DI-M2 | Matrix | vues de reprise `keystone.pub_reprise_*` et `pub_equipements_projet` — **envoyée** (1er décembre 2026, Matrix#117) | 1 | DI-K2, DI-K3 |
 | DI-X1 | Codex | client d'API de dépôt, lien de lecture | 2 | — |
+| DI-X2 | Codex | propriétaire d'un dépôt désigné par son adresse professionnelle (`ownerEmail`) quand il n'a pas de matricule | 2 | — |
 | DI-V1 | Vigie | Ingenium appelant des fonctions d'avancement et de demande | 2 | ING-13 |
 | DI-M3 | Matrix | publications d'Ingenium | 2 | — |
 | DI-K4 | Keystone | écrans en lecture seule, connecteur Ingenium, miroirs | 2–3 | ING-27 |
@@ -248,12 +249,31 @@
   d'ingénierie.
 - **Précisions du lot 2b** (30 novembre 2026 ; client construit : `src/server/integrations/codex/deposit.ts`) : Ingenium dépose
   un **nouveau** livrable (document de projet, `attachment: project`, `projectCode` = code Keystone, `origin: interne`,
-  `ownerMatricule` = matricule de la personne dans l'équipe publiée par Keystone, `sourceRef` = `ingenium:<projet>/<discipline>/<empreinte>`) ;
+  `ownerMatricule` = matricule de la personne, lu dans l'annuaire de la suite `clavis.pub_personnes` (par identifiant Clavis,
+  puis par adresse ; correctif d'audit du 1er décembre 2026), à défaut dans l'équipe publiée par Keystone (voir DI-X2 sans
+  matricule), `sourceRef` = `ingenium:<projet>/<discipline>/<empreinte>`) ;
   il demande un jeton et / ou un secret propres (`CODEX_DOCUMENTS_TOKEN`, `CODEX_DOCUMENTS_SECRET` côté Ingenium, ≥ 32 caractères)
   et le code du département propriétaire des dépôts (ING-36, défaut `ING`, à créer dans le référentiel de Codex s'il n'existe
   pas). Le dépôt d'une **nouvelle révision** d'un document existant et la décision d'une étape de circuit attendent une API de Codex.
 - **Raison** : Codex héberge tous les documents ; Ingenium n'en garde que les références.
 - **Sans elle** : les livrables se déposent à la main dans Codex ; Ingenium ne peut que les lire.
+
+## DI-X2 · Codex — Propriétaire d'un dépôt désigné par son adresse professionnelle
+
+- **État** : brouillon (audit du 1er décembre 2026), non envoyé ; à présenter au propriétaire avant tout « validé ».
+- **Dépôt** : `Yhumiii27/Codex`.
+- **Demande** : sur `POST /api/documents`, accepter `ownerEmail` (adresse professionnelle de l'annuaire, comparée sans
+  casse aux utilisateurs de Codex) comme troisième façon de désigner le propriétaire, à côté de `ownerId` et
+  `ownerMatricule` ; deux désignations données et différentes : refus `owner_ambiguous`, comme aujourd'hui ; adresse
+  inconnue : `unknown_user`. (Variante acceptable : `ownerClavisId`, l'identifiant Clavis que Codex garde déjà dans
+  `users.clavis_person_id`.)
+- **Raison** : Ingenium désigne le déposant par le matricule commun à la suite, lu dans `clavis.pub_personnes` puis dans
+  l'équipe publiée par Keystone. Une personne sans matricule (prestataire, compte d'essai, jeu de démonstration dont
+  l'équipe Keystone ne publie pas les matricules) n'est connue que par son adresse : Ingenium l'envoie déjà en `ownerEmail`
+  (`src/domain/codex.ts`, `depositOwnerOf`), que Codex ignore aujourd'hui (refus « ownerId requis », affiché tel que Codex
+  le donne).
+- **Sans elle** : le dépôt depuis Ingenium reste impossible pour une personne sans matricule ; elle dépose à la main dans
+  Codex puis saisit le numéro dans le registre.
 
 ## DI-V1 · Vigie — Ingenium appelant des fonctions de modification technique
 

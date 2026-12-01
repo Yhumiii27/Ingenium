@@ -231,5 +231,8 @@
   "planned": "prévues",
   "Workload": "Charge",
   "Read in Keystone (keystone.pub_affectations)": "Lu dans Keystone (keystone.pub_affectations)",
-  "Components": "Composants"
+  "Components": "Composants",
+  "This ECO is not in Vigie": "Cet ECO n’existe pas dans Vigie",
+  "This ECO is not released in Vigie yet": "Cet ECO n’est pas encore libéré dans Vigie",
+  "Vigie is unavailable (source unavailable): the ECO cannot be checked, try again later": "Vigie est indisponible (source indisponible) : l’ECO ne peut pas être vérifié, réessayez plus tard"
 }

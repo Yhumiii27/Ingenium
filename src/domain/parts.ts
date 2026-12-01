@@ -124,6 +124,9 @@ export const PART_REFUSALS = {
   gaps: 'The part cannot be validated yet: complete its data first',
   notFromState: 'This change is not open in the part’s state',
   eco: 'Give the number of the ECO released in Vigie (ECO-2026-014)',
+  ecoUnknown: 'This ECO is not in Vigie',
+  ecoNotReleased: 'This ECO is not released in Vigie yet',
+  ecoUnavailable: 'Vigie is unavailable (source unavailable): the ECO cannot be checked, try again later',
   frozen: 'A validated part changes through a new revision',
   revision: 'The new revision must follow the current one',
   self: 'A part cannot be its own equivalent nor its own component',
@@ -144,6 +147,20 @@ export function partMoveRefusal(move: PartMove, status: PartStatus, gaps: readon
   if (move === 'outdate' && status !== 'validated') return PART_REFUSALS.notFromState;
   if (move === 'obsolete' && status !== 'validated' && status !== 'outdated') return PART_REFUSALS.notFromState;
   return isEcoNumber(eco) ? null : PART_REFUSALS.eco;
+}
+
+/** An ECO as Vigie publishes it (vigie.pub_ordres_modification: `number`, `status`). */
+export interface VigieEco { number: string; status: string }
+
+/** What the Vigie connector read for an ECO number: `off` = not read (format only, INGENIUM_VIGIE=off). */
+export type EcoCheck = { source: 'off' | 'unavailable'; eco: null } | { source: 'vigie' | 'simulation'; eco: VigieEco | null };
+
+/** Refusal of the ECO a part is retired on, once its format is right: it must exist and be released in Vigie (null = accepted). */
+export function ecoCheckRefusal(c: EcoCheck): string | null {
+  if (c.source === 'off') return null;
+  if (c.source === 'unavailable') return PART_REFUSALS.ecoUnavailable;
+  if (!c.eco) return PART_REFUSALS.ecoUnknown;
+  return c.eco.status === 'released' ? null : PART_REFUSALS.ecoNotReleased;
 }
 
 /** The revision after `rev`: A → B, Z → AA, 1 → 2, AZ → BA. */

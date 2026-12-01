@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FICTITIOUS_NUMBERING_XML } from '@/server/db/seed/fictitious/company';
 import {
-  compareRevisions, filterParts, makeBuyOf, nextPartRef, nextRevision, parseNumberingFile, partFromRow, partMoveRefusal, partStatusOf, partTypeOf,
+  compareRevisions, ecoCheckRefusal, filterParts, makeBuyOf, nextPartRef, nextRevision, parseNumberingFile, partFromRow, partMoveRefusal, partStatusOf, partTypeOf,
   planPartsTransfer, structureTree, validationGaps, wouldCycle, PART_REFUSALS,
 } from './parts';
 
@@ -23,6 +23,13 @@ describe('technical reference', () => {
     expect(partMoveRefusal('outdate', 'validated', [], 'ECO-2026-014')).toBeNull();
     expect(partMoveRefusal('obsolete', 'outdated', [], 'ECO-2026-014')).toBeNull();
     expect(partMoveRefusal('obsolete', 'not_validated', [], 'ECO-2026-014')).toBe(PART_REFUSALS.notFromState);
+  });
+  it('the ECO must exist and be released in Vigie; off = its format only; a source unavailable refuses', () => {
+    expect(ecoCheckRefusal({ source: 'off', eco: null })).toBeNull();
+    expect(ecoCheckRefusal({ source: 'unavailable', eco: null })).toBe(PART_REFUSALS.ecoUnavailable);
+    expect(ecoCheckRefusal({ source: 'vigie', eco: null })).toBe(PART_REFUSALS.ecoUnknown);
+    expect(ecoCheckRefusal({ source: 'vigie', eco: { number: 'ECO-2026-031', status: 'in_approval' } })).toBe(PART_REFUSALS.ecoNotReleased);
+    expect(ecoCheckRefusal({ source: 'simulation', eco: { number: 'ECO-2026-014', status: 'released' } })).toBeNull();
   });
   it('revisions follow each other', () => {
     expect(nextRevision('A')).toBe('B');

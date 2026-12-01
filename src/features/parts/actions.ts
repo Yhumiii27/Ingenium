@@ -11,7 +11,7 @@ import { z } from 'zod';
 import type { ActionResult } from '@/components/app/ActionForm';
 import {
   EQUIVALENT_KINDS, MAKE_BUY, PART_MOVE_TO, PART_MOVES, PART_REFUSALS, PART_TYPES, PART_UNITS, WEAR_SPARE, compareRevisions, isHsCode, isPartRef, nextPartRef,
-  partMoveRefusal, validatesParts, validationGaps, wouldCycle, writesParts, type MakeBuy, type PartStatus,
+  ecoCheckRefusal, partMoveRefusal, validatesParts, validationGaps, wouldCycle, writesParts, type MakeBuy, type PartStatus,
 } from '@/domain/parts';
 import { isRevision, STALE } from '@/domain/register';
 import { FORBIDDEN } from '@/domain/rights';
@@ -22,6 +22,7 @@ import { assemblyLinks, ecrRequests, partEquivalents, partRevisions, parts } fro
 import type { Tx } from '@/server/db/types';
 import { switchoverOf } from '@/server/integrations/keystone/register';
 import { deliverEcrRequests } from '@/server/integrations/vigie/ecr';
+import { vigieEcoCheck } from '@/server/integrations/vigie/ecos';
 import { readNumbering } from '@/server/parts/numbering';
 import { getViewer, type Viewer } from '@/server/session';
 import { rebuildPublishedTasks } from '@/server/tasks/projection';
@@ -175,6 +176,12 @@ export async function movePartAction(_p: ActionResult | null, fd: FormData): Pro
     const gaps = validationGaps({ ...p, makeBuy: p.makeBuy as MakeBuy });
     const r = partMoveRefusal(f.data.move, p.status as PartStatus, gaps, f.data.eco);
     if (r) refuse(r);
+    // Outdated / obsolete: the ECO must exist and be released in Vigie (read on Ingenium's pool, outside this transaction, so an
+    // unreadable view never aborts it; a source unavailable is a refusal with its reason).
+    if (f.data.move !== 'validate' && f.data.eco) {
+      const e = ecoCheckRefusal(await vigieEcoCheck(await getDb(), f.data.eco, getConfig().connectors.vigie));
+      if (e) refuse(e);
+    }
     const to = PART_MOVE_TO[f.data.move];
     const validate = f.data.move === 'validate';
     await tx.update(parts).set({
