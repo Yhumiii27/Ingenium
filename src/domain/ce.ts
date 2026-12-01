@@ -6,7 +6,7 @@
 // stored. ING-11 default: the CE file leaves Keystone only once Ingenium's is ready and without delaying anything before the
 // Machinery Regulation applies (20 Jan 2027): in production the switch-over is refused until the day after (ING-62).
 import { can } from './rights';
-import type { Refusal } from './transfer';
+import type { Gap, Refusal } from './transfer';
 import { isDocumentNumber, type RegisterActor } from './register';
 import { isProjectCode } from './vocab';
 
@@ -132,9 +132,16 @@ export interface CeFileRec {
   projectCode: string; keystoneId: string | null; equipmentRef: string; regime: CeRegime | null; category: CeCategory | null; route: CeRoute | null;
   standards: string[]; riskAssessmentRef: string | null; instructionsRef: string | null; declarationRef: string | null; declarationSignatory: string | null;
   declarationOn: string | null; ceMarkingOn: string | null; placedOnMarketOn: string | null;
-  items: { kind: CeKind; code: string; status: CeItemStatus; codexRef: string | null; deliverable: string | null }[];
+  items: { kind: CeKind; code: string; status: CeItemStatus; codexRef: string | null; deliverable: string | null; keystoneDeliverable: string | null }[];
 }
-export interface CePlan { records: { files: CeFileRec[]; requirements: { kind: CeKind; code: string; title: string }[] }; counts: Record<string, number>; refusals: Refusal[] }
+export interface CePlan { records: { files: CeFileRec[]; requirements: { kind: CeKind; code: string; title: string }[] }; counts: Record<string, number>; refusals: Refusal[]; gaps: Gap[] }
+
+/**
+ * A contractual deliverable of Keystone named by a heading of a CE file (« D-021 », `livrable_keystone` of keystone.pub_reprise_ce):
+ * not a Codex number, kept as Keystone gives it beside the heading (`ce_file_items.keystone_deliverable`).
+ */
+export const KEYSTONE_DELIVERABLE_FORMAT = '^[A-Z0-9][A-Z0-9._/-]{0,39}$';
+export const isKeystoneDeliverable = (v: unknown): v is string => typeof v === 'string' && new RegExp(KEYSTONE_DELIVERABLE_FORMAT).test(v);
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const day = (v: unknown): string | null => {
@@ -176,8 +183,11 @@ export function planCeTransfer(rows: readonly Record<string, unknown>[], project
         const status = o.statut;
         const codexRef = ref(o.document_codex);
         const deliverable = ref(o.livrable);
-        if (!isItemStatus(kind, status) || codexRef === undefined || deliverable === undefined) { bad = true; break; }
-        items.push({ kind, code, status, codexRef, deliverable });
+        const ksRaw = str(o.livrable_keystone)?.toUpperCase() ?? null;
+        const keystoneDeliverable = ksRaw == null ? null : isKeystoneDeliverable(ksRaw) ? ksRaw : undefined;
+        if (!isItemStatus(kind, status) || codexRef === undefined || deliverable === undefined || keystoneDeliverable === undefined) { bad = true; break; }
+        if (keystoneDeliverable) counts.keystone_deliverable = (counts.keystone_deliverable ?? 0) + 1;
+        items.push({ kind, code, status, codexRef, deliverable, keystoneDeliverable });
       }
     }
     if (bad) { refuse(nature, key, 'A value is outside its format'); continue; }
@@ -191,7 +201,7 @@ export function planCeTransfer(rows: readonly Record<string, unknown>[], project
     counts.dossier = (counts.dossier ?? 0) + 1;
   }
   counts.refused = refusals.length;
-  return { records, counts, refusals };
+  return { records, counts, refusals, gaps: [] };
 }
 
 export const CE_REFUSALS = {

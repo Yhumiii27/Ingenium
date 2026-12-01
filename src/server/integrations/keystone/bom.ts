@@ -95,7 +95,7 @@ export async function runBomTransferTx(tx: Tx, opts: { rows: Record<string, unkn
   const plan = await planOf(tx, opts.rows);
   const [run] = await tx.insert(transferRuns).values({
     object: 'bom', mode: opts.apply ? 'applied' : 'dry_run', source, occurredAt: at, byName: opts.actor.name, byUserId: opts.actor.userId,
-    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals,
+    counts: plan.counts, refused: plan.refusals.length, refusals: plan.refusals, gaps: plan.gaps,
   }).returning({ id: transferRuns.id });
   if (opts.apply) {
     await writeBomMirror(tx, plan.lines, source, at, at);
@@ -103,7 +103,7 @@ export async function runBomTransferTx(tx: Tx, opts: { rows: Record<string, unkn
   }
   await writeAudit(tx, {
     occurredAt: at, actorName: opts.actor.name, actorUserId: opts.actor.userId, actorRole: opts.actor.role, objectRef: 'Bills of materials', area: 'Transfer',
-    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused)`,
+    change: `${opts.apply ? 'transfer applied: held by Ingenium from now on' : 'dry run'} (${plan.counts.read - plan.counts.refused} rows kept, ${plan.counts.refused} refused, ${plan.gaps.length} gaps)`,
     entityType: 'transfer_run', entityId: run.id, after: plan.counts,
   });
   return { ok: true, plan, runId: run.id };

@@ -5,6 +5,7 @@
 // Keystone, which reads the BOM through ingenium.pub_nomenclatures. Pure rules and vocabularies (labels are EN source strings).
 import { PID_SCOPES, PID_SCOPE_LABEL, isActivityCode, isPartRef, type PidScope } from './pid';
 import { REGISTER_FORMATS } from './register';
+import { equipmentOf, TRANSFER_GAPS } from './transfer';
 import { can } from './rights';
 import type { RoleKey } from '@/config/roles';
 import type { DisciplineCode } from './vocab';
@@ -197,9 +198,19 @@ export function soldBomByEquipment(equipments: readonly EquipmentLike[], rows: r
 const SCOPE_OF: Record<string, PidScope> = { keystone: 'engineering', engineering: 'engineering', ingenierie: 'engineering', overlay: 'overlay', surcouche: 'overlay', client: 'client' };
 
 export interface BomLineRec { projectCode: string; equipmentRef: string | null; partRef: string; parentRef: string | null; quantity: number; scope: PidScope; activityCode: string | null; note: string | null; position: number; keystoneId: string | null }
-export interface BomPlan { lines: BomLineRec[]; counts: Record<string, number>; refusals: { nature: string; key: string; reason: string }[] }
-export const BOM_NATURES = ['ligne'] as const;
+export interface BomPlan { lines: BomLineRec[]; counts: Record<string, number>; refusals: { nature: string; key: string; reason: string }[]; gaps: { nature: string; key: string; reason: string }[] }
+export const BOM_NATURES = ['ligne', 'racine', 'comparaison'] as const;
 export const BOM_TRANSFER_REASONS = ['Unknown equipment of the project'] as const;
+/**
+ * Gaps of the BOM's transfer. Keystone's root assemblies (`racine`, project_assembly_roots) are, in Ingenium, the lines without a
+ * parent: a root that is a line of the project is kept by that line (counted `racine`); one that is not is noted in the run with
+ * its quantity. Keystone's revision comparisons (`comparaison`, revision_diffs) are computed by Ingenium, never stored: each is
+ * noted in the run with its lines.
+ */
+export const BOM_TRANSFER_GAPS = {
+  root: 'Root assembly of Keystone that is not a line of the project: noted in this run',
+  comparison: 'Revision comparison of Keystone: Ingenium computes its own, Keystone’s is noted in this run',
+} as const;
 
 /**
  * The plan of a transfer of the BOM from keystone.pub_reprise_nomenclatures (DI-K2: `nature` ligne, `projet_code`, `keystone_id`,
@@ -211,24 +222,43 @@ export const BOM_TRANSFER_REASONS = ['Unknown equipment of the project'] as cons
 export function planBomTransfer(rows: readonly Record<string, unknown>[], projects: ReadonlySet<string>, parts: ReadonlySet<string>, equipments: ReadonlyMap<string, number>): BomPlan {
   const lines: BomLineRec[] = [];
   const refusals: BomPlan['refusals'] = [];
+  const gaps: BomPlan['gaps'] = [];
+  const counts: Record<string, number> = { read: rows.length };
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
-  for (const r of rows) {
+  const byProject = new Map<string, string[]>();
+  for (const k of equipments.keys()) { const [p, ref] = k.split(' '); byProject.set(p, [...(byProject.get(p) ?? []), ref]); }
+  const later: Record<string, unknown>[] = [];
+  // Lines Keystone ties to an equipment first, so that attaching a line without one never makes Keystone's own line a duplicate.
+  const hasEq = (r: Record<string, unknown>) => Number(!str(((r.donnees ?? {}) as Record<string, unknown>).equipement));
+  for (const r of [...rows].sort((a, b) => hasEq(a) - hasEq(b))) {
+    if (r.nature === 'racine' || r.nature === 'comparaison') { later.push(r); continue; }
     const d = (r.donnees && typeof r.donnees === 'object' ? r.donnees : {}) as Record<string, unknown>;
     const project = str(r.projet_code);
     const part = str(d.article);
     const key = `${project ?? '—'} ${part ?? str(r.keystone_id) ?? '—'}`;
     if (r.nature !== 'ligne') { refusals.push({ nature: String(r.nature ?? '—'), key, reason: 'Unknown nature' }); continue; }
     if (!project || !projects.has(project)) { refusals.push({ nature: 'ligne', key, reason: 'Project not published by Keystone' }); continue; }
-    const eqRaw = str(d.equipement);
+    const eqGiven = str(d.equipement);
     const qty = typeof d.quantite === 'number' ? d.quantite : Number(str(d.quantite)?.replace(',', '.'));
     const scope = SCOPE_OF[(str(d.perimetre) ?? 'keystone').toLowerCase()];
     const activity = str(d.activite);
     const parent = str(d.parent);
-    if (!part || !isPartRef(part) || !Number.isFinite(qty) || qty <= 0 || !scope || (activity && !isActivityCode(activity)) || (eqRaw && !isEquipmentRef(eqRaw)) || (parent && !isPartRef(parent))) {
+    if (!part || !isPartRef(part) || !Number.isFinite(qty) || qty <= 0 || !scope || (activity && !isActivityCode(activity)) || (eqGiven && !isEquipmentRef(eqGiven)) || (parent && !isPartRef(parent))) {
       refusals.push({ nature: 'ligne', key, reason: 'A value is outside its format' }); continue;
     }
     if (!parts.has(part)) { refusals.push({ nature: 'ligne', key, reason: 'Unknown part reference' }); continue; }
-    if (eqRaw && !equipments.has(`${project} ${eqRaw}`)) { refusals.push({ nature: 'ligne', key, reason: 'Unknown equipment of the project' }); continue; }
+    if (eqGiven && !equipments.has(`${project} ${eqGiven}`)) { refusals.push({ nature: 'ligne', key, reason: 'Unknown equipment of the project' }); continue; }
+    // A line Keystone gives without equipment: the project's only equipment, else common to the project and « to attach ».
+    const same = (eq: string | null) => lines.some((l) => l.projectCode === project && l.equipmentRef === eq && l.partRef === part && l.parentRef === parent);
+    let eqRaw = equipmentOf(eqGiven, project, byProject, { nature: 'ligne', key, gaps, counts });
+    // The only equipment already has this part (Keystone's own line), or Keystone's project quantity does not split evenly into its
+    // units: the line stays common to the project, « to attach », rather than refused or turned into a fraction of a part.
+    if (!eqGiven && eqRaw && ((same(eqRaw) && !same(null)) || qty % Math.max(1, equipments.get(`${project} ${eqRaw}`) ?? 1) !== 0)) {
+      counts.equipment_attached -= 1;
+      counts.equipment_to_attach = (counts.equipment_to_attach ?? 0) + 1;
+      gaps.push({ nature: 'ligne', key, reason: TRANSFER_GAPS.toAttach });
+      eqRaw = null;
+    }
     if (lines.some((l) => l.projectCode === project && l.equipmentRef === eqRaw && l.partRef === part && l.parentRef === parent)) { refusals.push({ nature: 'ligne', key, reason: 'Duplicate' }); continue; }
     const per = eqRaw ? Math.max(1, equipments.get(`${project} ${eqRaw}`) ?? 1) : 1;
     lines.push({
@@ -236,5 +266,29 @@ export function planBomTransfer(rows: readonly Record<string, unknown>[], projec
       position: lines.filter((l) => l.projectCode === project && l.equipmentRef === eqRaw).length + 1, keystoneId: str(r.keystone_id),
     });
   }
-  return { lines, counts: { read: rows.length, ligne: lines.length, refused: refusals.length }, refusals };
+  for (const r of later) {
+    const d = (r.donnees && typeof r.donnees === 'object' ? r.donnees : {}) as Record<string, unknown>;
+    if (r.nature === 'racine') {
+      const project = str(r.projet_code);
+      const part = str(d.article);
+      const qty = typeof d.quantite === 'number' ? d.quantite : Number(str(d.quantite)?.replace(',', '.'));
+      const key = `${project ?? '—'} ${part ?? str(r.keystone_id) ?? '—'}`;
+      if (!project || !projects.has(project)) { refusals.push({ nature: 'racine', key, reason: 'Project not published by Keystone' }); continue; }
+      if (!part || !isPartRef(part) || !Number.isFinite(qty) || qty <= 0) { refusals.push({ nature: 'racine', key, reason: 'A value is outside its format' }); continue; }
+      if (!parts.has(part)) { refusals.push({ nature: 'racine', key, reason: 'Unknown part reference' }); continue; }
+      counts.racine = (counts.racine ?? 0) + 1;
+      if (!lines.some((l) => l.projectCode === project && l.partRef === part && !l.parentRef)) gaps.push({ nature: 'racine', key: `${key} × ${qty}`, reason: BOM_TRANSFER_GAPS.root });
+    } else {
+      const assembly = str(d.assemblage);
+      const from = str(d.de), to = str(d.a);
+      const key = `${assembly ?? str(r.keystone_id) ?? '—'} ${from ?? '?'} → ${to ?? '?'}`;
+      if (!assembly || !isPartRef(assembly) || !from || !to) { refusals.push({ nature: 'comparaison', key, reason: 'A value is outside its format' }); continue; }
+      const diff = Array.isArray(d.lignes) ? (d.lignes as Record<string, unknown>[]) : [];
+      const text = diff.slice(0, 40).map((l) => `${str(l.chemin) ?? str(l.libelle) ?? '?'} ${l.quantite_de ?? '—'}→${l.quantite_a ?? '—'}${str(l.type) ? ` ${str(l.type)}` : ''}`).join(' ; ');
+      counts.comparaison = (counts.comparaison ?? 0) + 1;
+      gaps.push({ nature: 'comparaison', key: `${key}${str(d.date) ? ` · ${str(d.date)!.slice(0, 10)}` : ''}${str(d.eco) ? ` · ${str(d.eco)}` : ''} · ${diff.length} : ${text}`.slice(0, 2000), reason: BOM_TRANSFER_GAPS.comparison });
+    }
+  }
+  Object.assign(counts, { ligne: lines.length, refused: refusals.length });
+  return { lines, counts, refusals, gaps };
 }

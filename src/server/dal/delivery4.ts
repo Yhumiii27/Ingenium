@@ -110,7 +110,7 @@ export interface CeFileRow {
   id: string; equipmentRef: string; regime: string | null; category: string | null; route: string | null; standards: string[]; riskAssessmentRef: string | null;
   instructionsRef: string | null; declarationRef: string | null; declarationSignatory: string | null; declarationOn: string | null; ceMarkingOn: string | null;
   placedOnMarketOn: string | null; rowVersion: number;
-  items: (CeItem & { deliverable: string | null; note: string | null; updatedByName: string })[];
+  items: (CeItem & { deliverable: string | null; keystoneDeliverable: string | null; note: string | null; updatedByName: string })[];
   readiness: CeReadiness;
 }
 
@@ -128,7 +128,7 @@ export async function ceFilesOf(q: Q, codes: readonly string[]): Promise<Map<str
   const items = files.length ? await q.select().from(ceFileItems).where(inArray(ceFileItems.fileId, files.map((f) => f.id))) : [];
   for (const f of files) {
     const mine = items.filter((i) => i.fileId === f.id).map((i) => ({
-      kind: i.kind as CeKind, code: i.code, status: i.status as CeItemStatus, codexRef: i.codexRef, deliverable: i.deliverable, note: i.note, updatedByName: i.updatedByName,
+      kind: i.kind as CeKind, code: i.code, status: i.status as CeItemStatus, codexRef: i.codexRef, deliverable: i.deliverable, keystoneDeliverable: i.keystoneDeliverable, note: i.note, updatedByName: i.updatedByName,
     }));
     const file = {
       id: f.id, equipmentRef: f.equipmentRef, regime: f.regime, category: f.category, route: f.route, standards: f.standards, riskAssessmentRef: f.riskAssessmentRef,

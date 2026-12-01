@@ -125,7 +125,7 @@ export default async function ActivityPage() {
         </Table>
         {transfers.length > 0 && (
           <Table>
-            <thead><tr><Th>{t('Run')}</Th><Th>{t('Object')}</Th><Th>{t('Mode')}</Th><Th align="right">{t('Rows read')}</Th><Th align="right">{t('Refused')}</Th><Th>{t('Refusals')}</Th><Th>{t('By')}</Th></tr></thead>
+            <thead><tr><Th>{t('Run')}</Th><Th>{t('Object')}</Th><Th>{t('Mode')}</Th><Th align="right">{t('Rows read')}</Th><Th align="right">{t('Refused')}</Th><Th>{t('Refusals')}</Th><Th align="right">{t('Gaps')}</Th><Th>{t('Gaps noted')}</Th><Th>{t('By')}</Th></tr></thead>
             <tbody>
               {transfers.map((r) => (
                 <tr key={r.id}>
@@ -135,6 +135,13 @@ export default async function ActivityPage() {
                   <Td numeric align="right">{r.counts.read ?? 0}</Td>
                   <Td numeric align="right">{r.refused}</Td>
                   <Td>{r.refusals.length ? r.refusals.slice(0, 5).map((x) => `${x.key}: ${t(x.reason)}`).join(' · ') : '—'}</Td>
+                  <Td numeric align="right">{r.gaps.length}</Td>
+                  <Td>
+                    {r.gaps.length ? r.gaps.slice(0, 5).map((x) => `${x.key}: ${t(x.reason)}`).join(' · ') : '—'}
+                    {r.gaps.length > 5 && (
+                      <details><summary>{`${t('All gaps')} (${r.gaps.length})`}</summary>{r.gaps.slice(5).map((x, i) => <div key={i}>{`${x.nature} · ${x.key}: ${t(x.reason)}`}</div>)}</details>
+                    )}
+                  </Td>
                   <Td nowrap>{r.byName}</Td>
                 </tr>
               ))}

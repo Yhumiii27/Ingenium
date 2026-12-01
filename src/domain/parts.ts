@@ -302,10 +302,19 @@ export interface PartRec {
 export interface EquivalentRec { partRef: string; equivalentRef: string; kind: EquivalentKind; note: string | null }
 export interface StructureRec { parentRef: string; childRef: string; quantity: number; position: number; note: string | null }
 export interface PartsRecords { parts: PartRec[]; equivalents: EquivalentRec[]; structures: StructureRec[] }
-export interface PartsPlan { records: PartsRecords; counts: Record<string, number>; refusals: { nature: string; key: string; reason: string }[] }
+export interface PartsPlan { records: PartsRecords; counts: Record<string, number>; refusals: { nature: string; key: string; reason: string }[]; gaps: { nature: string; key: string; reason: string }[] }
 
 /** Natures of the rows of keystone.pub_reprise_articles (asked in DI-K2). */
-export const PARTS_NATURES = ['article', 'equivalent', 'structure'] as const;
+export const PARTS_NATURES = ['article', 'equivalent', 'structure', 'rechange'] as const;
+/**
+ * Gaps of the parts' transfer: Keystone's recommended spare lists per system (`rechange`, table spare_list_lines) have no table in
+ * Ingenium (delivery 3: the wear / spare flag is the part's, spare orders and stock stay in Keystone; question ING-70): each line is
+ * noted in the run with its content, and a list that disagrees with the part's flag is pointed out.
+ */
+export const PARTS_TRANSFER_GAPS = {
+  spareList: 'Spare list of a system: no list in Ingenium, the line is noted in this run (spare orders stay in Keystone, ING-70)',
+  spareFlag: 'The spare list gives another wear / spare flag than the part (the part is kept as Keystone gives it)',
+} as const;
 export const PARTS_TRANSFER_REASONS = ['Unknown nature', 'A value is outside its format', 'Duplicate', 'Unknown part reference', 'This link would make the part a component of itself'] as const;
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -385,10 +394,27 @@ export function planPartsTransfer(rows: readonly Record<string, unknown>[]): Par
     if (wouldCycle(records.structures, parent, child)) { refuse('structure', key, 'This link would make the part a component of itself'); continue; }
     records.structures.push({ parentRef: parent, childRef: child, quantity: qty, position: pos, note: str(d.note) });
   }
+  const gaps: PartsPlan['gaps'] = [];
+  let spares = 0;
+  for (const r of byNature('rechange')) {
+    const d = data(r);
+    const system = str(d.systeme);
+    const part = str(d.article);
+    const kind = str(d.type)?.toUpperCase() ?? null;
+    const qty = num(d.quantite_par_systeme ?? d.quantite);
+    const key = `${system ?? '—'} > ${part ?? '—'}`;
+    if (!system || !part || !isPartRef(system) || !isPartRef(part) || (kind !== 'PU' && kind !== 'PR') || qty == null || qty <= 0 || qty > 1_000_000) { refuse('rechange', key, 'A value is outside its format'); continue; }
+    if (!known.has(system) || !known.has(part)) { refuse('rechange', key, 'Unknown part reference'); continue; }
+    const note = str(d.note);
+    gaps.push({ nature: 'rechange', key: `${key} · ${kind} × ${qty}${note ? ` · ${note.slice(0, 120)}` : ''}`, reason: PARTS_TRANSFER_GAPS.spareList });
+    const flag = records.parts.find((x) => x.ref === part)?.wearSpare ?? null;
+    if (flag !== kind) gaps.push({ nature: 'rechange', key: `${part} : ${flag ?? '—'} ≠ ${kind}`, reason: PARTS_TRANSFER_GAPS.spareFlag });
+    spares++;
+  }
   const counts: Record<string, number> = {
-    read: rows.length, article: records.parts.length, equivalent: records.equivalents.length, structure: records.structures.length, refused: refusals.length,
+    read: rows.length, article: records.parts.length, equivalent: records.equivalents.length, structure: records.structures.length, rechange: spares, refused: refusals.length,
   };
-  return { records, counts, refusals };
+  return { records, counts, refusals, gaps };
 }
 
 // ── Lists and indicators ────────────────────────────────────────────────────────────────────────────────────────────

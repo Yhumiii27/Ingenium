@@ -1,0 +1,11 @@
+{
+  "All gaps": "Tous les écarts",
+  "Equipment to attach: Keystone gives none and the project has not exactly one equipment": "Équipement à rattacher : Keystone n’en donne pas et le projet n’a pas un équipement unique",
+  "Gaps": "Écarts",
+  "Gaps noted": "Écarts relevés",
+  "Keystone deliverable": "Livrable Keystone",
+  "Revision comparison of Keystone: Ingenium computes its own, Keystone’s is noted in this run": "Comparaison de révisions de Keystone : Ingenium calcule la sienne, celle de Keystone est relevée dans cette exécution",
+  "Root assembly of Keystone that is not a line of the project: noted in this run": "Assemblage racine de Keystone qui n’est pas une ligne du projet : relevé dans cette exécution",
+  "Spare list of a system: no list in Ingenium, the line is noted in this run (spare orders stay in Keystone, ING-70)": "Liste de rechange d’un système : pas de liste dans Ingenium, la ligne est relevée dans cette exécution (les commandes de rechange restent dans Keystone, ING-70)",
+  "The spare list gives another wear / spare flag than the part (the part is kept as Keystone gives it)": "La liste de rechange donne un autre indicateur usure / rechange que l’article (l’article est gardé tel que Keystone le donne)"
+}

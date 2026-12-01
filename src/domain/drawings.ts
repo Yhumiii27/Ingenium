@@ -3,9 +3,9 @@
 // keystone.pub_reprise_plans until the drawings' switch-over (one source per object, docs/spec/06), then Ingenium's PDM connector,
 // simulated until the IT department validates the real one (Norma § 9: no data leaves the internal server). Pure: vocabularies,
 // formats, the plan of a vault synchronisation (new, revised, absent drawings) and of the transfer, filters and indicators.
-import type { Refusal } from './transfer';
+import type { Gap, Refusal } from './transfer';
 import { isPartRef } from './pid';
-import { isDocumentNumber, isRevision } from './register';
+import { isRevision } from './register';
 import { isProjectCode } from './vocab';
 
 export const DRAWING_STATES = ['wip', 'under_review', 'released', 'obsolete'] as const;
@@ -26,11 +26,17 @@ export const DRAWING_FILE_FORMATS = ['SLDDRW', 'SLDPRT', 'SLDASM', 'PDF', 'DXF',
 export type DrawingFileFormat = (typeof DRAWING_FILE_FORMATS)[number];
 
 export const DRAWING_FORMATS = {
+  /**
+   * Number of a drawing of the vault: the document number of the register, with a last segment of one character admitted and up
+   * to four segments (`DWG-MC-0031-2`, a sheet of a drawing in Keystone's vault). Business identifier: never changed at the transfer.
+   */
+  number: '^[A-Z][A-Z0-9]{1,5}(-[A-Z0-9]{1,8}){1,4}$',
   /** ECO of Vigie that drove the revision (ECO-2026-014). */
   eco: '^ECO-[0-9]{4}-[0-9]{3,4}$',
   /** Identifier of the document in the vault. */
   pdmId: '^[A-Za-z0-9][A-Za-z0-9:._-]{0,63}$',
 } as const;
+export const isDrawingNumber = (v: unknown): v is string => typeof v === 'string' && new RegExp(DRAWING_FORMATS.number).test(v);
 export const isEco = (v: unknown): v is string => typeof v === 'string' && new RegExp(DRAWING_FORMATS.eco).test(v);
 
 /** Modes of the PDM connector (INGENIUM_PDM): off, or the simulated vault until the IT department validates the real one. */
@@ -95,7 +101,7 @@ export function planVaultSync(mirror: readonly MirrorDrawing[], vault: readonly 
 export const DRAWING_NATURES = ['plan', 'revision'] as const;
 export interface DrawingRevisionRec { number: string; revision: string; state: DrawingState; checkedInOn: string | null; ecoNumber: string | null }
 export interface DrawingsRecords { drawings: (VaultDrawing & { keystoneId: string | null })[]; revisions: DrawingRevisionRec[] }
-export interface DrawingsPlan { records: DrawingsRecords; counts: Record<string, number>; refusals: Refusal[] }
+export interface DrawingsPlan { records: DrawingsRecords; counts: Record<string, number>; refusals: Refusal[]; gaps: Gap[] }
 export const DRAWING_TRANSFER_REASONS = ['Unknown drawing'] as const;
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -128,7 +134,7 @@ export function vaultDrawingOf(d: Record<string, unknown>, projectCode: unknown)
   const formats = formatsOf(d.formats ?? []);
   const project = str(projectCode);
   const pdmId = str(d.pdm_id);
-  if (!number || !isDocumentNumber(number) || !title || !revision || !isRevision(revision) || !state || !vaultPath || !by || !on || !formats) return null;
+  if (!number || !isDrawingNumber(number) || !title || !revision || !isRevision(revision) || !state || !vaultPath || !by || !on || !formats) return null;
   if ((part && !isPartRef(part)) || (eco && !isEco(eco)) || (project && !isProjectCode(project)) || (pdmId && !new RegExp(DRAWING_FORMATS.pdmId).test(pdmId))) return null;
   return { number, title: title.slice(0, 200), projectCode: project, partRef: part, revision, state, vaultPath: vaultPath.slice(0, 200), checkedInByName: by.slice(0, 120), checkedInOn: on, ecoNumber: eco, formats, pdmId };
 }
@@ -156,6 +162,7 @@ export function planDrawingsTransfer(rows: readonly Record<string, unknown>[], p
       if (seen.has(v.number)) { refuse(nature, key, 'Duplicate'); continue; }
       seen.add(v.number);
       records.drawings.push({ ...v, keystoneId: str(r.keystone_id) });
+      if (!v.projectCode) counts.without_project = (counts.without_project ?? 0) + 1;
       counts.plan = (counts.plan ?? 0) + 1;
     } else {
       const number = str(d.plan)?.toUpperCase() ?? '';
@@ -169,7 +176,7 @@ export function planDrawingsTransfer(rows: readonly Record<string, unknown>[], p
     }
   }
   counts.refused = refusals.length;
-  return { records, counts, refusals };
+  return { records, counts, refusals, gaps: [] };
 }
 
 // ── Screen ────────────────────────────────────────────────────────────────────────────────────────────────────────

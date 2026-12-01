@@ -124,7 +124,7 @@ export function CeScreen({ t, lang, files, requirements, code, held, lead, asses
                     <tr key={q.id}>
                       <Td><span className={p.ref}>{q.code}</span> {requirementTitle(t, q)}</Td>
                       <Td nowrap><Tag size="xs" tone={ITEM_TONE[status]}>{t(CE_ITEM_STATUS_LABEL[status])}</Tag></Td>
-                      <Td nowrap>{cur?.codexRef ?? '—'}{cur?.deliverable && <span className={r.sub}>{cur.deliverable}</span>}</Td>
+                      <Td nowrap>{cur?.codexRef ?? '—'}{cur?.deliverable && <span className={r.sub}>{cur.deliverable}</span>}{cur?.keystoneDeliverable && <span className={r.sub}>{`${t('Keystone deliverable')} ${cur.keystoneDeliverable}`}</span>}</Td>
                       <Td>{cur?.note ?? ''}{cur && <span className={r.sub}>{cur.updatedByName}</span>}</Td>
                       {held && assesses && <Td align="right"><AssessForm t={t} project={code} f={f} kind={kind} code={q.code} cur={cur} /></Td>}
                     </tr>

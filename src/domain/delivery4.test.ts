@@ -127,7 +127,7 @@ describe('CE technical file', () => {
       { nature: 'exigence', donnees: { liste: 'ehsr', code: '1.8', titre: 'Ajout' } },
     ], new Set(['HLT-026']));
     expect(plan.records.files[0].items).toEqual([
-      { kind: 'ehsr', code: '1.1', status: 'met', codexRef: null, deliverable: null }, { kind: 'techfile', code: 'tests', status: 'done', codexRef: 'RPT-HLT-050', deliverable: null },
+      { kind: 'ehsr', code: '1.1', status: 'met', codexRef: null, deliverable: null, keystoneDeliverable: null }, { kind: 'techfile', code: 'tests', status: 'done', codexRef: 'RPT-HLT-050', deliverable: null, keystoneDeliverable: null },
     ]);
     expect(plan.records.requirements).toHaveLength(1);
     expect(plan.refusals).toHaveLength(1);

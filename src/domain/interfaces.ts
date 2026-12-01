@@ -5,7 +5,7 @@
 // state, its owner, its equipment and the deliverables it feeds; open points are kept with their answer. Pure: vocabularies,
 // formats, steps, computed lateness, the transfer from Keystone and the rights.
 import { can } from './rights';
-import type { Refusal } from './transfer';
+import { equipmentOf, type Gap, type ProjectEquipments, type Refusal } from './transfer';
 import { isDocumentNumber, writesDiscipline, type RegisterActor } from './register';
 import { isDiscipline, isProjectCode, type DisciplineCode } from './vocab';
 
@@ -87,7 +87,7 @@ export interface InterfaceRec {
   neededBy: string; receivedOn: string | null; status: InterfaceStatus; ownerName: string; ownerEmail: string | null; equipmentRef: string | null; deliverables: string[];
 }
 export interface InterfacePointRec { projectCode: string; number: string; text: string; raisedOn: string; raisedByName: string; answer: string | null; closedOn: string | null }
-export interface InterfacesPlan { records: { interfaces: InterfaceRec[]; points: InterfacePointRec[] }; counts: Record<string, number>; refusals: Refusal[] }
+export interface InterfacesPlan { records: { interfaces: InterfaceRec[]; points: InterfacePointRec[] }; counts: Record<string, number>; refusals: Refusal[]; gaps: Gap[] }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const day = (v: unknown): string | null => {
@@ -106,9 +106,10 @@ export function interfaceStatusOf(v: unknown): InterfaceStatus | null {
   return ({ ouverte: 'open', figee: 'frozen', recue: 'received', annulee: 'cancelled' } as Record<string, InterfaceStatus>)[s] ?? null;
 }
 
-export function planInterfacesTransfer(rows: readonly Record<string, unknown>[], projects: ReadonlySet<string>): InterfacesPlan {
+export function planInterfacesTransfer(rows: readonly Record<string, unknown>[], projects: ReadonlySet<string>, equipments: ProjectEquipments = new Map()): InterfacesPlan {
   const records: InterfacesPlan['records'] = { interfaces: [], points: [] };
   const refusals: Refusal[] = [];
+  const gaps: Gap[] = [];
   const counts: Record<string, number> = { read: rows.length };
   const seen = new Set<string>();
   const refuse = (nature: string, key: string, reason: string) => refusals.push({ nature, key, reason });
@@ -136,7 +137,7 @@ export function planInterfacesTransfer(rows: readonly Record<string, unknown>[],
       records.interfaces.push({
         projectCode: project, keystoneId: str(r.keystone_id), number, title: title.slice(0, 200), side, otherParty: other.slice(0, 120), dataExpected: data.slice(0, 500),
         neededBy: needed, receivedOn: status === 'received' ? received ?? needed : null, status, ownerName: owner.slice(0, 120),
-        ownerEmail: str(d.email_responsable)?.toLowerCase() ?? null, equipmentRef: equipment ? equipment.slice(0, 60) : null, deliverables: [...new Set(docs)],
+        ownerEmail: str(d.email_responsable)?.toLowerCase() ?? null, equipmentRef: equipmentOf(equipment ? equipment.slice(0, 60) : null, project, equipments, { nature, key, gaps, counts }), deliverables: [...new Set(docs)],
       });
     } else {
       const text = str(d.texte), raised = day(d.leve_le), by = str(d.leve_par);
@@ -147,7 +148,7 @@ export function planInterfacesTransfer(rows: readonly Record<string, unknown>[],
     counts[nature] = (counts[nature] ?? 0) + 1;
   }
   counts.refused = refusals.length;
-  return { records, counts, refusals };
+  return { records, counts, refusals, gaps };
 }
 
 export const INTERFACE_TRANSFER_REASONS = ['Unknown interface'] as const;

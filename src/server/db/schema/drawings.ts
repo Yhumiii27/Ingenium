@@ -43,7 +43,7 @@ export const drawings = ingenium.table('drawings', {
   ...timestamps,
 }, (t) => [
   index('drawings_project_idx').on(t.projectCode),
-  check('drawings_number_check', matches(t.number, REGISTER_FORMATS.documentNumber)),
+  check('drawings_number_check', matches(t.number, DRAWING_FORMATS.number)),
   check('drawings_title_check', notBlank(t.title)),
   check('drawings_project_check', sql`${t.projectCode} is null or ${matches(t.projectCode, PG_FORMATS.projectCode)}`),
   check('drawings_part_check', sql`${t.partRef} is null or ${matches(t.partRef, PID_FORMATS.partRef)}`),

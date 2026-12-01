@@ -6,7 +6,7 @@
 // migration 0012). The reviews are Ingenium's only. Completeness, lateness and readiness are computed on read, never stored.
 import { sql } from 'drizzle-orm';
 import { boolean, check, date, index, integer, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
-import { CE_CATEGORIES, CE_FORMATS, CE_KINDS, CE_REGIMES, CE_ROUTES, EHSR_STATUSES, TECH_STATUSES } from '@/domain/ce';
+import { CE_CATEGORIES, CE_FORMATS, CE_KINDS, CE_REGIMES, CE_ROUTES, EHSR_STATUSES, KEYSTONE_DELIVERABLE_FORMAT, TECH_STATUSES } from '@/domain/ce';
 import { INTERFACE_FORMATS, INTERFACE_SIDES, INTERFACE_STATUSES } from '@/domain/interfaces';
 import { EQUIPMENT_REF, PACK_FAMILIES, PACK_FORMATS } from '@/domain/pack';
 import { REGISTER_FORMATS, REGISTER_SOURCES } from '@/domain/register';
@@ -212,6 +212,8 @@ export const ceFileItems = ingenium.table('ce_file_items', {
   deliverable: text('deliverable'),
   note: text('note'),
   updatedByName: text('updated_by_name').notNull(),
+  /** Keystone's contractual deliverable named by the heading (« D-021 »), kept as given at the transfer; never a Codex number. */
+  keystoneDeliverable: text('keystone_deliverable'),
   ...timestamps,
 }, (t) => [
   unique('ce_file_items_unique').on(t.fileId, t.kind, t.code),
@@ -221,6 +223,7 @@ export const ceFileItems = ingenium.table('ce_file_items', {
   check('ce_file_items_deliverable_check', optDoc(t.deliverable)),
   check('ce_file_items_note_check', optBlank(t.note)),
   check('ce_file_items_by_check', notBlank(t.updatedByName)),
+  check('ce_file_items_keystone_deliverable_check', sql`${t.keystoneDeliverable} is null or ${matches(t.keystoneDeliverable, KEYSTONE_DELIVERABLE_FORMAT)}`),
 ]);
 
 // ── Design reviews (ING-15) ───────────────────────────────────────────────────────────────────────────────────────
