@@ -1,7 +1,8 @@
 // Ingenium's publications (docs/spec/05 § 2). Matrix defines and applies the `pub_` views (decision M-18): these are the
 // reference queries given to Matrix (request DI-M3), executed as they are by ./definitions.test.ts. No migration creates a
 // `pub_` view. A column is never removed or renamed; a new one goes at the end; an incompatible change is a `_v2`.
-// Delivery 1 publishes the journal; lot 2a adds pub_taches (contract taches-v1) and pub_avancement_ingenierie; lot 2b pub_couverture_pid; pub_articles, pub_structures_articles, pub_nomenclatures, pub_pack_ingenierie,
+// Delivery 1 publishes the journal; lot 2a adds pub_taches (contract taches-v1) and pub_avancement_ingenierie; lot 2b pub_couverture_pid;
+// lot 2c pub_plans; delivery 3 pub_articles, pub_structures_articles and pub_nomenclatures; pub_pack_ingenierie,
 // pub_plans, pub_avancement_ingenierie and pub_taches come with the registers (deliveries 2 to 4), keeping Keystone's
 // contracts column for column.
 import { PG_FORMATS } from '@/domain/vocab';
@@ -103,8 +104,8 @@ export const COUVERTURE_PID_COLUMNS = [
 
 /**
  * ingenium.pub_couverture_pid — the P&ID coverage of each sheet (counts only, the share is the reader's): tags, tags of the
- * engineering's scope (group engineering and overlay), and among them those mapped to a part validated in the parts read by
- * Ingenium; the state of the sheet and the day of its release for construction. Published only once Ingenium holds the P&ID
+ * engineering's scope (group engineering and overlay), and among them those mapped to a part validated in the technical reference
+ * (`parts`, delivery 3: Keystone's mirror until the parts' switch-over, Ingenium's afterwards); the state of the sheet and the day of its release for construction. Published only once Ingenium holds the P&ID
  * (switch-over): before it, Keystone is the source. A project confidential in Keystone is never published (ING-29).
  */
 export const PUB_COUVERTURE_PID = `SELECT s.project_code AS projet_code,
@@ -113,7 +114,7 @@ export const PUB_COUVERTURE_PID = `SELECT s.project_code AS projet_code,
        s.status       AS etat,
        (SELECT count(*) FROM ingenium.pid_tags g WHERE g.sheet_id = s.id)::int AS reperes,
        (SELECT count(*) FROM ingenium.pid_tags g WHERE g.sheet_id = s.id AND g.scope <> 'client')::int AS reperes_perimetre,
-       (SELECT count(*) FROM ingenium.pid_tags g JOIN ingenium.part_mirror a ON a.ref = g.part_ref AND a.status = 'validated'
+       (SELECT count(*) FROM ingenium.pid_tags g JOIN ingenium.parts a ON a.ref = g.part_ref AND a.status = 'validated'
          WHERE g.sheet_id = s.id AND g.scope <> 'client')::int AS reperes_rattaches,
        (SELECT v.done_on FROM ingenium.pid_validation_steps v WHERE v.sheet_id = s.id AND v.kind = 'release' AND v.state = 'done') AS bon_pour_construction_le,
        greatest(s.updated_at, (SELECT max(g.updated_at) FROM ingenium.pid_tags g WHERE g.sheet_id = s.id)) AS maj_le
@@ -145,7 +146,79 @@ FROM ingenium.drawings d
 WHERE EXISTS (SELECT 1 FROM ingenium.object_switchovers o WHERE o.object = 'drawings')
   AND NOT EXISTS (SELECT 1 FROM ingenium.project_mirror p WHERE p.confidential AND p.code = d.project_code)`;
 
+/** Columns of keystone.pub_articles (contract D12 v1), in order: ingenium.pub_articles starts with them (docs/spec/05 § 2). */
+export const D12_ARTICLES_COLUMNS = ['ref', 'name', 'revision', 'status', 'part_type', 'make_buy'] as const;
+/** Every column of ingenium.pub_articles v1, in order (Keystone's, then Ingenium's at the end). */
+export const ARTICLES_COLUMNS = [...D12_ARTICLES_COLUMNS, 'hs_code', 'export_restriction', 'unit', 'wear_spare', 'lead_weeks', 'maj_le'] as const;
+
+/**
+ * ingenium.pub_articles — the technical reference (delivery 3), exactly the columns of keystone.pub_articles in the same order and
+ * with Keystone's codes (status, part_type, make_buy), then the technical columns Keystone's readers need (customs code, export
+ * restriction, unit, wear or spare, lead time) and `maj_le`. Never a price, a manufacturer or a stock (Keystone keeps them, joined
+ * by the reference). Published only once Ingenium holds the parts (switch-over): before it, Keystone is the source.
+ */
+export const PUB_ARTICLES = `SELECT p.ref,
+       p.name,
+       p.revision,
+       p.status,
+       p.part_type,
+       p.make_buy,
+       p.hs_code,
+       p.export_restriction,
+       p.unit,
+       p.wear_spare,
+       p.lead_weeks,
+       p.updated_at AS maj_le
+FROM ingenium.parts p
+WHERE EXISTS (SELECT 1 FROM ingenium.object_switchovers o WHERE o.object = 'parts')`;
+
+/** Columns of ingenium.pub_structures_articles v1, in order (read by Keystone and Modulus). */
+export const STRUCTURES_COLUMNS = ['parent', 'enfant', 'quantite', 'position', 'maj_le'] as const;
+
+/** ingenium.pub_structures_articles — the structures of the assemblies (parent, component, quantity, position), once the parts are held. */
+export const PUB_STRUCTURES_ARTICLES = `SELECT l.parent_ref AS parent,
+       l.child_ref  AS enfant,
+       l.quantity   AS quantite,
+       l.position   AS position,
+       l.updated_at AS maj_le
+FROM ingenium.assembly_links l
+WHERE EXISTS (SELECT 1 FROM ingenium.object_switchovers o WHERE o.object = 'parts')`;
+
+/** Columns of keystone.pub_nomenclatures (contract D12 v1), in order: ingenium.pub_nomenclatures starts with them. */
+export const D12_NOMENCLATURES_COLUMNS = ['project_code', 'stage', 'part_ref', 'quantity'] as const;
+/** Every column of ingenium.pub_nomenclatures v1, in order. */
+export const NOMENCLATURES_COLUMNS = [...D12_NOMENCLATURES_COLUMNS, 'equipment_ref', 'scope', 'revision', 'maj_le'] as const;
+
+/**
+ * ingenium.pub_nomenclatures — the engineering BOM (delivery 3), the columns of keystone.pub_nomenclatures in the same order
+ * (project code, Keystone's stage code, part, quantity for the whole project), then the equipment (R-185; null = common to the
+ * project), the scope (engineering, overlay, client), the revision and `maj_le`. One row per project, equipment, part, scope and
+ * revision: the current revision of each equipment's BOM — the working one, else the last released — with the quantity per unit
+ * multiplied by the equipment's quantity. Published only once Ingenium holds the BOMs; never a confidential project (ING-29).
+ */
+export const PUB_NOMENCLATURES = `WITH cur AS (
+  SELECT DISTINCT ON (r.project_code, coalesce(r.equipment_ref, '')) r.*
+  FROM ingenium.bom_revisions r
+  WHERE r.state IN ('working', 'released')
+  ORDER BY r.project_code, coalesce(r.equipment_ref, ''), (r.state = 'working') DESC, r.created_at DESC
+)
+SELECT c.project_code,
+       p.stage,
+       l.part_ref,
+       sum(l.quantity * coalesce(e.quantity, 1)) AS quantity,
+       c.equipment_ref,
+       l.scope,
+       c.revision,
+       max(greatest(l.updated_at, c.updated_at)) AS maj_le
+FROM cur c
+JOIN ingenium.bom_lines l ON l.revision_id = c.id
+JOIN ingenium.project_mirror p ON p.code = c.project_code
+LEFT JOIN ingenium.equipment_mirror e ON e.project_code = c.project_code AND e.ref = c.equipment_ref
+WHERE EXISTS (SELECT 1 FROM ingenium.object_switchovers o WHERE o.object = 'bom')
+  AND NOT p.confidential
+GROUP BY c.project_code, p.stage, l.part_ref, c.equipment_ref, l.scope, c.revision`;
+
 export const PUBLICATIONS = {
   pub_journal: PUB_JOURNAL, pub_taches: PUB_TACHES, pub_avancement_ingenierie: PUB_AVANCEMENT_INGENIERIE, pub_couverture_pid: PUB_COUVERTURE_PID,
-  pub_plans: PUB_PLANS,
+  pub_plans: PUB_PLANS, pub_articles: PUB_ARTICLES, pub_structures_articles: PUB_STRUCTURES_ARTICLES, pub_nomenclatures: PUB_NOMENCLATURES,
 } as const;

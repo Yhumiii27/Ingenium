@@ -9,8 +9,9 @@ import register from './register.json';
 import pid from './pid.json';
 import imports from './imports.json';
 import drawings from './drawings.json';
+import reference from './reference.json';
 
-const FILES: Record<string, Record<string, string>> = { auth, shell, ingenium, register, pid, imports, drawings };
+const FILES: Record<string, Record<string, string>> = { auth, shell, ingenium, register, pid, imports, drawings, reference };
 
 export const FR_FILES = FILES;
 /** The charter's French entries that differ from their English (a word that reads the same is left to the identity). */

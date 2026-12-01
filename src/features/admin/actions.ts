@@ -78,6 +78,36 @@ async function transfer(apply: boolean, object: 'register' | 'pid' | 'drawings' 
   return r.ok ? { ok: true } : { ok: false, error: r.error ?? 'Transfer refused' };
 }
 
+/** Transfer of the parts or of the BOMs (delivery 3): a dry run, or applied once (the BOMs once the parts are held). */
+async function transferReference(apply: boolean, object: 'parts' | 'bom'): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (!can(viewer.roles, 'administration')) return { ok: false, error: FORBIDDEN };
+  const { transferParts } = await import('@/server/integrations/keystone/parts');
+  const { transferBom } = await import('@/server/integrations/keystone/bom');
+  const db = await getDb();
+  const opts = { mode: getConfig().connectors.keystone, apply, actor: { userId: viewer.userId, name: viewer.name, role: viewer.role } };
+  const r = object === 'parts' ? await transferParts(db, opts) : await transferBom(db, opts);
+  if (r.ok && apply) await db.transaction((tx) => rebuildPublishedTasks(tx));
+  revalidatePath('/', 'layout');
+  return r.ok ? { ok: true } : { ok: false, error: r.error ?? 'Transfer refused' };
+}
+
+export async function dryRunPartsTransferAction(): Promise<ActionResult> {
+  return transferReference(false, 'parts');
+}
+
+export async function applyPartsTransferAction(): Promise<ActionResult> {
+  return transferReference(true, 'parts');
+}
+
+export async function dryRunBomTransferAction(): Promise<ActionResult> {
+  return transferReference(false, 'bom');
+}
+
+export async function applyBomTransferAction(): Promise<ActionResult> {
+  return transferReference(true, 'bom');
+}
+
 export async function dryRunRegisterTransferAction(): Promise<ActionResult> {
   return transfer(false);
 }

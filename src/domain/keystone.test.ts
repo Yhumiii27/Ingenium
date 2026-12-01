@@ -4,8 +4,8 @@ import { projectLabel } from './vocab';
 
 describe('Keystone rows in the mirror', () => {
   it('a project keeps Keystone’s code and the design offices’ number (ING-22)', () => {
-    const p = projectFromKeystone({ code: 'HLT-026', numero: '#026', nom: 'Harbor Line', client: 'Port', phase: 'Études', imputable: true });
-    expect(p).toEqual({ code: 'HLT-026', designOfficeNumber: '#026', name: 'Harbor Line', client: 'Port', phase: 'Études', open: true, confidential: false });
+    const p = projectFromKeystone({ code: 'HLT-026', numero: '#026', nom: 'Harbor Line', client: 'Port', phase: 'Études', phase_code: 'etudes', imputable: true });
+    expect(p).toEqual({ code: 'HLT-026', designOfficeNumber: '#026', name: 'Harbor Line', client: 'Port', phase: 'Études', open: true, confidential: false, stage: 'etudes' });
     expect(projectLabel(p!)).toBe('#026 · HLT-026');
     expect(projectFromKeystone({ code: 'HLT-026', numero: '26', nom: 'X', imputable: false })).toMatchObject({ designOfficeNumber: null, open: false });
     expect(projectLabel({ code: 'HLT-026', designOfficeNumber: null })).toBe('HLT-026');

@@ -84,7 +84,7 @@ export function MapTagButton({ t, project, id, version, tag, part, equipment, pa
     <Folded summary={part ? 'Change the part' : 'Map to a part'} variant="ghost" title={`${t('Map to a part')} · ${tag}`}>
       <ActionForm action={mapTagAction} submit="Record" done="Mapping recorded">
         <Hidden name="project" value={project} /><Hidden name="id" value={id} /><Hidden name="version" value={String(version)} />
-        <Field label={t('Part reference')} hint={t('Read in Keystone’s parts until the technical reference comes to Ingenium (delivery 3); empty = not mapped')}>
+        <Field label={t('Part reference')} hint={t('A part of the technical reference; empty = not mapped')}>
           <Input name="part" defaultValue={part ?? ''} list={list} maxLength={40} />
           <datalist id={list}>{parts.map((p) => <option key={p.ref} value={p.ref}>{p.name}</option>)}</datalist>
         </Field>

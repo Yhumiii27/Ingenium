@@ -8,3 +8,5 @@ export * from './pid';
 export * from './codex';
 export * from './imports';
 export * from './drawings';
+export * from './parts';
+export * from './bom';

@@ -11,7 +11,7 @@ import { PART_STATUSES, isPartRef, type PartStatus } from '@/domain/pid';
 import { planPidTransfer, type PidPlan, type PidRecords } from '@/domain/transfer';
 import type { ConnectorMode } from '@/domain/vocab';
 import { writeAudit } from '@/server/db/helpers';
-import { objectSwitchovers, partMirror, pidSheets, pidTags, pidValidationSteps, projectMirror, transferRuns } from '@/server/db/schema';
+import { objectSwitchovers, partMirror, parts, pidSheets, pidTags, pidValidationSteps, projectMirror, transferRuns } from '@/server/db/schema';
 import type { DB, Tx } from '@/server/db/types';
 import { log } from '@/server/log';
 import { KEYSTONE_DEMO_PARTS, simulatedKeystonePid } from './pid-demo';
@@ -177,9 +177,12 @@ export async function refreshPartsSafe(db: DB, mode: Exclude<ConnectorMode, 'off
   }
 }
 
-/** Every part of the mirror, by reference. */
+/**
+ * Every part of the technical reference, by reference (delivery 3: the table `parts`, Keystone's mirror until the parts'
+ * switch-over, Ingenium's afterwards — the P&ID maps its tags to them).
+ */
 export async function partsByRef(q: Q) {
-  const rows = await q.select().from(partMirror);
+  const rows = await q.select().from(parts);
   return new Map(rows.map((p) => [p.ref, { ref: p.ref, name: p.name, revision: p.revision, status: p.status as PartStatus }]));
 }
 
