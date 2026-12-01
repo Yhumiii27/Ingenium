@@ -42,10 +42,14 @@ async function planOf(q: Q, rows: Record<string, unknown>[]): Promise<RegisterPl
   return planRegisterTransfer(rows, projects, rules, await projectEquipments(q));
 }
 
-/** Replaces the mirror rows of the register with `records` (in the caller's transaction). `importedAt`: the applied transfer. */
-export async function writeRegisterMirror(tx: Tx, records: RegisterRecords, source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null): Promise<void> {
-  for (const t of [registerChecks, registerOutputs, registerInputs, registerChanges] as const) await tx.delete(t).where(inArray(t.source, [...MIRRORED]));
-  await tx.delete(registerDeliverables).where(inArray(registerDeliverables.source, [...MIRRORED]));
+/**
+ * `replace` false (the demonstration top-up, IN-S09): only inserts `records`, never deletes or changes a row.
+ * Replaces the mirror rows of the register with `records` (in the caller's transaction). `importedAt`: the applied transfer. */
+export async function writeRegisterMirror(tx: Tx, records: RegisterRecords, source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null, opts: { replace?: boolean } = {}): Promise<void> {
+  if (opts.replace !== false) {
+    for (const t of [registerChecks, registerOutputs, registerInputs, registerChanges] as const) await tx.delete(t).where(inArray(t.source, [...MIRRORED]));
+    await tx.delete(registerDeliverables).where(inArray(registerDeliverables.source, [...MIRRORED]));
+  }
   let pos = (await tx.select({ n: sql<number>`coalesce(max(${consistencyRules.position}), 0)::int` }).from(consistencyRules))[0].n;
   for (const r of records.rules) await tx.insert(consistencyRules).values({ code: r.code, label: r.label, position: ++pos }).onConflictDoNothing();
   const common = { source, keystoneId: null as string | null, importedAt, createdAt: at, updatedAt: at };

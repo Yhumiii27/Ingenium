@@ -2,8 +2,8 @@
 // keystone.pub_reprise_pid asked in DI-K2 (`nature` feuille | repere | etape, `projet_code`, `keystone_id`, `donnees`) and like
 // keystone.pub_articles (ref, name, revision, status, part_type, make_buy). Built on Keystone's own demonstration P&ID of
 // HLT-026 (sheet PID-HLT-026 rev C under review while the register holds rev D: the revision gap, R-109; 24 tags, 5 steps), the
-// chilled-water loop of NDC-031 and a few tags of the confidential R&D project RDP-072. Entirely fictitious; the people are the
-// demonstration people of Ingenium (demo.example). Dates are counted back from the business day. Never served on the shared server.
+// chilled-water loop of NDC-031 and a few tags of the confidential R&D project FTU-052. Entirely fictitious; the people are the
+// people of Keystone's demonstration teams (IN-S07). Dates are counted back from the business day. Never served on the shared server.
 import { addDays } from '@norma/charte/ds/task-rules';
 import { FICTITIOUS_PARTS } from '@/server/db/seed/fictitious/company';
 
@@ -43,18 +43,18 @@ export function simulatedKeystonePid(today: string): Row[] {
   const row = (nature: string, projet_code: string, donnees: Record<string, unknown>): Row => ({ nature, projet_code, keystone_id: `ks-pid-${++k}`, donnees });
   const H = 'HLT-026';
   const out: Row[] = [
-    row('feuille', H, { numero: 'PID-HLT-026', titre: 'P&ID — transfert matière première et levage', revision: 'C', date: d(79), folios: 4, auteur: 'Claire Renaud', verificateur: 'Marc Lenoir', etat: 'Under review' }),
+    row('feuille', H, { numero: 'PID-HLT-026', titre: 'P&ID — transfert matière première et levage', revision: 'C', date: d(79), folios: 4, auteur: 'Léa Marchand', verificateur: 'Antoine Girard', etat: 'Under review' }),
     ...HLT_TAGS.map(([repere, description, type, perimetre, article, note, activite, automate, retour_etat, role], i) =>
       row('repere', H, {
         feuille: 'PID-HLT-026', repere, description, type, perimetre, article, note, activite, automate, retour_etat, role, folio: 1 + (i % 4),
-        ...(article ? { rattache_par: 'Marc Lenoir', rattache_le: `${d(70)}T09:00:00Z` } : {}),
+        ...(article ? { rattache_par: 'Antoine Girard', rattache_le: `${d(70)}T09:00:00Z` } : {}),
       })),
     ...([
-      ['extracted', 'done', d(79), 'Claire Renaud'], ['mapping', 'doing', null, 'Marc Lenoir'], ['overlay', 'todo', null, 'Marc Lenoir · Anne Duval'],
-      ['review', 'todo', null, 'Qualité · Ingénierie'], ['release', 'todo', null, 'Marc Lenoir'],
+      ['extracted', 'done', d(79), 'Léa Marchand'], ['mapping', 'doing', null, 'Antoine Girard'], ['overlay', 'todo', null, 'Antoine Girard · Romain Aubert'],
+      ['review', 'todo', null, 'Qualité · Ingénierie'], ['release', 'todo', null, 'Antoine Girard'],
     ] as const).map(([etape, etat, date, qui]) => row('etape', H, { feuille: 'PID-HLT-026', etape, etat, date, qui })),
     // NDC-031: the chilled-water loop of the IT rooms (sheet released for review, tags mapped to parts in progress).
-    row('feuille', 'NDC-031', { numero: 'PID-NDC-031', titre: 'P&ID — boucle d’eau glacée des salles IT', revision: 'B', date: d(21), folios: 2, auteur: 'Claire Renaud', verificateur: 'Marc Lenoir', etat: 'Under review' }),
+    row('feuille', 'NDC-031', { numero: 'PID-NDC-031', titre: 'P&ID — boucle d’eau glacée des salles IT', revision: 'B', date: d(21), folios: 2, auteur: 'Léa Marchand', verificateur: 'Antoine Girard', etat: 'Under review' }),
     ...([
       ['P-401', 'Pompe d’eau glacée — boucle A', 'Equipment', 'Keystone', 'CR-MOT-15K', 'P', 'Variateur · état marche', 'actuator', 1],
       ['P-402', 'Pompe d’eau glacée — boucle B (secours)', 'Equipment', 'Keystone', 'CR-MOT-15K', 'P', 'Variateur · état marche', 'actuator', 1],
@@ -68,21 +68,21 @@ export function simulatedKeystonePid(today: string): Row[] {
     ] as const).map(([repere, description, type, perimetre, article, automate, retour_etat, role, folio]) =>
       row('repere', 'NDC-031', {
         feuille: 'PID-NDC-031', repere, description, type, perimetre, article, automate, retour_etat, role, folio,
-        ...(article ? { rattache_par: 'Marc Lenoir', rattache_le: `${d(15)}T09:00:00Z` } : {}),
+        ...(article ? { rattache_par: 'Antoine Girard', rattache_le: `${d(15)}T09:00:00Z` } : {}),
       })),
     ...([
-      ['extracted', 'done', d(21), 'Claire Renaud'], ['mapping', 'done', d(15), 'Marc Lenoir'], ['overlay', 'doing', null, 'Marc Lenoir'],
-      ['review', 'todo', null, 'Qualité · Ingénierie'], ['release', 'todo', null, 'Marc Lenoir'],
+      ['extracted', 'done', d(21), 'Léa Marchand'], ['mapping', 'done', d(15), 'Antoine Girard'], ['overlay', 'doing', null, 'Antoine Girard'],
+      ['review', 'todo', null, 'Qualité · Ingénierie'], ['release', 'todo', null, 'Antoine Girard'],
     ] as const).map(([etape, etat, date, qui]) => row('etape', 'NDC-031', { feuille: 'PID-NDC-031', etape, etat, date, qui })),
     // The confidential R&D project (ING-29): seen by its team only.
-    row('feuille', 'RDP-072', { numero: 'PID-RDP-072', titre: 'P&ID — banc d’essai du séparateur', revision: 'A', date: d(30), folios: 1, auteur: 'Claire Renaud', etat: 'wip' }),
+    row('feuille', 'FTU-052', { numero: 'PID-FTU-052', titre: 'P&ID — banc d’essai climatique des boîtiers télématiques', revision: 'A', date: d(30), folios: 1, auteur: 'Antoine Girard', etat: 'wip' }),
     ...([
-      ['PT-001', 'Pressure transmitter — separator inlet', 'Instrument', 'Keystone', '', 'P', 'sensor'],
+      ['PT-001', 'Temperature transmitter — climatic chamber', 'Instrument', 'Keystone', '', 'P', 'sensor'],
       ['FV-002', 'Control valve — gas outlet', 'Instrument', 'Keystone', '', 'P', 'actuator'],
-      ['V-001', 'Test separator vessel', 'Equipment', 'Keystone', '', '', 'passive'],
+      ['V-001', 'Climatic test chamber', 'Equipment', 'Keystone', '', '', 'passive'],
     ] as const).map(([repere, description, type, perimetre, article, automate, role]) =>
-      row('repere', 'RDP-072', { feuille: 'PID-RDP-072', repere, description, type, perimetre, article, automate, role, folio: 1 })),
-    row('etape', 'RDP-072', { feuille: 'PID-RDP-072', etape: 'extracted', etat: 'doing', qui: 'Claire Renaud' }),
+      row('repere', 'FTU-052', { feuille: 'PID-FTU-052', repere, description, type, perimetre, article, automate, role, folio: 1 })),
+    row('etape', 'FTU-052', { feuille: 'PID-FTU-052', etape: 'extracted', etat: 'doing', qui: 'Antoine Girard' }),
   ];
   return out;
 }

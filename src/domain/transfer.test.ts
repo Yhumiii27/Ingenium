@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { simulatedKeystoneRegister } from '@/server/integrations/keystone/register-demo';
 import { planRegisterTransfer } from './transfer';
 
-const projects = new Set(['HLT-026', 'NDC-031', 'RDP-072']);
+const projects = new Set(['HLT-026', 'NDC-031', 'FTU-052']);
 
 describe('transfer of the engineering register from Keystone', () => {
   it('the demonstration register is kept whole (Keystone’s short codes mapped)', () => {
@@ -11,7 +11,7 @@ describe('transfer of the engineering register from Keystone', () => {
     expect(p.counts).toMatchObject({ rules: 6, deliverables: 23, inputs: 20, checks: 14, outputs: 8, changes: 6, refused: 0 });
     expect(p.records.deliverables.find((d) => d.number === 'BOM-MEC-026')).toMatchObject({ discipline: 'mechanical', status: 'frozen', recipients: ['purchasing'] });
     expect(p.records.inputs.find((i) => i.documentNumber === 'BOD-CLI-026')).toMatchObject({ externalParty: 'client', externalTitle: 'Basis of design du client' });
-    expect(p.records.checks.find((c) => c.number === 'C-10')).toMatchObject({ status: 'resolved', closedByName: 'Marc Lenoir' });
+    expect(p.records.checks.find((c) => c.number === 'C-10')).toMatchObject({ status: 'resolved', closedByName: 'Antoine Girard' });
   });
   it('a gap is a motivated refusal, never an overwrite', () => {
     const p = planRegisterTransfer([
@@ -33,11 +33,11 @@ describe('transfer of the P&ID (lot 2b)', () => {
     const { planPidTransfer } = await import('./transfer');
     const rows = [
       { nature: 'repere', projet_code: 'HLT-026', keystone_id: '2', donnees: { feuille: 'PID-HLT-026', repere: 'LT-101', description: 'Level', type: 'Instrument', perimetre: 'Overlay', article: 'EL-PLC-S7', role: 'sensor', automate: 'P', folio: 1 } },
-      { nature: 'feuille', projet_code: 'HLT-026', keystone_id: '1', donnees: { numero: 'PID-HLT-026', revision: 'C', date: '2026-09-12', folios: 4, auteur: 'Claire Renaud', etat: 'Under review' } },
+      { nature: 'feuille', projet_code: 'HLT-026', keystone_id: '1', donnees: { numero: 'PID-HLT-026', revision: 'C', date: '2026-09-12', folios: 4, auteur: 'Léa Marchand', etat: 'Under review' } },
       { nature: 'repere', projet_code: 'HLT-026', keystone_id: '3', donnees: { feuille: 'PID-HLT-026', repere: 'SIS-001', description: 'Safety PLC', type: 'Equipment', perimetre: 'Keystone', role: 'ctrl' } },
       { nature: 'repere', projet_code: 'HLT-026', keystone_id: '4', donnees: { feuille: 'PID-XXX-000', repere: 'PT-1', description: 'x', type: 'Instrument', perimetre: 'Client', role: 'sensor' } },
       { nature: 'repere', projet_code: 'HLT-026', keystone_id: '5', donnees: { feuille: 'PID-HLT-026', repere: 'PT-2', description: 'x', type: 'Instrument', perimetre: 'Mars', role: 'sensor' } },
-      { nature: 'etape', projet_code: 'HLT-026', keystone_id: '6', donnees: { feuille: 'PID-HLT-026', position: 0, etat: 'done', date: '2026-09-12', qui: 'Claire Renaud' } },
+      { nature: 'etape', projet_code: 'HLT-026', keystone_id: '6', donnees: { feuille: 'PID-HLT-026', position: 0, etat: 'done', date: '2026-09-12', qui: 'Léa Marchand' } },
       { nature: 'etape', projet_code: 'HLT-026', keystone_id: '7', donnees: { feuille: 'PID-HLT-026', etape: 'mapping', etat: 'doing' } },
       { nature: 'feuille', projet_code: 'ZZZ-999', keystone_id: '8', donnees: { numero: 'PID-ZZZ-999', revision: 'A', date: '2026-09-12', auteur: 'x', etat: 'wip' } },
     ];

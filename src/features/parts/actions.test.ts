@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RoleKey } from '@/config/roles';
 import { assemblyLinks, bomLines, bomRevisions, ecrRequests, partRevisions, parts, publishedTasks, transferRuns, users } from '@/server/db/schema';
 import type { Viewer } from '@/server/viewer';
+import { onKeystoneTeams } from '@/test/team';
 import { testDatabase, type TestDatabase } from '@/test/db';
 
 const state: { viewer: Viewer | null } = { viewer: null };
@@ -29,36 +30,37 @@ const form = (o: Record<string, string>) => {
 const part = async (ref: string) => (await t.db.select().from(parts).where(eq(parts.ref, ref)))[0];
 const data = { name: 'Bride de fixation du capteur', type: 'mechanical', makeBuy: 'purchased', unit: 'pc' };
 
-beforeAll(async () => { t = await testDatabase(); });
+beforeAll(async () => { t = await testDatabase(); await onKeystoneTeams(t.db); });
 afterAll(() => t.close());
 
 describe('technical reference', () => {
   it('a designer creates a part with the next number of the numbering file; a reader cannot', async () => {
-    await as('anne.duval@demo.example', 'reader');
+    await as('romain.aubert@atrium.example', 'reader');
     expect(await createPartAction(null, form({ ...data, family: 'mecanique', revision: 'A' }))).toEqual({ ok: false, error: 'You do not have the right to do this' });
-    await as('julien.faure@demo.example', 'designer');
+    await as('julien.wagner@atrium.example', 'designer');
     // The seed created ART-100321 from the fictitious file; the next one follows it.
     expect(await createPartAction(null, form({ ...data, family: 'mecanique', revision: 'A' }))).toEqual({ ok: true });
-    expect(await part('ART-100322')).toMatchObject({ status: 'not_validated', family: 'mecanique', source: 'ingenium', createdByEmail: 'julien.faure@demo.example' });
+    expect(await part('ART-100322')).toMatchObject({ status: 'not_validated', family: 'mecanique', source: 'ingenium', createdByEmail: 'julien.wagner@atrium.example' });
     expect(await createPartAction(null, form({ ...data, family: 'inconnue', revision: 'A' }))).toEqual({ ok: false, error: 'Unknown numbering family' });
     // The part has data missing: a task « part to complete » for its creator, no approval yet.
     const tasks = await t.db.select().from(publishedTasks).where(eq(publishedTasks.objectRef, 'ART-100322'));
-    expect(tasks.map((x) => [x.type, x.recipientEmail])).toEqual([['part_to_complete', 'julien.faure@demo.example']]);
+    expect(tasks.map((x) => [x.type, x.recipientEmail])).toEqual([['part_to_complete', 'julien.wagner@atrium.example']]);
   });
   it('the engineering lead validates only a complete part; then it changes through a new revision', async () => {
-    await as('marc.lenoir@demo.example', 'engineering_lead');
+    await as('antoine.girard@atrium.example', 'engineering_lead');
     const p = await part('ART-100322');
     expect(await movePartAction(null, form({ part: p.ref, version: String(p.rowVersion), move: 'validate' }))).toEqual({ ok: false, error: 'The part cannot be validated yet: complete its data first' });
-    await as('julien.faure@demo.example', 'designer');
+    await as('julien.wagner@atrium.example', 'designer');
     expect(await movePartAction(null, form({ part: p.ref, version: String(p.rowVersion), move: 'validate' }))).toEqual({ ok: false, error: 'You do not have the right to do this' });
     expect(await editPartAction(null, form({ ...data, part: p.ref, version: String(p.rowVersion), hs: '7326.90', exportReviewed: 'on', manufacturer: 'Brides Morel (fictif)', manufacturerRef: 'BM-12', lead: '3' }))).toEqual({ ok: true });
     expect(await editPartAction(null, form({ ...data, part: p.ref, version: String(p.rowVersion), hs: '7326.90' }))).toEqual({ ok: false, error: 'Someone changed this record in the meantime: reload the page' });
-    // Complete now: an approval of the engineering leads of the teams.
+    // Complete now: an approval of the engineering leads of the teams — Keystone's « référents » of its projects (Antoine Girard, and
+    // Gabriel Comte, referent of HLT-026 in Keystone's demonstration: DI-K7 asks Keystone to tell an engineering referent apart).
     const appr = await t.db.select().from(publishedTasks).where(and(eq(publishedTasks.objectRef, 'ART-100322'), eq(publishedTasks.type, 'part_to_validate')));
-    expect(appr.map((x) => x.recipientEmail)).toEqual(['marc.lenoir@demo.example']);
-    await as('marc.lenoir@demo.example', 'engineering_lead');
+    expect(appr.map((x) => x.recipientEmail).sort()).toEqual(['antoine.girard@atrium.example', 'gabriel.comte@atrium.example']);
+    await as('antoine.girard@atrium.example', 'engineering_lead');
     expect(await movePartAction(null, form({ part: p.ref, version: '2', move: 'validate' }))).toEqual({ ok: true });
-    expect(await part(p.ref)).toMatchObject({ status: 'validated', validatedByName: 'Marc Lenoir' });
+    expect(await part(p.ref)).toMatchObject({ status: 'validated', validatedByName: 'Antoine Girard' });
     expect(await t.db.select().from(publishedTasks).where(eq(publishedTasks.objectRef, 'ART-100322'))).toEqual([]);
     expect(await editPartAction(null, form({ ...data, part: p.ref, version: '3' }))).toEqual({ ok: false, error: 'A validated part changes through a new revision' });
     expect(await movePartAction(null, form({ part: p.ref, version: '3', move: 'obsolete' }))).toEqual({ ok: false, error: 'Give the number of the ECO released in Vigie (ECO-2026-014)' });
@@ -75,7 +77,7 @@ describe('technical reference', () => {
     await expect(t.handle.pool.query(`update ingenium.parts set ref = 'ART-100999' where ref = '${p.ref}'`)).rejects.toThrow(/never changes/);
   });
   it('structures never cycle; a validated assembly is frozen; equivalents', async () => {
-    await as('julien.faure@demo.example', 'designer');
+    await as('julien.wagner@atrium.example', 'designer');
     expect(await addChildAction(null, form({ part: 'ART-100302', child: 'ART-100231', quantity: '1' }))).toEqual({ ok: false, error: 'A validated part changes through a new revision' });
     expect(await addChildAction(null, form({ part: 'ART-100321', child: 'ART-100231', quantity: '2' }))).toEqual({ ok: true });
     expect(await addChildAction(null, form({ part: 'ART-100321', child: 'ART-100321', quantity: '1' }))).toEqual({ ok: false, error: 'A part cannot be its own equivalent nor its own component' });
@@ -86,10 +88,10 @@ describe('technical reference', () => {
     expect(await addEquivalentAction(null, form({ part: 'ART-100304', equivalent: 'ART-100231', kind: 'equivalent' }))).toEqual({ ok: false, error: 'This link already exists' });
   });
   it('a change request goes to Vigie (simulated: a number, nothing sent)', async () => {
-    await as('julien.faure@demo.example', 'designer');
+    await as('julien.wagner@atrium.example', 'designer');
     expect(await requestChangeAction(null, form({ part: 'ART-100230', reason: 'Renfort du châssis sous le moteur' }))).toEqual({ ok: true });
     const [r] = await t.db.select().from(ecrRequests).where(eq(ecrRequests.partRef, 'ART-100230'));
-    expect(r).toMatchObject({ state: 'simulated', requestedByName: 'Julien Faure' });
+    expect(r).toMatchObject({ state: 'simulated', requestedByName: 'Julien Wagner' });
     expect(r.ecrNumber).toMatch(/^ECR-[0-9]{4}-9[0-9]{2}$/);
     await expect(t.handle.pool.query(`update ingenium.ecr_requests set reason = 'x' where id = '${r.id}'`)).rejects.toThrow(/never changes/);
   });
@@ -98,10 +100,10 @@ describe('technical reference', () => {
 describe('engineering BOM', () => {
   const working = async (eq$: string) => (await t.db.select().from(bomRevisions).where(and(eq(bomRevisions.projectCode, 'HLT-026'), eq(bomRevisions.equipmentRef, eq$), eq(bomRevisions.state, 'working'))))[0];
   it('the team edits the working revision; a reader or someone outside the team cannot; a confidential project does not exist', async () => {
-    await as('anne.duval@demo.example', 'reader');
+    await as('romain.aubert@atrium.example', 'reader');
     expect(await addBomLineAction(null, form({ project: 'HLT-026', equipment: 'EQ-01', part: 'ART-100231', quantity: '1', scope: 'engineering' }))).toEqual({ ok: false, error: 'You do not have the right to do this' });
-    await as('julien.faure@demo.example', 'designer');
-    expect(await addBomLineAction(null, form({ project: 'RDP-072', equipment: 'EQ-01', part: 'ART-100231', quantity: '1', scope: 'engineering' }))).toEqual({ ok: false, error: 'Project not found' });
+    await as('julien.wagner@atrium.example', 'designer');
+    expect(await addBomLineAction(null, form({ project: 'FTU-052', equipment: 'EQ-01', part: 'ART-100231', quantity: '1', scope: 'engineering' }))).toEqual({ ok: false, error: 'Project not found' });
     expect(await addBomLineAction(null, form({ project: 'HLT-026', equipment: 'EQ-01', part: 'EL-HMI-10', quantity: '1', scope: 'engineering' }))).toEqual({ ok: false, error: 'An obsolete part is never added to a BOM' });
     expect(await addBomLineAction(null, form({ project: 'HLT-026', equipment: 'EQ-09', part: 'ART-100231', quantity: '1', scope: 'engineering' }))).toEqual({ ok: false, error: 'Unknown equipment of the project' });
     expect(await addBomLineAction(null, form({ project: 'HLT-026', equipment: 'EQ-01', part: 'ART-100231', quantity: '1', scope: 'engineering', parent: 'ART-999999' }))).toEqual({ ok: false, error: 'The parent assembly is not on this BOM' });
@@ -114,13 +116,13 @@ describe('engineering BOM', () => {
     expect(await removeBomLineAction(null, form({ project: 'HLT-026', id: l.id }))).toEqual({ ok: true });
   });
   it('the engineering lead releases: the revision is frozen, also by the database; the next revision copies it', async () => {
-    await as('julien.faure@demo.example', 'designer');
+    await as('julien.wagner@atrium.example', 'designer');
     const w = await working('EQ-01');
     expect(await releaseBomAction(null, form({ project: 'HLT-026', equipment: 'EQ-01', version: String(w.rowVersion) }))).toEqual({ ok: false, error: 'You do not have the right to do this' });
-    await as('marc.lenoir@demo.example', 'engineering_lead');
+    await as('antoine.girard@atrium.example', 'engineering_lead');
     expect(await releaseBomAction(null, form({ project: 'HLT-026', equipment: 'EQ-01', version: String(w.rowVersion) }))).toEqual({ ok: true });
     const [rel] = await t.db.select().from(bomRevisions).where(eq(bomRevisions.id, w.id));
-    expect(rel).toMatchObject({ state: 'released', releasedByName: 'Marc Lenoir' });
+    expect(rel).toMatchObject({ state: 'released', releasedByName: 'Antoine Girard' });
     const [line] = await t.db.select().from(bomLines).where(eq(bomLines.revisionId, w.id)).limit(1);
     expect(await editBomLineAction(null, form({ project: 'HLT-026', id: line.id, version: String(line.rowVersion), quantity: '9', scope: 'engineering' }))).toEqual({ ok: false, error: 'A released revision is frozen' });
     await expect(t.handle.pool.query(`update ingenium.bom_lines set quantity = 9 where id = '${line.id}'`)).rejects.toThrow(/never change/);
@@ -133,7 +135,7 @@ describe('engineering BOM', () => {
     expect((await t.db.select().from(bomLines).where(eq(bomLines.revisionId, b.id))).length).toBe((await t.db.select().from(bomLines).where(eq(bomLines.revisionId, w.id))).length);
   });
   it('an equipment without BOM starts from the BOM sold in Modulus (ING-08)', async () => {
-    await as('julien.faure@demo.example', 'designer');
+    await as('julien.wagner@atrium.example', 'designer');
     // A new equipment of HLT-026 published by Keystone, the same machine as the transfer unit (no sold line left for it).
     await t.handle.pool.query(`insert into ingenium.equipment_mirror (project_code, ref, machine_type_code, quantity, label, position, catalogue_code, source, synced_at) values ('HLT-026', 'EQ-03', 'UPR', 1, 'Seconde unité', 2, 'UPR-40', 'simulation', now())`);
     expect(await seedFromSoldAction(null, form({ project: 'HLT-026', equipment: 'EQ-03' }))).toEqual({ ok: false, error: 'No sold BOM for this equipment' });

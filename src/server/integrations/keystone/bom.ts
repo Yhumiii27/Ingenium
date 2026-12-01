@@ -33,9 +33,10 @@ async function planOf(q: Q, rows: Record<string, unknown>[]): Promise<BomPlan> {
 }
 
 /** Replaces the mirror rows of the BOMs with `lines` (caller's transaction): one working revision A per project and equipment. */
-export async function writeBomMirror(tx: Tx, lines: readonly BomLineRec[], source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null): Promise<void> {
+/** `replace` false (the demonstration top-up, IN-S09): only inserts the records, never deletes or changes a row. */
+export async function writeBomMirror(tx: Tx, lines: readonly BomLineRec[], source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null, opts: { replace?: boolean } = {}): Promise<void> {
   const mirrored = (await tx.select({ id: bomRevisions.id }).from(bomRevisions).where(and(inArray(bomRevisions.source, [...MIRRORED]), isNull(bomRevisions.importedAt)))).map((r) => r.id);
-  if (mirrored.length) {
+  if (mirrored.length && opts.replace !== false) {
     await tx.delete(bomLines).where(inArray(bomLines.revisionId, mirrored));
     await tx.delete(bomRevisions).where(inArray(bomRevisions.id, mirrored));
   }

@@ -37,7 +37,7 @@ describe('transfer runs on Keystone’s published rows', () => {
   it('the drawings switch over with Keystone’s numbers, without a project', async () => {
     const rows = [{
       nature: 'plan', projet_code: null, keystone_id: '7', confidentialite: null,
-      donnees: { numero: 'DWG-MC-0031-2', titre: 'Châssis — feuille 2', article: null, revision: 'C', etat: 'Released', chemin: '/Coffre/MC/DWG-MC-0031-2', depose_par: 'Julien Faure', depose_le: '2026-10-03', eco: null, formats: ['PDF'], pdm_id: null },
+      donnees: { numero: 'DWG-MC-0031-2', titre: 'Châssis — feuille 2', article: null, revision: 'C', etat: 'Released', chemin: '/Coffre/MC/DWG-MC-0031-2', depose_par: 'Julien Wagner', depose_le: '2026-10-03', eco: null, formats: ['PDF'], pdm_id: null },
     }];
     const r = await t.db.transaction((tx) => runDrawingsTransferTx(tx, { rows, source: 'keystone', apply: true, at, actor }));
     expect(r.ok).toBe(true);

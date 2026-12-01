@@ -30,10 +30,11 @@ async function planOf(q: Q, rows: Record<string, unknown>[]): Promise<DrawingsPl
 }
 
 /** Replaces the mirror rows of the drawings with `records` (caller's transaction). `importedAt`: the applied transfer. */
-export async function writeDrawingsMirror(tx: Tx, records: DrawingsRecords, source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null): Promise<void> {
+/** `replace` false (the demonstration top-up, IN-S09): only inserts the records, never deletes or changes a row. */
+export async function writeDrawingsMirror(tx: Tx, records: DrawingsRecords, source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null, opts: { replace?: boolean } = {}): Promise<void> {
   const mirrored = await tx.select({ id: drawings.id }).from(drawings).where(inArray(drawings.source, [...MIRRORED]));
   const ids = mirrored.map((m) => m.id);
-  if (ids.length) {
+  if (ids.length && opts.replace !== false) {
     await tx.delete(drawingRevisions).where(inArray(drawingRevisions.drawingId, ids));
     await tx.delete(drawings).where(inArray(drawings.id, ids));
   }

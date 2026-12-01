@@ -2,13 +2,13 @@
 // transfer view keystone.pub_reprise_registre_ingenierie asked in DI-K2 (`nature`, `projet_code`, `keystone_id`, `donnees`),
 // with Keystone's own short discipline codes (meca, elec, auto, achats). Built on Keystone's demonstration register of HLT-026
 // (12 inputs, 13 deliverables, 6 rules, 10 checks, 6 lists, 4 changes), the register of NDC-031 and a few rows of the
-// confidential R&D project RDP-072. Entirely fictitious; the authors are the demonstration people of Ingenium (demo.example). Dates are counted
+// confidential R&D project FTU-052. Entirely fictitious; the authors are people of Keystone's demonstration teams (IN-S07). Dates are counted
 // back from the business day, so the data set never goes stale. Never served on the shared server.
 import { addDays } from '@norma/charte/ds/task-rules';
 
 type Row = { nature: string; projet_code: string | null; keystone_id: string; donnees: Record<string, unknown> };
 
-const AUTHOR = { process: 'Claire Renaud', meca: 'Julien Faure', elec: 'Inès Barbier', auto: 'Hugo Lemaire' } as const;
+const AUTHOR = { process: 'Léa Marchand', meca: 'Julien Wagner', elec: 'Pauline Noguès', auto: 'Hélène Sauvage' } as const;
 
 export function simulatedKeystoneRegister(today: string): Row[] {
   const d = (n: number) => addDays(today, -n);
@@ -67,7 +67,7 @@ export function simulatedKeystoneRegister(today: string): Row[] {
   ] as const).map(([numero, regle, gravite, titre, detail, discipline, etat]) =>
     row('controle', H, {
       numero, regle, gravite, titre, detail, discipline, etat,
-      ...(etat === 'resolved' ? { note: 'Aligné sur 0–6 m dans SCH-ELE-026 rév. B', ferme_par: 'Marc Lenoir', ferme_le: `${d(59)}T09:00:00Z` } : {}),
+      ...(etat === 'resolved' ? { note: 'Aligné sur 0–6 m dans SCH-ELE-026 rév. B', ferme_par: 'Antoine Girard', ferme_le: `${d(59)}T09:00:00Z` } : {}),
     }));
 
   const outputs: Row[] = [
@@ -87,7 +87,7 @@ export function simulatedKeystoneRegister(today: string): Row[] {
   ] as const).map(([ago, texte, destinataires]) => row('changement', H, { date: d(ago), texte, destinataires: [...destinataires] }));
 
   // NDC-031 (data centre retrofit: the chilled-water loop and the low-voltage switchboard room, one equipment EQ-01), every
-  // discipline at work, and the confidential R&D project RDP-072 (seen by its team only).
+  // discipline at work, and the confidential R&D project FTU-052 (seen by its team only).
   const N = 'NDC-031';
   const others: Row[] = [
     row('livrable', N, { numero: 'PID-NDC-031', discipline: 'process', titre: 'P&ID de la boucle d’eau glacée des salles IT', revision: 'B', etat: 'released', date: d(21), auteur: AUTHOR.process, destinataires: ['meca', 'elec', 'auto', 'client'] }),
@@ -111,11 +111,11 @@ export function simulatedKeystoneRegister(today: string): Row[] {
     row('liste', N, { numero: 'O-02', discipline: 'elec', nom: 'Liste des départs du TGBT', destinataires: ['auto', 'site'], source: 'Schémas · départs et protections', document_source: 'SCH-ELE-031' }),
     row('changement', N, { date: d(18), texte: 'Plan d’implantation rév. B diffusé · pompes déplacées côté est du local', destinataires: ['process', 'elec'] }),
     row('changement', N, { date: d(14), texte: 'Bilan de puissance rév. B · 1 250 kVA après ajout de la seconde boucle', destinataires: ['process'] }),
-    row('livrable', 'RDP-072', { numero: 'FDS-RDP-072', discipline: 'auto', titre: 'Analyse fonctionnelle du banc d’essai', revision: 'A', etat: 'draft', date: d(4), auteur: AUTHOR.auto, destinataires: ['process'] }),
-    row('entree', 'RDP-072', { consommateur: 'process', document: 'SPE-RD-072', revision: '1', confirmee: true, fournisseur: 'client', titre: 'Spécification d’essai du laboratoire R&D' }),
-    row('livrable', 'RDP-072', { numero: 'PID-RDP-072', discipline: 'process', titre: 'P&ID du banc d’essai', revision: 'A', etat: 'frozen', date: d(12), auteur: AUTHOR.process, destinataires: ['auto'] }),
-    row('entree', 'RDP-072', { consommateur: 'auto', document: 'PID-RDP-072', revision: 'A', confirmee: false }),
-    row('controle', 'RDP-072', { numero: 'C-01', regle: 'process-automation', gravite: 'warning', titre: 'Séquence de purge absente de l’analyse fonctionnelle', discipline: 'auto', etat: 'open' }),
+    row('livrable', 'FTU-052', { numero: 'FDS-FTU-052', discipline: 'auto', titre: 'Analyse fonctionnelle du banc d’essai climatique', revision: 'A', etat: 'draft', date: d(4), auteur: 'Antoine Girard', destinataires: ['process'] }),
+    row('entree', 'FTU-052', { consommateur: 'process', document: 'SPE-RD-052', revision: '1', confirmee: true, fournisseur: 'client', titre: 'Spécification d’essai climatique des boîtiers télématiques' }),
+    row('livrable', 'FTU-052', { numero: 'PID-FTU-052', discipline: 'process', titre: 'P&ID du banc d’essai climatique', revision: 'A', etat: 'frozen', date: d(12), auteur: 'Antoine Girard', destinataires: ['auto'] }),
+    row('entree', 'FTU-052', { consommateur: 'auto', document: 'PID-FTU-052', revision: 'A', confirmee: false }),
+    row('controle', 'FTU-052', { numero: 'C-01', regle: 'process-automation', gravite: 'warning', titre: 'Séquence de purge absente de l’analyse fonctionnelle', discipline: 'auto', etat: 'open' }),
   ];
   return [...rules, ...deliverables, ...inputs, ...checks, ...outputs, ...changes, ...others];
 }

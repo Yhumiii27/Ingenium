@@ -37,10 +37,11 @@ async function planOf(q: Q, rows: Record<string, unknown>[]): Promise<PidPlan> {
 }
 
 /** Replaces the mirror rows of the P&ID with `records` (in the caller's transaction). `importedAt`: the applied transfer. */
-export async function writePidMirror(tx: Tx, records: PidRecords, source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null): Promise<void> {
+/** `replace` false (the demonstration top-up, IN-S09): only inserts the records, never deletes or changes a row. */
+export async function writePidMirror(tx: Tx, records: PidRecords, source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null, opts: { replace?: boolean } = {}): Promise<void> {
   const mirrored = await tx.select({ id: pidSheets.id }).from(pidSheets).where(inArray(pidSheets.source, [...MIRRORED]));
   const ids = mirrored.map((m) => m.id);
-  if (ids.length) {
+  if (ids.length && opts.replace !== false) {
     await tx.delete(pidValidationSteps).where(inArray(pidValidationSteps.sheetId, ids));
     await tx.delete(pidTags).where(inArray(pidTags.sheetId, ids));
     await tx.delete(pidSheets).where(inArray(pidSheets.id, ids));

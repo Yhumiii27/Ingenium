@@ -19,6 +19,7 @@
 | DI-K2 | Keystone | requêtes de référence des vues de reprise — **envoyée** (1er décembre 2026, Keystone#97) | 1 | ING-26 |
 | DI-K3 | Keystone | vue durable `pub_equipements_projet` — **envoyée** (1er décembre 2026, Keystone#97) | 1 | R-185 |
 | DI-K5 | Keystone (puis Matrix) | publier l'équipe complète des projets et leur niveau de confidentialité | 1 | ING-29, ING-30 |
+| DI-K7 | Keystone | démonstration : activités d'ingénierie dans les équipes, référent d'ingénierie, équipements de FTU-052 et EWA-051 | 1 | IN-S07 |
 | DI-M2 | Matrix | vues de reprise `keystone.pub_reprise_*` et `pub_equipements_projet` — **envoyée** (1er décembre 2026, Matrix#117) | 1 | DI-K2, DI-K3 |
 | DI-X1 | Codex | client d'API de dépôt, lien de lecture | 2 | — |
 | DI-V1 | Vigie | Ingenium appelant des fonctions d'avancement et de demande | 2 | ING-13 |
@@ -199,6 +200,31 @@
   leurs projets dans « Mes projets ») et **aucun projet n'est confidentiel** dans Ingenium : un projet R&D confidentiel de
   Keystone y serait visible de tous tant qu'il est en cours. À traiter avant de brancher Ingenium sur les vues réelles
   si un projet confidentiel existe.
+- **État** : brouillon, rien n'est envoyé sans le « validé » du propriétaire.
+
+## DI-K7 · Keystone — Une démonstration qui parle d'ingénierie (IN-S07)
+
+- **Dépôt** : `Yhumiii27/Keystone` (jeu de démonstration seulement : aucune vue ni colonne nouvelle).
+- **Contexte** : depuis IN-S07 (1er décembre 2026), la démonstration d'Ingenium est celle de Keystone : mêmes 18 projets, même
+  projet confidentiel FTU-052 (une demande DI-K6 d'un projet confidentiel de démonstration n'est donc pas nécessaire), personas
+  d'Ingenium = personnes de Keystone (même nom, même adresse `@atrium.example`). La discipline d'un membre d'équipe se déduit de
+  l'activité publiée (`disciplineOfActivity`) ; les activités de Keystone étant des corps de métier (« Steel erection »,
+  « Lighting & power distribution »…), Ingenium les reconnaît, mais il manque des ingénieurs par discipline.
+- **Demande** (jeu de démonstration de Keystone) :
+  1. des tâches d'ingénierie nommées par discipline sur HLT-026, NDC-031 et EWA-051 (« Ingénierie process — … »,
+     « Ingénierie électrique — … », « Automatisme — … », « Ingénierie mécanique — … »), affectées à des personnes **avec une
+     adresse** publiée (aujourd'hui seules les personnes qui se connectent à Keystone en ont une) — par exemple Julien Wagner
+     (mécanique), Léa Marchand (process), une personne électricienne et une automaticienne ;
+  2. un moyen de distinguer le référent d'ingénierie d'un projet des autres référents (aujourd'hui Gabriel Comte, référent
+     qualité de HLT-026, et Antoine Girard ont tous deux le rôle `referent` ; Ingenium prend les deux pour responsables
+     d'ingénierie) : par exemple une activité « Responsable ingénierie » ou un rôle `engineering_referent` ;
+  3. Antoine Girard (responsable d'ingénierie de Keystone) dans l'équipe de NDC-031 ;
+  4. un équipement pour FTU-052 (banc d'essai) et pour EWA-051 dans `project_equipments` (lu par `pub_equipements_projet`).
+- **Raison** : en `INGENIUM_KEYSTONE=views`, « Mes projets » et les droits d'écriture par discipline viennent de l'équipe publiée
+  par Keystone ; sans ingénieurs nommés, seuls le responsable d'ingénierie et quelques personnes ont un droit d'écriture, et la
+  discipline process n'a personne sur HLT-026.
+- **Sans elle** : la démonstration reste utilisable (le responsable d'ingénierie écrit dans toutes les disciplines ; le persona
+  ingénieur écrit en mécanique sur HLT-026), mais les écarts du `docs/DELIVERY-4.md` § 8 demeurent.
 - **État** : brouillon, rien n'est envoyé sans le « validé » du propriétaire.
 
 ## DI-M2 · Matrix — Appliquer les vues de reprise

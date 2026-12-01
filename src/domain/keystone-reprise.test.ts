@@ -41,7 +41,7 @@ describe('equipment of a line Keystone gives without one', () => {
     const livrable = (projet_code: string, numero: string) => ({
       nature: 'livrable', projet_code, keystone_id: numero, confidentialite: 'normal',
       donnees: {
-        numero, titre: 'Note de calcul', type: 'CAL', discipline: 'meca', revision: 'B', etat: 'released', date: '2026-10-12', auteur: 'Julien Faure',
+        numero, titre: 'Note de calcul', type: 'CAL', discipline: 'meca', revision: 'B', etat: 'released', date: '2026-10-12', auteur: 'Julien Wagner',
         destinataires: ['elec'], equipement: null,
       },
     });
@@ -59,12 +59,12 @@ describe('equipment of a line Keystone gives without one', () => {
 
   it('P&ID: tags published with `equipement` null and role `ctrl` are kept', () => {
     const rows = [
-      { nature: 'feuille', projet_code: 'NDC-031', keystone_id: '1', confidentialite: 'normal', donnees: { numero: 'PID-NDC-031', titre: 'P&ID', revision: 'B', date: '2026-09-01', folios: 2, auteur: 'Claire Renaud', verificateur: null, etat: 'under_review' } },
+      { nature: 'feuille', projet_code: 'NDC-031', keystone_id: '1', confidentialite: 'normal', donnees: { numero: 'PID-NDC-031', titre: 'P&ID', revision: 'B', date: '2026-09-01', folios: 2, auteur: 'Léa Marchand', verificateur: null, etat: 'under_review' } },
       {
         nature: 'repere', projet_code: 'NDC-031', keystone_id: '2', confidentialite: 'normal',
         donnees: { feuille: 'PID-NDC-031', repere: 'PLC-001', description: 'Automate', type: 'equipment', perimetre: 'keystone', article: null, note: null, activite: null, automate: null, retour_etat: null, role: 'ctrl', folio: 1, equipement: null, rattache_par: null, rattache_le: null, position: 0 },
       },
-      { nature: 'etape', projet_code: 'NDC-031', keystone_id: null, confidentialite: 'normal', donnees: { feuille: 'PID-NDC-031', position: 0, libelle: 'Émission', etat: 'done', date: '2026-09-01', qui: 'Claire Renaud' } },
+      { nature: 'etape', projet_code: 'NDC-031', keystone_id: null, confidentialite: 'normal', donnees: { feuille: 'PID-NDC-031', position: 0, libelle: 'Émission', etat: 'done', date: '2026-09-01', qui: 'Léa Marchand' } },
     ];
     const p = planPidTransfer(rows, projects, equipments);
     expect(p.refusals).toEqual([]);
@@ -77,7 +77,7 @@ describe('equipment of a line Keystone gives without one', () => {
       nature: 'interface', projet_code, keystone_id: numero, confidentialite: 'normal',
       donnees: {
         numero, titre: 'Charges au sol', cote: 'meca', autre_partie: 'Client', donnee_attendue: 'Plan des massifs', date_besoin: '2026-12-15', recue_le: null,
-        etat: 'open', responsable: 'Julien Faure', email_responsable: 'julien.faure@demo.example', equipement: null, livrables: [], position: 0,
+        etat: 'open', responsable: 'Julien Wagner', email_responsable: 'julien.wagner@atrium.example', equipement: null, livrables: [], position: 0,
       },
     });
     const p = planInterfacesTransfer([row('HLT-026', 'IF-01'), row('NDC-031', 'IF-01')], projects, equipments);
@@ -96,7 +96,7 @@ describe('drawings: Keystone’s numbers and drawings without a project', () => 
     const p = planDrawingsTransfer([
       {
         nature: 'plan', projet_code: null, keystone_id: '7', confidentialite: null,
-        donnees: { numero: 'DWG-MC-0031-2', titre: 'Châssis — feuille 2', article: 'ART-100230', revision: 'C', etat: 'released', chemin: '/Coffre/MC/DWG-MC-0031-2.SLDDRW', depose_par: 'Julien Faure', depose_le: '2026-10-03', eco: null, formats: ['PDF', 'DWG'], pdm_id: null },
+        donnees: { numero: 'DWG-MC-0031-2', titre: 'Châssis — feuille 2', article: 'ART-100230', revision: 'C', etat: 'released', chemin: '/Coffre/MC/DWG-MC-0031-2.SLDDRW', depose_par: 'Julien Wagner', depose_le: '2026-10-03', eco: null, formats: ['PDF', 'DWG'], pdm_id: null },
       },
       { nature: 'revision', projet_code: null, keystone_id: '7/B', confidentialite: null, donnees: { plan: 'DWG-MC-0031-2', revision: 'B', etat: 'obsolete', depose_le: '2026-06-01', eco: 'ECO-2026-014' } },
     ], projects);

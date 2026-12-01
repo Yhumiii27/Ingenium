@@ -34,9 +34,10 @@ export async function readPartRows(q: Q, mode: Exclude<ConnectorMode, 'off'>): P
 }
 
 /** Replaces Keystone's mirror of the parts with `records` (caller's transaction). `importedAt`: the applied transfer. */
-export async function writePartsMirror(tx: Tx, records: PartsRecords, source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null): Promise<void> {
+/** `replace` false (the demonstration top-up, IN-S09): only inserts the records, never deletes or changes a row. */
+export async function writePartsMirror(tx: Tx, records: PartsRecords, source: 'keystone' | 'simulation', at: Date, importedAt: Date | null = null, opts: { replace?: boolean } = {}): Promise<void> {
   const mirrored = (await tx.select({ ref: parts.ref }).from(parts).where(and(inArray(parts.source, [...MIRRORED]), isNull(parts.importedAt)))).map((p) => p.ref);
-  if (mirrored.length) {
+  if (mirrored.length && opts.replace !== false) {
     await tx.delete(assemblyLinks).where(inArray(assemblyLinks.parentRef, mirrored));
     await tx.delete(partEquivalents).where(inArray(partEquivalents.partRef, mirrored));
     await tx.delete(parts).where(inArray(parts.ref, mirrored));

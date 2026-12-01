@@ -14,7 +14,7 @@ import { addDays } from '@norma/charte/ds/task-rules';
 export const VIGIE_STUDIES_VIEW = 'vigie.pub_etudes_securite';
 export type StudiesSource = 'off' | 'vigie' | 'simulation' | 'unavailable';
 
-/** vigie.pub_etudes_securite as simulated in the demonstration (fictitious studies of HLT-026 and of the confidential RDP-072). */
+/** vigie.pub_etudes_securite as simulated in the demonstration (fictitious studies of HLT-026 and of the confidential FTU-052). */
 export function simulatedVigieStudies(today: string): Record<string, unknown>[] {
   const d = (n: number) => addDays(today, n);
   const row = (etude_ref: string, projet_code: string, jalon: string, type: string, statut: string, extra: Record<string, unknown> = {}) => ({
@@ -25,7 +25,7 @@ export function simulatedVigieStudies(today: string): Record<string, unknown>[] 
   return [
     row('ES-014', 'HLT-026', 'HS3', 'hazop', 'validee', { seance_le: d(-30), conclue_le: d(-21), conclusion: 'Validée avec réserves', rapport_ref: 'RPT-HLT-041', recommandations: 6, recommandations_ouvertes: 2, recommandations_en_retard: 1, reserves_bloquantes: 1 }),
     row('ES-015', 'HLT-026', 'HS3', 'amdec', 'planifiee', { seance_le: d(12) }),
-    row('ES-021', 'RDP-072', 'HS2', 'hazid', 'realisee', { seance_le: d(-5), recommandations: 3, recommandations_ouvertes: 3 }),
+    row('ES-021', 'FTU-052', 'HS2', 'hazid', 'realisee', { seance_le: d(-5), recommandations: 3, recommandations_ouvertes: 3 }),
   ];
 }
 

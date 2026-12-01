@@ -1,7 +1,7 @@
 // The fictitious company of the beta (owner, 30 Nov 2026: « La beta ne doit avoir que des données fictives. Crée donc des données
 // pour une entreprise fictive. » — answer to ING-21 and to the data ING-D1 to ING-D5). « Orvane Industries » does not exist: it
 // stands for the group's engineering in the demonstration, on Keystone's demonstration project codes (HLT-026, NDC-031,
-// RDP-072…). Every value here is invented: the profile of its design offices (ING-D1), its consistency rules (ING-D2, made
+// FTU-052…). Every value here is invented: the profile of its design offices (ING-D1), its consistency rules (ING-D2, made
 // concrete by the detections of src/domain/list-import.ts), its tools and their export formats (ING-D3,
 // ./exports.ts), a pack template (ING-D4) and a part numbering file (ING-D5). Real data replace them once the owner gives them.
 // Pure: no import of the database. Never a real person, company, client or project.

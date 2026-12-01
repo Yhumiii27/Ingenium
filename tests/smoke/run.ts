@@ -62,28 +62,28 @@ async function main(): Promise<void> {
   // outside its team are a 404 and never listed.
   check((await get('/projects/HLT-026', 'engineer')).status === 200, 'a discipline engineer opens a project of their team');
   check((await get('/projects/NDC-031', 'designer')).status === 200, 'every role opens a project in progress');
-  check((await get('/projects/WSA-044', 'designer')).status === 404, 'a closed project outside the team is not found');
-  check((await get('/projects/RDP-072', 'engineering_lead')).status === 404 && (await get('/projects/RDP-072/pid', 'document_controller')).status === 404, 'a confidential project is not found outside its team');
-  check((await get('/projects/RDP-072', 'engineer')).status === 200, 'its team opens it');
+  check((await get('/projects/QFR-015', 'designer')).status === 404, 'a closed project outside the team is not found');
+  check((await get('/projects/FTU-052', 'engineer')).status === 404 && (await get('/projects/FTU-052/pid', 'document_controller')).status === 404, 'a confidential project is not found outside its team');
+  check((await get('/projects/FTU-052', 'engineering_lead')).status === 200, 'its team opens it (Keystone’s team of FTU-052: Antoine Girard, IN-S07)');
   {
-    const nf = await get('/projects/RDP-072', 'designer');
+    const nf = await get('/projects/FTU-052', 'designer');
     check(nf.body.includes('Page introuvable') && !nf.body.includes('This page could not be found'), 'the 404 page is in French, inside the shell');
     const unknown = await get('/no-such-page', 'designer');
     check(unknown.status === 404 && unknown.body.includes('Page introuvable'), 'an unknown address is a French 404 page');
   }
-  check(!(await get('/reference/drawings', 'designer')).body.includes('PLA-RDP-0001') && (await get('/reference/drawings', 'engineer')).body.includes('PLA-RDP-0001'), 'a drawing of a confidential project is seen by its team only');
-  check((await get('/reference/drawings', 'admin')).body.includes('PLA-RDP-0001'), 'and by Keystone’s portfolio director (ING-29 ter)');
-  check((await get('/projects/RDP-072/bom', 'designer')).status === 404 && (await get('/projects/RDP-072/bom', 'engineer')).status === 200, 'the BOM of a confidential project is seen by its team only');
+  check(!(await get('/reference/drawings', 'designer')).body.includes('PLA-FTU-0001') && (await get('/reference/drawings', 'engineering_lead')).body.includes('PLA-FTU-0001'), 'a drawing of a confidential project is seen by its team only');
+  check((await get('/reference/drawings', 'admin')).body.includes('PLA-FTU-0001'), 'and by Keystone’s portfolio director (ING-29 ter)');
+  check((await get('/projects/FTU-052/bom', 'designer')).status === 404 && (await get('/projects/FTU-052/bom', 'engineering_lead')).status === 200, 'the BOM of a confidential project is seen by its team only');
   check((await get('/reference/parts/ART-999999', 'reader')).status === 404, 'an unknown part is not found');
   check((await get('/my/approvals', 'engineering_lead')).body.includes('Article à valider'), 'a part to validate is an approval of the engineering lead');
   const mine = await get('/my/projects', 'designer');
   const all = await get('/my/projects?projets=tous', 'designer');
   check(!mine.body.includes('Portside Rail Spur') && all.body.includes('Portside Rail Spur'), '« My projects » by default, every project in progress without the filter');
-  check(!all.body.includes('Compact Separator Test Rig') && !(await get('/my/projects?projets=tous', 'document_controller')).body.includes('Compact Separator Test Rig'), 'a confidential project is never listed outside its team');
-  // ING-29 ter (CF-1, 30 Nov 2026): the administrator persona is also Keystone's portfolio director — sees it, not as a member.
-  const director = await get('/my/projects?projets=tous', 'admin');
-  check((await get('/projects/RDP-072', 'admin')).status === 200 && director.body.includes('Compact Separator Test Rig')
-    && !(await get('/my/projects', 'admin')).body.includes('Compact Separator Test Rig'), 'Keystone’s portfolio director sees a confidential project outside its team');
+  check(!all.body.includes('Fleet Telematics Upgrade') && !(await get('/my/projects?projets=tous', 'document_controller')).body.includes('Fleet Telematics Upgrade'), 'a confidential project is never listed outside its team');
+  // The administrator persona is Keystone's portfolio director, Marie Lefebvre, on FTU-052's team in Keystone's demonstration (the
+  // director outside the team, ING-29 ter, is checked by src/server/dal/projects.test.ts).
+  check((await get('/projects/FTU-052', 'admin')).status === 200 && (await get('/my/projects', 'admin')).body.includes('Fleet Telematics Upgrade'), 'Keystone’s portfolio director sees the confidential project');
+  check((await get('/my/projects?projets=tous', 'reader')).body.includes('Ridgeway Bridge Rehabilitation'), 'every project Keystone publishes is listed (IN-S07)');
   check((await get('/projects/HLT-026/nothing', 'engineering_lead')).status === 404, 'an unknown project screen is not found');
   check((await get('/projects/ZZZ-999', 'engineering_lead')).status === 404, 'an unknown project is not found');
   check((await get('/admin/activity', 'engineer')).status === 404 && (await get('/journal', 'designer')).status === 404, 'the administration is closed to the other roles');
