@@ -10,6 +10,7 @@ import { JOURNAL_AREAS } from '@/domain/journal';
 import { FORBIDDEN } from '@/domain/rights';
 import { DISCIPLINE_LABEL, TEAM_ORIGIN_LABEL } from '@/domain/vocab';
 import { CONNECTORS } from '@/server/integrations/connectors';
+import { NOT_FOUND_TEXT } from '@/features/pages/not-found-text';
 import {
   CHANGE_KIND_LABEL, HELD_IN_KEYSTONE, NOT_FOUND, STALE, CHECK_SEVERITY_LABEL, CHECK_STATUS_LABEL, CHECK_STEP, DELIVERABLE_STATUS_LABEL, DELIVERABLE_STEP, INPUT_STATE_LABEL, OUTPUT_STATE_LABEL, PARTY_LABEL,
 } from '@/domain/register';
@@ -45,7 +46,7 @@ describe('French of the registries', () => {
   it('screens, sections, roles, disciplines, journal areas', () => {
     expect(untranslated([
       ...SCREENS.map((s) => s.title), ...Object.values(SECTION_LABEL), ...Object.values(SCREEN_CONTENT).flat(), ...Object.values(ROLE_LABEL),
-      ...Object.values(DISCIPLINE_LABEL), ...Object.values(TEAM_ORIGIN_LABEL), ...JOURNAL_AREAS, FORBIDDEN, ...Object.values(SIGN_IN_ERROR),
+      ...Object.values(DISCIPLINE_LABEL), ...Object.values(TEAM_ORIGIN_LABEL), ...JOURNAL_AREAS, FORBIDDEN, ...Object.values(NOT_FOUND_TEXT), ...Object.values(SIGN_IN_ERROR),
     ])).toEqual([]);
   });
   it('the engineering register: states, steps, parties, transfer and the refusals of its Server Functions', () => {
@@ -130,7 +131,7 @@ describe('French of the registries', () => {
   });
   it('connectors and their messages', () => {
     expect(untranslated([
-      ...CONNECTORS.map((c) => c.how), 'Off', 'Simulation', 'Views of the shared server', 'Read Keystone now', 'Keystone read',
+      ...CONNECTORS.map((c) => c.how), ...CONNECTORS.map((c) => c.object).filter((o) => !/[./]/.test(o)), 'Off', 'Simulation', 'Views of the shared server', 'Read Keystone now', 'Keystone read',
       'Simulated Keystone (demonstration data set)', 'Keystone views not readable (grant of Matrix missing or view absent)',
       'The Keystone connector is off (INGENIUM_KEYSTONE=off)',
       'Blocking expected inputs', 'Deliverables to release this week', 'Open consistency checks', 'P&ID tags not tied to a part', 'Parts to validate', 'ECO keys expected',

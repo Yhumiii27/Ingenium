@@ -27,7 +27,7 @@ const codes = (ps: { code: string }[]) => ps.map((p) => p.code).sort();
 describe('projects in scope (ING-29)', () => {
   it('« My projects » by default: the projects of the viewer’s team, with their disciplines', async () => {
     const ps = await projectsInScope(viewer('julien.faure@demo.example', 'designer'));
-    expect(codes(filterProjects(ps, 'mine'))).toEqual(['EWA-051', 'HLT-026']);
+    expect(codes(filterProjects(ps, 'mine'))).toEqual(['EWA-051', 'HLT-026', 'NDC-031']);
     expect(ps.find((p) => p.code === 'HLT-026')!.myDisciplines).toEqual(['mechanical']);
   });
   it('without the filter: every project in progress, for every role', async () => {

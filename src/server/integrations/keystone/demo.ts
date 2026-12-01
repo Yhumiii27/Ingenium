@@ -33,6 +33,8 @@ const TEAMS: readonly [string, string, string, ('affectation' | 'partie_prenante
   ['NDC-031', 'marc.lenoir@demo.example', 'Responsable ingénierie'],
   ['NDC-031', 'ines.barbier@demo.example', 'Ingénierie électrique'],
   ['NDC-031', 'hugo.lemaire@demo.example', 'Automatisme'],
+  ['NDC-031', 'claire.renaud@demo.example', 'Ingénierie process'],
+  ['NDC-031', 'julien.faure@demo.example', 'Ingénierie mécanique'],
   ['EWA-051', 'julien.faure@demo.example', 'Ingénierie mécanique'],
   ['EWA-051', 'claire.renaud@demo.example', 'Ingénierie process'],
   ['WSA-044', 'claire.renaud@demo.example', 'Ingénierie process'],
