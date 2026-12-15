@@ -28,7 +28,7 @@ technical file. It is built by taking the engineering elements out of Keystone (
   rule `src/domain/confidential.ts`, applied in SQL by `projectVisibility`; Ingenium keeps no confidentiality flag nor member
   list of its own, request DI-K5; ING-29 ter, owner 30 Nov 2026, Keystone's CF-1: Keystone's portfolio director — Keystone role
   `director` in force in `clavis.pub_acces`, `isKeystoneDirector`, `Viewer.keystoneDirector` — sees every confidential project, without
-  becoming a member), common shell of Norma 3.1 with the common
+  becoming a member), common shell of Norma 3.3 (glass sidebar, icon rail expanded on hover, setting in the `atrium-nav` cookie read by the app layout) with the common
   block `BaseNav` (Home « Ma discipline », My tasks, My approvals, My projects, Technical reference), sections Project
   (project switcher) / Technical reference / Administration; screen registry `src/config/screens.ts` (screens of later
   deliveries are navigable placeholders, `src/config/screen-content.ts`); My tasks / My approvals with the charter's

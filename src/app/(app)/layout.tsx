@@ -1,10 +1,13 @@
-// App shell: Norma's common shell (norma/charte/COQUE.md): 232 px sidebar | main, and up to 1024 px a top bar (menu button,
+// App shell: Norma's common shell (norma/charte/COQUE.md): a floating glass sidebar (Norma 3.3, § 2 ter: icon rail by
+// default, expanded over the page on hover, the person's setting in the suite's `atrium-nav` cookie, read here so the first
+// render does not jump) | main, and up to 1024 px a top bar (menu button,
 // logo, language / display pair) opening the sidebar as a drawer. Demo mode: "View as" at the bottom of the sidebar; Entra
 // mode (sign-in through Clavis): the account menu with the roles Clavis grants. The badges of the common block count the
 // person's open tasks and approvals in the whole suite (matrix.pub_taches), computed on each request.
 import { cookies } from 'next/headers';
 import { baseCounts } from '@norma/charte/ds/task-rules';
 import { AppShell } from '@norma/charte/ds/AppShell';
+import { navPrefFromCookies } from '@norma/charte/ds/nav-mode';
 import { ToastProvider } from '@norma/charte/ds/Toast';
 import { ClockProvider } from '@/components/app/clock';
 import { Sidebar } from '@/components/app/shell/sidebar';
@@ -30,6 +33,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
     <ClockProvider today={today}>
       <ToastProvider>
         <AppShell
+          nav={navPrefFromCookies((n) => jar.get(n)?.value)}
           topbar={<IngeniumTopBar prefs={<IngeniumPrefs lang={lang} theme={theme} />} />}
           sidebar={
             <Sidebar
