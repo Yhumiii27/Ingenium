@@ -26,5 +26,9 @@
   "Page not found": "Page introuvable",
   "This page does not exist, or it is outside your workspace (a confidential project is shown to its team only).": "Cette page n’existe pas, ou elle est hors de votre périmètre (un projet confidentiel n’est montré qu’à son équipe).",
   "Back to Home": "Retour à l’accueil",
-  "Vault of the drawings": "Coffre des plans"
+  "Vault of the drawings": "Coffre des plans",
+  "Data": "Données",
+  "Overview": "Vue d’ensemble",
+  "Project pages": "Pages du projet",
+  "Technical reference pages": "Pages du référentiel technique"
 }

@@ -1,17 +1,19 @@
 'use client';
 // Sidebar, rendered with Norma's common shell (norma/charte/COQUE.md § 2 and § 2 bis): brand (Ingenium's logo), ⌘K page search
 // right under it, the common block of the suite (`BaseNav`: Home, My tasks, My approvals, My projects, Technical reference),
-// then the sections by theme — Project (with the current project as context line), Technical reference, Administration —,
-// collapsible (cookie ingenium-nav). At the bottom the "View as" switcher (demo mode) or the account menu (Entra mode: roles
-// held, sign out). Neither the language nor the display is here: the pair is the last element of every page header and of
-// the top bar.
-import { CaretUpDown, Eye, SignOut } from '@phosphor-icons/react/dist/ssr';
+// then the one-level bar of Norma 3.4 (COQUE.md § 2 quater): the « Project » entry (summary of the current project; its pages
+// are the tabs of the project pages) and one icon per section (Administration: flyout beside the rail, accordion when
+// expanded). The technical reference's pages are the tabs of /reference. At the bottom the person alone: the "View as"
+// switcher (demo mode) or the account menu (Entra mode: roles held, sign out), each with the beta mark. Neither the language
+// nor the display is here: the pair is the last element of every page header and of the top bar.
+import { CaretUpDown, Eye, FolderOpen, GearSix, SignOut } from '@phosphor-icons/react/dist/ssr';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { BaseNav, BASE_ICONS } from '@norma/charte/ds/BaseNav';
 import { cx } from '@norma/charte/ds/cx';
 import { Tag } from '@norma/charte/ds/Tag';
-import { NavEntry, NavSection, NavSections, PageSearch, Sidebar as CoqueSidebar, type PageHit } from '@norma/charte/ds/Sidebar';
+import { RailSection, RailSections } from '@norma/charte/ds/RailNav';
+import { NavEntry, PageSearch, Sidebar as CoqueSidebar, type PageHit } from '@norma/charte/ds/Sidebar';
 import { ToolLogo } from '@norma/charte/ds/ToolLogo';
 import { ROLE_LABEL, type RoleKey } from '@/config/roles';
 import { SCREEN_ICONS } from '@/config/screen-icons';
@@ -45,7 +47,6 @@ export interface SidebarProps {
   projects: { code: string; label: string }[];
   /** Last project opened (cookie ingenium-project), when still in scope. */
   lastProject: string | null;
-  folded: string[];
 }
 
 const YEAR = 60 * 60 * 24 * 365;
@@ -71,7 +72,7 @@ function useDismiss(open: boolean, setOpen: (v: boolean) => void) {
   return ref;
 }
 
-export function Sidebar({ role, roles, personas, account, counts, projects, lastProject, folded: initialFolded }: SidebarProps) {
+export function Sidebar({ role, roles, personas, account, counts, projects, lastProject }: SidebarProps) {
   const { t } = useI18n();
   const pathname = usePathname();
   // Current project: the page's, else the last one opened, else the first of the scope.
@@ -81,13 +82,6 @@ export function Sidebar({ role, roles, personas, account, counts, projects, last
     if (onPage && projects.some((p) => p.code === onPage) && onPage !== lastProject) setCookie('ingenium-project', onPage);
   }, [onPage, projects, lastProject]);
   const nav = buildNav({ roles, pathname, project, counts });
-  const [folded, setFolded] = useState<string[]>(initialFolded);
-
-  const toggle = (key: string) => {
-    const next = folded.includes(key) ? folded.filter((k) => k !== key) : [...folded, key];
-    setFolded(next);
-    setCookie('ingenium-nav', next.join(','));
-  };
 
   // Every page the viewer may open, for the ⌘K page search (labels translated).
   const pages = useMemo<PageHit[]>(
@@ -102,34 +96,20 @@ export function Sidebar({ role, roles, personas, account, counts, projects, last
     <CoqueSidebar
       name="Ingenium"
       logo={<ToolLogo code="ingenium" />}
-      footer={
-        <>
-          {/* Discreet beta mark (delivery 1): the charter's Tag, tokens only. */}
-          <div className={styles.beta}><Tag tone="outline" size="micro" title={t('Beta version: the data of the demonstration are fictitious')}>{t('Beta')}</Tag></div>
-          {account ? <AccountMenu account={account} /> : <ViewAs role={role} personas={personas} />}
-        </>
-      }
+      footer={account ? <AccountMenu account={account} /> : <ViewAs role={role} personas={personas} />}
     >
       <PageSearch pages={pages}>
         <BaseNav tool="ingenium" counts={counts} />
-        <NavSections>
-          {nav.sections.map((sec) => {
-            const open = !folded.includes(sec.key) || sec.active;
-            return (
-              <NavSection
-                key={sec.key}
-                label={t(sec.label)}
-                open={open}
-                onToggle={() => toggle(sec.key)}
-                bright={sec.active}
-                count={open ? undefined : sec.entries.length}
-                sub={sec.context}
-              >
-                {sec.entries.map((n) => <NavEntry key={n.id} href={n.href} label={t(n.label)} icon={SCREEN_ICONS[n.id] ?? Eye} active={n.active} item />)}
-              </NavSection>
-            );
-          })}
-        </NavSections>
+        <RailSections>
+          {nav.project && (
+            <NavEntry href={nav.project.href} label={`${t(nav.project.label)} · ${nav.project.context}`} icon={FolderOpen} active={nav.project.active} />
+          )}
+          {nav.rail.map((sec) => (
+            <RailSection key={sec.key} label={t(sec.label)} icon={GearSix} active={sec.active}>
+              {sec.entries.map((n) => <NavEntry key={n.id} href={n.href} label={t(n.label)} icon={SCREEN_ICONS[n.id] ?? Eye} active={n.active} item />)}
+            </RailSection>
+          ))}
+        </RailSections>
       </PageSearch>
     </CoqueSidebar>
   );
@@ -146,6 +126,8 @@ function ViewAs({ role, personas }: { role: RoleKey; personas: SidebarPersona[] 
     <div ref={ref}>
       {open && (
         <div className={cx('elev-md', styles.menu)} role="menu">
+          {/* Discreet beta mark (delivery 1), in the person's menu (Norma 3.4: the footer holds the person alone). */}
+          <div className={styles.beta}><Tag tone="outline" size="micro" title={t('Beta version: the data of the demonstration are fictitious')}>{t('Beta')}</Tag></div>
           <div className={styles.menuHead}>{t('View as')}</div>
           {personas.map((p) => (
             <button
@@ -190,6 +172,8 @@ function AccountMenu({ account }: { account: SidebarAccount }) {
     <div ref={ref}>
       {open && (
         <div className={cx('elev-md', styles.menu)} role="menu">
+          {/* Discreet beta mark (delivery 1), in the person's menu (Norma 3.4: the footer holds the person alone). */}
+          <div className={styles.beta}><Tag tone="outline" size="micro" title={t('Beta version: the data of the demonstration are fictitious')}>{t('Beta')}</Tag></div>
           <div className={styles.menuHead}>{t('Roles granted in Clavis')}</div>
           {account.roles.map((r) => (
             <div key={r} className={styles.persona}>

@@ -1,10 +1,11 @@
 // The project of a project page, read in the viewer's scope (404 outside it, Norma § 6), and its header: breadcrumb
-// « Project › #026 · HLT-026 », the Keystone name under the title and the project switcher in the toolbar.
+// « Project › #026 · HLT-026 », the project switcher right of the title, the Keystone name under it, and the project's pages as
+// tabs under the header (Norma 3.4, COQUE.md § 2 quater: the sidebar has a single « Project » icon).
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { FilterBar, FilterGroup, FilterLabel } from '@norma/charte/ds/FilterBar';
+import { ObjectTabs } from '@norma/charte/ds/RailNav';
 import { PageHeader } from '@/components/app/shell/page-header';
-import type { ScreenId } from '@/config/screens';
+import { objectTabGroups, type ScreenId } from '@/config/screens';
 import { projectLabel } from '@/domain/vocab';
 import { projectInScope, projectsInScope, type ProjectRow } from '@/server/dal/projects';
 import { getI18n, getViewer } from '@/server/session';
@@ -28,13 +29,12 @@ export async function ProjectHeader({ project, screen, path, primary, actions }:
       primary={primary}
       actions={actions}
       subtitle={`${project.name}${project.client ? ` · ${project.client}` : ''}`}
+      titleAside={<ProjectSwitcher current={project.code} path={path} options={all.map((p) => ({ value: p.code, label: `${projectLabel(p)} — ${p.name}` }))} label={t('Project')} />}
       toolbar={
-        <FilterBar>
-          <FilterGroup>
-            <FilterLabel>{t('Project')}</FilterLabel>
-            <ProjectSwitcher current={project.code} path={path} options={all.map((p) => ({ value: p.code, label: `${projectLabel(p)} — ${p.name}` }))} label={t('Project')} />
-          </FilterGroup>
-        </FilterBar>
+        <ObjectTabs
+          label={t('Project pages')}
+          groups={objectTabGroups('project', viewer.roles, project.code).map((g) => ({ label: t(g.label), pages: g.pages.map((p) => ({ href: p.href, label: t(p.label) })) }))}
+        />
       }
     />
   );

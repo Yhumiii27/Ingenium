@@ -26,7 +26,6 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const [projects, tasks] = await Promise.all([projectsInScope(viewer), allTasksOf(viewer, today)]);
   const entra = authMode() === 'entra';
   const personas = entra ? [] : DEMO_PERSONAS.map((p) => ({ role: p.role, name: p.name, initials: initialsOf(p.name) }));
-  const folded = (jar.get('ingenium-nav')?.value ?? '').split(',').filter(Boolean);
   const scope = projects.map((p) => ({ code: p.code, label: projectLabel(p) }));
   const last = jar.get('ingenium-project')?.value ?? null;
   return (
@@ -44,7 +43,6 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
               counts={baseCounts(tasks.rows)}
               projects={scope}
               lastProject={scope.some((p) => p.code === last) ? last : null}
-              folded={folded}
             />
           }
         >

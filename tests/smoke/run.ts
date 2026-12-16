@@ -23,7 +23,6 @@ async function main(): Promise<void> {
   const home = await get('/', 'engineering_lead');
   check(home.status === 200 && home.body.includes('Ma discipline'), 'the home page « Ma discipline » opens in French by default');
   check(home.body.includes('#026 · HLT-026'), 'the home page shows the projects of the team (design office number first, ING-22)');
-  check(home.body.includes('Bêta'), 'a discreet beta mark');
   const csp = home.headers.get('content-security-policy') ?? '';
   check(csp.includes("default-src 'self'") && csp.includes('nonce-'), 'the page carries a Content-Security-Policy with a nonce');
   check(home.headers.get('x-content-type-options') === 'nosniff', 'X-Content-Type-Options: nosniff');
@@ -33,6 +32,8 @@ async function main(): Promise<void> {
   const aside = /<aside[^>]*id="coque-sidebar"[\s\S]*?<\/aside>/.exec(home.body)?.[0] ?? '';
   check(prefs.length === 2 && home.body.includes('aria-label="Langue"') && home.body.includes('aria-label="Affichage"'), 'language over display pair, in the page header and the top bar');
   check(aside.length > 0 && !aside.includes('coque-prefs') && aside.includes('coque-pagesearch'), 'the sidebar has the ⌘K page search and no language / display pair');
+  // Norma 3.4 (COQUE.md § 2 quater): the footer holds the person alone — the beta mark is in the person's menu.
+  check(aside.includes('coque-user') && !aside.includes('Bêta'), 'the footer holds the person alone (beta mark in the person’s menu)');
   const base = /class="coque-nav coque-base-nav"[\s\S]*?<\/nav>/.exec(aside)?.[0] ?? '';
   const order = ['Accueil', 'Mes tâches', 'Mes approbations', 'Mes projets', 'Référentiel technique'].map((x) => base.indexOf(x));
   check(order.every((i, n) => i >= 0 && (n === 0 || i > order[n - 1])), 'the common block: Accueil, Mes tâches, Mes approbations, Mes projets, Référentiel technique');
