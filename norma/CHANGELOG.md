@@ -1,5 +1,61 @@
 # Norma — journal des versions
 
+## 3.5.0 — 16 décembre 2026
+
+Décision du propriétaire du même jour : « validé pour le bleu nuit » (vérification de la règle 60/30/10 : l'accent ne couvrait
+que 0,2 à 2,5 % de l'écran et il n'y avait aucun ton secondaire ; maquette « Couleurs 60/30/10 »).
+
+- **Jetons** (`nocturne.css`, deux affichages) : `--color-secondary`, `--color-secondary-2`, `--color-secondary-line` (bleu
+  nuit de section) et `--color-on-accent` ; `--glass-bg` prend la teinte du ton secondaire.
+- **Ton secondaire (≈ 30 %)** (`coque.css`) : barre latérale et volet, bandeau d'en-tête de page (`.coque-header` : fond,
+  bord, rayon, marges intérieures), rangée des groupes d'onglets d'un objet, en-têtes de tableau (`.table th`), des groupes
+  de « Mes tâches », des colonnes du kanban et du calendrier, barre supérieure et tiroir ≤ 1024 px. Les gris -500 et -600
+  y prennent la valeur de -400 (contraste AA).
+- **Accent (5 à 10 %)** : entrée de menu, section du rail, segment, puce et choix langue / affichage actifs pleins ;
+  `.btn-primary` plein (`Button` `primary`) ; pastilles et avatar en accent ; filet de 3 px en haut des tuiles ;
+  `KpiTile lead` (`.coque-kpi.is-lead`) pour la tuile principale.
+- `charte/COQUE.md` § 1 bis : la règle, les zones, les contrastes. Test `test/couleurs.test.mjs`.
+- Côté outil : la reprise de la copie suffit pour la coque et les composants de la charte ; un outil qui colore lui-même
+  ces zones (bouton principal, onglets, en-têtes de tableau, tuiles propres) les aligne (élément « Couleurs 60/30/10 » du reste à faire : AR-N09, CL-N12, CX-N12, CR-N10, CU-N10, IN-N02, R-N09, MX-N13, MO-N05, VE-N05, VG-N13).
+
+## 3.4.1 — 16 décembre 2026
+
+- **`RailSection`** (`charte/ds/RailNav.tsx`) : l'ouverture du volet au clavier est gardée dans un état React, plus dans une
+  référence lue pendant le rendu ; `eslint-config-next` refusait le fichier (`react-hooks/refs`, relevé par Vector). Un outil
+  qui avait désactivé cette règle pour ce fichier retire l'exception en reprenant la copie.
+
+## 3.4.0 — 16 décembre 2026
+
+Décision du propriétaire du même jour : « validé pour les réponses par défaut, lance l'intégration dans Norma » (proposition
+« Menus de la barre latérale », maquette « Menus de la barre » ; demande : barre fixe à gauche, toutes les icônes sur une
+hauteur d'écran).
+
+- **Barre fixe** (`coque.css` § 2 ter, > 1024 px) : `.coque-side` est en position fixe dans les trois réglages, plus
+  seulement en rail ; le contenu est toujours dans la seconde colonne de la grille.
+- **Barre à un niveau** (`charte/COQUE.md` § 2 quater, `charte/ds/RailNav.tsx`, `coque.css` § 2 quater) : `RailSections` et
+  `RailSection` — une icône par section ; rail : volet à côté de la barre (clic, ou arrêt court en « toujours réduite ») ;
+  barre déployée : accordéon, une section ouverte à la fois. `Sidebar` traite le clic sur une icône de section comme un
+  clic sur un lien (pas de déploiement).
+- **Onglets d'un objet** : `ObjectTabs` (groupes, puis pages en segments), `activeObjectTab`.
+- **Règle des 12 lignes** : `RAIL_MAX_ROWS`, `railRows`, `railProblem` (`charte/ds/coque-rules.ts`) ; pied = la personne seule.
+- Chaîne nouvelle dans `COQUE_FR` : « Menu sections » → « Sections du menu ».
+- Côté outil : la reprise de la copie suffit pour la barre fixe ; le passage à un niveau (sections, onglets, menu de la
+  personne) est l'élément `*-N10` du reste à faire de chaque outil. `NavSection` et `NavGroup` restent exportés.
+
+## 3.3.3 — 15 décembre 2026
+
+- **Rail de la barre latérale** (`coque.css` § 2 ter) : le titre de section réduit à un filet (`.coque-side.is-narrow
+  .coque-sec-head`) garde une hauteur d'au moins 24 px ; il en faisait 11, sous le seuil d'axe-core (`target-size`, WCAG
+  2.5.8), relevé par les contrôles d'accessibilité de Vigie sur ~80 écrans.
+
+## 3.3.2 — 15 décembre 2026
+
+- **Tiroir de la barre latérale** (`charte/ds/Sidebar.tsx`) : la classe `is-open` (et le fond `is-on`) ne suit l'état de
+  la coque qu'une fois la barre hydratée. Rendue dans sa propre `Suspense`, la barre pouvait s'hydrater après la coque : un
+  appui sur « Menu » entre les deux ouvrait le tiroir pour React, mais le DOM gardait la classe du serveur (React ne corrige
+  pas une classe à l'hydratation) — tiroir caché, page derrière inerte. Relevé par le parcours téléphone de Crucible ; aucun
+  changement de code dans les outils.
+
 ## 3.3.1 — 15 décembre 2026
 
 - **Calendrier de « Mes tâches »** : chaque tâche d'une journée (`.coque-cal-item`) fait au moins 24 px de haut ; les

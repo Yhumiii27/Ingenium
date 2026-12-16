@@ -77,7 +77,7 @@ export default async function HomePage() {
       <KpiGrid min={170}>
         <KpiTile size="lg" label={t('Projects of my team')} value={projects.filter((p) => p.mine).length} sub={`${projects.filter((p) => p.mine && p.open).length} ${t('open')}`} />
         <KpiTile size="lg" label={t('Projects in progress')} value={projects.filter((p) => p.open).length} sub={t('read in Keystone')} />
-        <KpiTile size="lg" label={t('Tasks to do')} value={open.filter((r) => r.nature === 'tache').length} sub={`${late.length} ${t('late')}`} tone={late.length ? 'alert' : 'default'} />
+        <KpiTile size="lg" lead label={t('Tasks to do')} value={open.filter((r) => r.nature === 'tache').length} sub={`${late.length} ${t('late')}`} tone={late.length ? 'alert' : 'default'} />
         <KpiTile size="lg" label={t('Approvals to decide')} value={open.filter((r) => r.nature === 'approbation').length} sub={t('whole suite')} />
       </KpiGrid>
       <div className={s.grid2}>
