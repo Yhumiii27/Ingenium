@@ -38,14 +38,16 @@ export interface KpiTileProps {
   icon?: Icon;
   /** `lg` = 24px value + 12px sub (Home, Overview); `md` = 22px + 11.5px. */
   size?: 'md' | 'lg';
+  /** Main figure of the page, filled with accent (Norma 3.5, `COQUE.md` § 1 bis): one tile per page at most. */
+  lead?: boolean;
   className?: string;
 }
 
 /** `.card.elev-sm` gap 3px · padding 12px 14px: label / value / sub. */
-export function KpiTile({ label, value, sub, tone = 'default', color, icon: I, size = 'md', className }: KpiTileProps) {
-  const c = color ?? (tone === 'alert' ? LO : undefined);
+export function KpiTile({ label, value, sub, tone = 'default', color, icon: I, size = 'md', lead, className }: KpiTileProps) {
+  const c = lead ? undefined : (color ?? (tone === 'alert' ? LO : undefined));
   return (
-    <div className={cx('card', 'elev-sm', s.tile, size === 'lg' && s.lg, className)} style={c ? ({ '--kpi-color': c } as CSSProperties) : undefined}>
+    <div className={cx('card', 'elev-sm', s.tile, size === 'lg' && s.lg, lead && s.lead, className)} style={c ? ({ '--kpi-color': c } as CSSProperties) : undefined}>
       <div className={s.label}>{label}</div>
       <div className={s.value}>{value}</div>
       {(sub != null || I) && (
