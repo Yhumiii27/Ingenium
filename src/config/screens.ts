@@ -105,3 +105,28 @@ export function projectOfPath(pathname: string): string | null {
   const m = /^\/projects\/([^/]+)/.exec(pathname);
   return m ? decodeURIComponent(m[1]) : null;
 }
+
+// Object pages (Norma 3.4, COQUE.md § 2 quater): a project has a single icon in the sidebar (it opens the summary of the
+// current project); its pages are the tabs at the top of each project page, in groups. The technical reference likewise:
+// the common block's « Technical reference » opens /reference, whose pages are tabs. EN source strings, translated on render.
+export interface TabGroupDef {
+  label: string;
+  screens: readonly ScreenId[];
+}
+
+export const PROJECT_TAB_GROUPS: readonly TabGroupDef[] = [
+  { label: 'Disciplines', screens: ['projectSummary', 'process', 'mechanical', 'electrical', 'automation'] },
+  { label: 'Data', screens: ['pid', 'bom', 'interfaces'] },
+  { label: 'Deliverables', screens: ['pack', 'ceFile', 'reviews'] },
+  { label: 'Workload', screens: ['workload'] },
+];
+
+/** Tabs of the technical reference: its overview, then its pages. */
+export const REFERENCE_TABS: readonly ScreenId[] = ['reference', 'parts', 'structures', 'spares', 'drawings', 'changes'];
+
+/** The object tabs of a project (or of the technical reference without a code), labels as EN source strings. */
+export function objectTabGroups(kind: 'project' | 'reference', roles: RoleKey | readonly RoleKey[], code?: string): { label: string; pages: { href: string; label: string }[] }[] {
+  const page = (id: ScreenId) => ({ href: screenHref(id, { code }), label: id === 'reference' ? 'Overview' : SCREEN_BY_ID[id].title });
+  if (kind === 'reference') return [{ label: 'Technical reference', pages: REFERENCE_TABS.filter((id) => canSee(roles, id)).map(page) }];
+  return PROJECT_TAB_GROUPS.map((g) => ({ label: g.label, pages: g.screens.filter((id) => canSee(roles, id)).map(page) })).filter((g) => g.pages.length);
+}

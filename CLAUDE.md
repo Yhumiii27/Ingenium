@@ -28,9 +28,13 @@ technical file. It is built by taking the engineering elements out of Keystone (
   rule `src/domain/confidential.ts`, applied in SQL by `projectVisibility`; Ingenium keeps no confidentiality flag nor member
   list of its own, request DI-K5; ING-29 ter, owner 30 Nov 2026, Keystone's CF-1: Keystone's portfolio director — Keystone role
   `director` in force in `clavis.pub_acces`, `isKeystoneDirector`, `Viewer.keystoneDirector` — sees every confidential project, without
-  becoming a member), common shell of Norma 3.3 (glass sidebar, icon rail expanded on hover, setting in the `atrium-nav` cookie read by the app layout) with the common
-  block `BaseNav` (Home « Ma discipline », My tasks, My approvals, My projects, Technical reference), sections Project
-  (project switcher) / Technical reference / Administration; screen registry `src/config/screens.ts` (screens of later
+  becoming a member), common shell of Norma 3.4 (glass sidebar fixed on the left, setting in the `atrium-nav` cookie read by the
+  app layout; one-level bar, COQUE.md § 2 quater) with the common block `BaseNav` (Home « Ma discipline », My tasks, My
+  approvals, My projects, Technical reference), then the « Project » entry (summary of the current project) and the
+  Administration section (`RailSection`), the person alone in the footer (beta mark in its menu); a project's 12 pages are
+  `ObjectTabs` (groups Disciplines, Data, Deliverables, Workload, `PROJECT_TAB_GROUPS`) under the header with the project
+  switcher right of the title, and the technical reference's pages are tabs of `/reference` (`REFERENCE_TABS`); 8 rows at most
+  (`railProblem` tested in `nav-model.test.ts`); screen registry `src/config/screens.ts` (screens of later
   deliveries are navigable placeholders, `src/config/screen-content.ts`); My tasks / My approvals with the charter's
   `MyTasks` / `MyApprovals` on `matrix.pub_taches` (`INGENIUM_SUITE_TASKS` off | simulation | views,
   `src/server/integrations/matrix/tasks.ts`); Keystone connector (`INGENIUM_KEYSTONE`, `src/server/integrations/keystone/`,
